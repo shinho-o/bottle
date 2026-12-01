@@ -163,10 +163,41 @@ function renderCheck({ bottle }, _capturedAt, ms) {
 }
 
 // ── 전적 · 랭킹
+function renderSoloRecords(table, matches) {
+  const byNickname = new Map();
+  for (const match of matches) {
+    if (match.mode !== 'solo') continue;
+    const [nickname] = match.nicknames;
+    const score = match.scores?.[nickname];
+    if (!Number.isFinite(score)) continue;
+    const record = byNickname.get(nickname) ?? { nickname, best: score, count: 0, total: 0 };
+    record.best = Math.max(record.best, score);
+    record.count++;
+    record.total += score;
+    byNickname.set(nickname, record);
+  }
+  const records = [...byNickname.values()].sort((a, b) =>
+    b.best - a.best || a.nickname.localeCompare(b.nickname, 'ko'));
+  if (!records.length) {
+    const cell = table.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = '저장된 혼자 도전 기록이 없습니다.';
+    return;
+  }
+  for (const { nickname, best, count, total } of records) {
+    const row = table.insertRow();
+    for (const value of [nickname, best, count, (total / count).toFixed(1)]) {
+      row.insertCell().textContent = value;
+    }
+  }
+}
+
 async function renderRecords() {
   const ranking = $('ranking');
+  const solo = $('solo-records');
   const history = $('match-history');
   ranking.replaceChildren();
+  solo.replaceChildren();
   history.replaceChildren();
   showError('records-error', '');
   try {
@@ -183,6 +214,7 @@ async function renderRecords() {
       empty.colSpan = 5;
       empty.textContent = '등록된 선수가 없습니다.';
     }
+    renderSoloRecords(solo, matches);
     for (const match of [...matches].reverse()) {
       const item = document.createElement('li');
       const unrated = match.mode === 'duel' && match.rated === false ? ' · 랭킹 미반영' : '';

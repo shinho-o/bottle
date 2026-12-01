@@ -25,7 +25,7 @@ export function loadDetector() {
       status.stage = 'AI 엔진 준비';
       await tf.ready();
       status.stage = '모델 다운로드 · 준비';
-      model = await cocoSsd.load({ base: CONFIG.MODEL_BASE });
+      model = await cocoSsd.load({ base: CONFIG.MODEL_BASE, modelUrl: CONFIG.MODEL_URL });
       status.state = 'ready';
       status.stage = '';
       return model;

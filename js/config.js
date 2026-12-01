@@ -3,6 +3,7 @@
 export const CONFIG = {
   // COCO-SSD 모델 종류 (가벼운 모바일용)
   MODEL_BASE: 'lite_mobilenet_v2',
+  MODEL_URL: new URL('../model/model.json', import.meta.url).href,
 
   // detect 실행 간격 (ms)
   DETECT_INTERVAL_MS: 150,

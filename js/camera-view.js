@@ -59,7 +59,7 @@ export class CameraView {
       if (s.state === 'ready') return this.hideLoading();
       const sec = Math.floor(s.elapsedMs / 1000);
       this.loading.textContent =
-        `${s.stage || '모델 불러오는 중'}… ${sec}초\n처음엔 1~2분 걸릴 수 있어요 (약 36MB)`;
+        `${s.stage || '모델 불러오는 중'}… ${sec}초\n처음 방문하면 모델을 다운로드해요.`;
     };
     this.loading.hidden = false;
     update();

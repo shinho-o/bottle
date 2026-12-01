@@ -40,13 +40,18 @@ function showError(id, msg) {
 
 const game = createGameScreen({ $, showScreen, showError, cameraView });
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .catch((err) => console.warn('오프라인 캐시를 준비하지 못했습니다.', err));
+}
+
 // ── 모델 미리 불러오기: 앱을 열자마자 시작해서 닉네임 입력하는 동안 준비한다.
 function updateModelStatus() {
   const s = detectorStatus();
   const el = $('model-status');
   if (s.state === 'ready') el.textContent = 'AI 모델 준비 완료';
   else if (s.state === 'error') el.textContent = 'AI 모델을 불러오지 못했습니다. 카메라를 켜면 다시 시도합니다.';
-  else el.textContent = `AI 모델 준비 중… ${Math.floor(s.elapsedMs / 1000)}초 (처음엔 1~2분)`;
+  else el.textContent = `AI 모델 준비 중… ${Math.floor(s.elapsedMs / 1000)}초`;
   if (s.state === 'loading') setTimeout(updateModelStatus, 1000);
 }
 loadDetector().catch(() => {}).finally(updateModelStatus);

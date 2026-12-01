@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 * { box-sizing: border-box; }
 
 :root {
@@ -137,3 +138,64 @@ th, td { padding: 10px 8px; border-bottom: 1px solid var(--bg); text-align: cent
 th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 #screen-records h2, #match-history { margin: 0; }
 #match-history { padding-inline-start: 24px; overflow-wrap: anywhere; }
+
+/* ── 로딩 문구 여러 줄 */
+.loading { white-space: pre-line; text-align: center; padding: 16px; line-height: 1.5; }
+
+/* ── 턴 화면 */
+.screen-turn { gap: 12px; }
+.screen-turn .stage { height: 42dvh; }
+.turn-head { text-align: center; }
+.turn-phase { margin: 0; color: var(--muted); font-size: 1rem; }
+.turn-player { margin: 4px 0 0; font-size: 2.4rem; line-height: 1.2; overflow-wrap: anywhere; }
+
+.scoreboard { display: grid; gap: 6px; }
+.score-row {
+  display: grid;
+  grid-template-columns: 1fr auto 2.2em;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 8px 12px;
+  border: 2px solid transparent;
+}
+.score-row.current { border-color: var(--primary); }
+.score-name { font-weight: 700; overflow-wrap: anywhere; }
+.score-dots { letter-spacing: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.score-num { font-size: 1.5rem; font-weight: 800; text-align: right; }
+
+.screen-turn .status { font-size: 1.3rem; }
+.btn-big { min-height: 80px; font-size: 1.6rem; }
+.btn-small { min-height: 48px; font-size: 1rem; }
+.btn-ok { background: #16a34a; }
+.btn-danger { background: #dc2626; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.notice.sudden { border-left: 4px solid var(--warn); display: grid; gap: 8px; }
+.notice.sudden .btn { margin-top: 8px; }
+
+.verdict { background: var(--panel); border-radius: 14px; padding: 16px; display: grid; gap: 8px; text-align: center; }
+.verdict p { margin: 0; }
+.verdict-ai { font-size: 1.4rem; }
+.ok { color: #4ade80; }
+.bad { color: #f87171; }
+
+/* ── 결과 화면 */
+.result-summary { background: var(--panel); border-radius: 14px; padding: 20px; text-align: center; }
+.result-summary p { margin: 0; }
+.result-headline { font-size: 2rem; font-weight: 800; margin-bottom: 8px !important; overflow-wrap: anywhere; }
+.accept-list { display: grid; gap: 10px; }
+.accept-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.accept-name { font-weight: 700; font-size: 1.2rem; overflow-wrap: anywhere; }
+.accept-state { grid-column: 2 / 4; font-weight: 700; text-align: right; }
+.btn-inline { width: auto; min-height: 56px; padding: 0 16px; font-size: 1.05rem; }
+.screen-buttons { display: grid; gap: 12px; }

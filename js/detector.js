@@ -3,15 +3,44 @@
 import { CONFIG } from './config.js';
 
 let model = null;
+let loadPromise = null;
+const status = { state: 'idle', stage: '', startedAt: 0, error: null };
 
-export async function loadDetector() {
-  if (model) return model;
-  if (typeof tf === 'undefined' || typeof cocoSsd === 'undefined') {
-    throw new Error('TensorFlow.js 또는 COCO-SSD를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+// 로딩 상태: state = idle | loading | ready | error
+export function detectorStatus() {
+  return { ...status, elapsedMs: status.startedAt ? performance.now() - status.startedAt : 0 };
+}
+
+// 여러 곳에서 불러도 한 번만 로드한다. 실패하면 다음 호출 때 다시 시도한다.
+export function loadDetector() {
+  if (model) return Promise.resolve(model);
+  if (!loadPromise) {
+    status.state = 'loading';
+    status.error = null;
+    status.startedAt = performance.now();
+    loadPromise = (async () => {
+      if (typeof tf === 'undefined' || typeof cocoSsd === 'undefined') {
+        throw new Error('TensorFlow.js 또는 COCO-SSD를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+      }
+      status.stage = 'AI 엔진 준비';
+      await tf.ready();
+      status.stage = '모델 다운로드 · 준비';
+      model = await cocoSsd.load({ base: CONFIG.MODEL_BASE });
+      status.state = 'ready';
+      status.stage = '';
+      return model;
+    })().catch((err) => {
+      loadPromise = null;
+      status.state = 'error';
+      status.error = err;
+      throw err;
+    });
   }
-  await tf.ready();
-  model = await cocoSsd.load({ base: CONFIG.MODEL_BASE });
-  return model;
+  return loadPromise;
+}
+
+export function isDetectorReady() {
+  return model !== null;
 }
 
 export function backendName() {
@@ -19,7 +48,12 @@ export function backendName() {
 }
 
 // 한 프레임 감지.
-// 반환: { bottle: 가장 score 높은 병(없으면 null), bottles: 기준 통과한 병 목록, others: 디버그용 다른 물체 }
+// 반환: {
+//   bottle: 기준 통과한 병 중 score가 가장 높은 것(없으면 null),
+//   bottles: 기준(score ≥ MIN_SCORE) 통과한 병 목록,
+//   others: 디버그용 다른 물체,
+//   maxBottleScore: 이 프레임에서 본 bottle의 최고 score (기준 미달 포함)
+// }
 export async function detectFrame(video) {
   if (!model) throw new Error('모델이 아직 로드되지 않았습니다.');
   const minRaw = Math.min(CONFIG.MIN_SCORE, CONFIG.DEBUG_OTHER_MIN_SCORE);
@@ -27,6 +61,7 @@ export async function detectFrame(video) {
 
   const bottles = [];
   const others = [];
+  let maxBottleScore = 0;
   for (const p of preds) {
     const [x, y, w, h] = p.bbox;
     const item = {
@@ -35,6 +70,7 @@ export async function detectFrame(video) {
       bbox: { x, y, w, h },
       ratio: w > 0 ? h / w : 0,
     };
+    if (p.class === 'bottle') maxBottleScore = Math.max(maxBottleScore, p.score);
     if (p.class === 'bottle' && p.score >= CONFIG.MIN_SCORE) {
       item.standing = item.ratio >= CONFIG.STANDING_RATIO;
       bottles.push(item);
@@ -43,5 +79,5 @@ export async function detectFrame(video) {
     }
   }
   bottles.sort((a, b) => b.score - a.score);
-  return { bottle: bottles[0] || null, bottles, others };
+  return { bottle: bottles[0] || null, bottles, others, maxBottleScore };
 }

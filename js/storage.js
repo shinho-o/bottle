@@ -1,5 +1,7 @@
+import { CONFIG } from './config.js';
+
 const KEY = 'bottle-flip.records';
-const INITIAL_ELO = 1000;
+const INITIAL_ELO = CONFIG.ELO_INITIAL;
 
 function read() {
   const saved = localStorage.getItem(KEY);

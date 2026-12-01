@@ -21,4 +21,8 @@ export const CONFIG = {
 
   // 디버그 표시용: bottle 외 물체도 이 score 이상이면 흐리게 표시
   DEBUG_OTHER_MIN_SCORE: 0.4,
+
+  // 랭킹 점수 (Elo)
+  ELO_INITIAL: 1000,
+  ELO_K: 32,
 };

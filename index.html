@@ -20,6 +20,7 @@
       <button class="btn btn-secondary" data-mode="solo">혼자 도전</button>
       <button class="btn btn-secondary" data-screen="screen-records">전적 · 랭킹</button>
       <button class="btn btn-secondary" data-screen="screen-settings">설정</button>
+      <p id="model-status" class="hint"></p>
     </section>
 
     <section id="screen-names" class="screen">
@@ -28,25 +29,75 @@
         <label>첫 번째 닉네임 <input name="first" maxlength="24" required></label>
         <label id="second-player">두 번째 닉네임 <input name="second" maxlength="24"></label>
         <p id="names-error" class="error" role="alert" hidden></p>
-        <button class="btn btn-primary">턴 준비</button>
+        <button class="btn btn-primary">다음</button>
       </form>
       <button class="btn btn-secondary" data-screen="screen-home">홈</button>
     </section>
 
-    <section id="screen-turn" class="screen">
-      <h1>턴 준비</h1>
-      <p id="turn-player" class="subtitle"></p>
-      <p class="hint">자동 판정은 준비 중입니다.</p>
-      <button class="btn btn-primary" data-screen="screen-intro">카메라 점검</button>
-      <button class="btn btn-secondary" data-screen="screen-result">결과 화면 보기</button>
-      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+    <!-- 카메라 시작 전 안내 -->
+    <section id="screen-intro" class="screen">
+      <h1 id="intro-title">카메라 점검</h1>
+
+      <div class="notice">
+        <p><strong>🔒 촬영 영상은 기기 밖으로 전송되지 않습니다.</strong></p>
+        <p>함께 찍히는 분의 동의를 받아주세요.</p>
+      </div>
+
+      <div class="notice guide">
+        <p>📱 폰은 <strong>세로로</strong> 들고,</p>
+        <p>🍾 <strong>병 전체</strong>가 화면에 들어오게 찍어주세요.</p>
+      </div>
+
+      <button id="btn-start" class="btn btn-primary">카메라 시작</button>
+      <p id="intro-error" class="error" hidden></p>
+      <button id="intro-back" class="btn btn-secondary">뒤로</button>
     </section>
 
+    <!-- 턴 화면 -->
+    <section id="screen-turn" class="screen screen-turn">
+      <div class="turn-head">
+        <p id="turn-phase" class="turn-phase"></p>
+        <h1 id="turn-player" class="turn-player"></h1>
+      </div>
+      <div id="scoreboard" class="scoreboard"></div>
+      <div class="stage-slot"></div>
+      <div id="turn-status" class="status status-none"></div>
+
+      <div id="sudden-notice" class="notice sudden" hidden>
+        <p><strong id="sudden-title">서든데스</strong></p>
+        <p>💧 물을 조금 버리세요.</p>
+        <p>한 번씩 던져서 한쪽만 성공하면 끝납니다.</p>
+        <button id="btn-sudden-ready" class="btn btn-primary">준비됐어요</button>
+      </div>
+
+      <button id="btn-throw" class="btn btn-primary btn-big">던지기 시작</button>
+
+      <div id="verdict-panel" class="verdict" hidden>
+        <p class="verdict-ai">AI 판정: <strong id="ai-verdict"></strong></p>
+        <p class="hint">AI 판정이 맞나요?</p>
+        <div class="btn-row">
+          <button id="btn-agree" class="btn btn-ok">맞음</button>
+          <button id="btn-disagree" class="btn btn-danger">아님</button>
+        </div>
+      </div>
+
+      <p id="turn-error" class="error" hidden></p>
+      <button id="btn-quit" class="btn btn-secondary btn-small">경기 그만두기</button>
+    </section>
+
+    <!-- 결과와 인정 -->
     <section id="screen-result" class="screen">
-      <h1>결과 · 인정</h1>
-      <p class="status status-none">확정할 결과가 없습니다</p>
-      <button class="btn btn-primary" disabled>결과 인정</button>
-      <button class="btn btn-secondary" data-screen="screen-turn">턴 준비로</button>
+      <h1>경기 결과</h1>
+      <div id="result-summary" class="result-summary"></div>
+      <p id="result-elo" class="hint"></p>
+      <p class="hint" id="result-accept-hint">모두 "인정"을 눌러야 전적에 저장됩니다.</p>
+      <div id="result-accept" class="accept-list"></div>
+      <p id="result-message" class="status" hidden></p>
+      <div id="result-done" class="screen-buttons" hidden>
+        <button id="btn-rematch" class="btn btn-primary">같은 사람으로 다시</button>
+        <button class="btn btn-secondary" data-screen="screen-records">전적 · 랭킹</button>
+        <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+      </div>
     </section>
 
     <section id="screen-records" class="screen">
@@ -68,35 +119,18 @@
       <h1>설정</h1>
       <button id="export-attempts" class="btn btn-primary">시도 로그 CSV 다운로드</button>
       <p id="export-error" class="error" role="alert" hidden></p>
-      <button class="btn btn-secondary" data-screen="screen-intro">카메라 점검</button>
+      <button class="btn btn-secondary" data-camera-check>카메라 점검</button>
       <button class="btn btn-secondary" data-screen="screen-home">홈</button>
     </section>
 
-    <!-- 카메라 시작 전 안내 -->
-    <section id="screen-intro" class="screen">
-      <h1>카메라 점검</h1>
-
-      <div class="notice">
-        <p><strong>🔒 촬영 영상은 기기 밖으로 전송되지 않습니다.</strong></p>
-        <p>함께 찍히는 분의 동의를 받아주세요.</p>
-      </div>
-
-      <div class="notice guide">
-        <p>📱 폰은 <strong>세로로</strong> 들고,</p>
-        <p>🍾 <strong>병 전체</strong>가 화면에 들어오게 찍어주세요.</p>
-      </div>
-
-      <button id="btn-start" class="btn btn-primary">카메라 시작</button>
-      <p id="intro-error" class="error" hidden></p>
-      <button id="intro-back" class="btn btn-secondary">뒤로</button>
-    </section>
-
-    <!-- 카메라 + 인식 -->
+    <!-- 카메라 점검 -->
     <section id="screen-camera" class="screen">
-      <div id="stage" class="stage">
-        <video id="video" playsinline muted autoplay></video>
-        <canvas id="overlay"></canvas>
-        <div id="loading" class="loading">모델 불러오는 중…</div>
+      <div class="stage-slot">
+        <div id="stage" class="stage">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="overlay"></canvas>
+          <div id="loading" class="loading" hidden></div>
+        </div>
       </div>
 
       <div id="status" class="status status-none">병 없음</div>

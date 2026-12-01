@@ -1,23 +1,35 @@
+// 화면 이동, 전적·설정, 카메라 점검
 import { CONFIG } from './config.js';
-import { startCamera, stopCamera, CameraError } from './camera.js';
-import { loadDetector, detectFrame, backendName } from './detector.js';
+import { CameraError } from './camera.js';
+import { loadDetector, detectorStatus, backendName } from './detector.js';
+import { CameraView } from './camera-view.js';
 import { ensurePlayers, listMatches, listPlayers } from './storage.js';
 import { downloadAttemptCsv } from './attempt-csv.js';
+import { createGameScreen } from './game-screen.js';
 
 const $ = (id) => document.getElementById(id);
 
-const video = $('video');
-const canvas = $('overlay');
-const ctx = canvas.getContext('2d');
+const CAMERA_SCREENS = new Set(['screen-camera', 'screen-turn']);
 
-let running = false;
-let timer = null;
-let bestScore = 0;
+const cameraView = new CameraView({
+  stage: $('stage'),
+  video: $('video'),
+  canvas: $('overlay'),
+  loading: $('loading'),
+});
+
 let mode = 'duel';
-let introReturn = 'screen-settings';
+let introNext = null; // { kind: 'check' } | { kind: 'game', mode, nicknames }
+let introReturn = 'screen-home';
+let bestScore = 0; // 카메라 점검 화면의 최고 score
 
 function showScreen(id) {
-  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  if (!CAMERA_SCREENS.has(id)) cameraView.stop();
+  const screen = $(id);
+  if (CAMERA_SCREENS.has(id)) cameraView.attachTo(screen);
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s === screen));
+  if (id === 'screen-records') renderRecords();
+  window.scrollTo(0, 0);
 }
 
 function showError(id, msg) {
@@ -26,18 +38,40 @@ function showError(id, msg) {
   el.hidden = !msg;
 }
 
+const game = createGameScreen({ $, showScreen, showError, cameraView });
+
+// ── 모델 미리 불러오기: 앱을 열자마자 시작해서 닉네임 입력하는 동안 준비한다.
+function updateModelStatus() {
+  const s = detectorStatus();
+  const el = $('model-status');
+  if (s.state === 'ready') el.textContent = 'AI 모델 준비 완료';
+  else if (s.state === 'error') el.textContent = 'AI 모델을 불러오지 못했습니다. 카메라를 켜면 다시 시도합니다.';
+  else el.textContent = `AI 모델 준비 중… ${Math.floor(s.elapsedMs / 1000)}초 (처음엔 1~2분)`;
+  if (s.state === 'loading') setTimeout(updateModelStatus, 1000);
+}
+loadDetector().catch(() => {}).finally(updateModelStatus);
+updateModelStatus();
+
+// ── 화면 이동 버튼
 for (const button of document.querySelectorAll('[data-screen]')) {
-  button.addEventListener('click', () => {
-    const { screen } = button.dataset;
-    if (screen === 'screen-intro') {
-      introReturn = button.closest('.screen').id;
-      showError('intro-error', '');
-    }
-    showScreen(screen);
-    if (screen === 'screen-records') renderRecords();
-  });
+  button.addEventListener('click', () => showScreen(button.dataset.screen));
 }
 
+for (const button of document.querySelectorAll('[data-camera-check]')) {
+  button.addEventListener('click', () => openIntro({ kind: 'check' }, button.closest('.screen').id));
+}
+
+function openIntro(next, returnTo) {
+  introNext = next;
+  introReturn = returnTo;
+  $('intro-title').textContent = next.kind === 'game' ? '카메라 준비' : '카메라 점검';
+  showError('intro-error', '');
+  showScreen('screen-intro');
+}
+
+$('intro-back').addEventListener('click', () => showScreen(introReturn));
+
+// ── 닉네임 입력
 const namesForm = $('names-form');
 const secondInput = namesForm.elements.namedItem('second');
 for (const button of document.querySelectorAll('[data-mode]')) {
@@ -61,14 +95,69 @@ namesForm.addEventListener('submit', async (event) => {
   }
   try {
     const players = await ensurePlayers(names);
-    $('turn-player').textContent = `첫 턴 · ${players[0].nickname}`;
-    // TODO(Claude): 종목 상태 머신을 연결해 턴 진행과 결과 확정을 처리한다.
-    showScreen('screen-turn');
+    openIntro({ kind: 'game', mode, nicknames: players.map((p) => p.nickname) }, 'screen-names');
   } catch (err) {
     showError('names-error', err.message);
   }
 });
 
+// ── 카메라 시작 (안내 화면)
+$('btn-start').addEventListener('click', async () => {
+  if (introNext?.kind === 'game') {
+    game.begin(introNext);
+    return;
+  }
+  // 카메라 점검
+  showError('intro-error', '');
+  const btn = $('btn-start');
+  btn.disabled = true;
+  bestScore = 0;
+  cameraView.onFrame = renderCheck;
+  cameraView.onStop = null;
+  showScreen('screen-camera');
+  try {
+    await cameraView.start();
+    $('stat-backend').textContent = backendName();
+  } catch (err) {
+    showScreen('screen-intro');
+    showError('intro-error', err instanceof CameraError ? err.message : `오류: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btn-stop').addEventListener('click', () => showScreen(introReturn));
+
+// 앱이 백그라운드로 가면 카메라를 끈다.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cameraView.stop();
+});
+
+// ── 카메라 점검 화면 표시
+$('hint-thresholds').textContent =
+  `기준: score ≥ ${CONFIG.MIN_SCORE}, 높이/너비 ≥ ${CONFIG.STANDING_RATIO} 이면 '서 있음' · ${CONFIG.DETECT_INTERVAL_MS}ms마다 감지`;
+
+function renderCheck({ bottle }, _capturedAt, ms) {
+  const status = $('status');
+  if (!bottle) {
+    status.textContent = '병 없음';
+    status.className = 'status status-none';
+  } else if (bottle.standing) {
+    status.textContent = '✅ 서 있음';
+    status.className = 'status status-standing';
+  } else {
+    status.textContent = '↘ 누움 / 기울어짐';
+    status.className = 'status status-fallen';
+  }
+  if (bottle) bestScore = Math.max(bestScore, bottle.score);
+  $('stat-score').textContent = bottle ? bottle.score.toFixed(2) : '-';
+  $('stat-ratio').textContent = bottle ? bottle.ratio.toFixed(2) : '-';
+  $('stat-best').textContent = bestScore ? bestScore.toFixed(2) : '-';
+  $('stat-ms').textContent = `${Math.round(ms)}ms`;
+  $('stat-res').textContent = `${$('video').videoWidth}×${$('video').videoHeight}`;
+}
+
+// ── 전적 · 랭킹
 async function renderRecords() {
   const ranking = $('ranking');
   const history = $('match-history');
@@ -89,9 +178,10 @@ async function renderRecords() {
       empty.colSpan = 5;
       empty.textContent = '등록된 선수가 없습니다.';
     }
-    for (const match of matches.reverse()) {
+    for (const match of [...matches].reverse()) {
       const item = document.createElement('li');
-      item.textContent = `${new Date(match.timestamp).toLocaleString('ko-KR')} · ${match.nicknames.join(' / ')} · ${match.resultLabel}`;
+      const unrated = match.mode === 'duel' && match.rated === false ? ' · 랭킹 미반영' : '';
+      item.textContent = `${new Date(match.timestamp).toLocaleString('ko-KR')} · ${match.nicknames.join(' / ')} · ${match.resultLabel}${unrated}`;
       history.append(item);
     }
     if (!matches.length) {
@@ -104,6 +194,7 @@ async function renderRecords() {
   }
 }
 
+// ── 설정
 $('export-attempts').addEventListener('click', async () => {
   showError('export-error', '');
   try {
@@ -112,125 +203,3 @@ $('export-attempts').addEventListener('click', async () => {
     showError('export-error', '시도 로그를 내보내지 못했습니다.');
   }
 });
-
-$('intro-back').addEventListener('click', () => showScreen(introReturn));
-
-$('hint-thresholds').textContent =
-  `기준: score ≥ ${CONFIG.MIN_SCORE}, 높이/너비 ≥ ${CONFIG.STANDING_RATIO} 이면 '서 있음' · ${CONFIG.DETECT_INTERVAL_MS}ms마다 감지`;
-
-$('btn-start').addEventListener('click', async () => {
-  showError('intro-error', '');
-  const btn = $('btn-start');
-  btn.disabled = true;
-  try {
-    await startCamera(video);
-    showScreen('screen-camera');
-    $('loading').hidden = false;
-    await loadDetector();
-    $('loading').hidden = true;
-    $('stat-backend').textContent = backendName();
-    bestScore = 0;
-    running = true;
-    loop();
-  } catch (err) {
-    stopCamera(video);
-    showScreen('screen-intro');
-    showError('intro-error', err instanceof CameraError ? err.message : `오류: ${err.message}`);
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-$('btn-stop').addEventListener('click', stop);
-
-function stop() {
-  running = false;
-  clearTimeout(timer);
-  stopCamera(video);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  showScreen('screen-intro');
-}
-
-// 앱이 백그라운드로 가면 카메라를 끈다.
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && running) stop();
-});
-
-async function loop() {
-  if (!running) return;
-  const started = performance.now();
-  try {
-    if (video.readyState >= 2 && video.videoWidth > 0) {
-      const result = await detectFrame(video);
-      const ms = performance.now() - started;
-      if (running) render(result, ms);
-    }
-  } catch (err) {
-    console.error(err);
-  }
-  if (!running) return;
-  const elapsed = performance.now() - started;
-  timer = setTimeout(loop, Math.max(0, CONFIG.DETECT_INTERVAL_MS - elapsed));
-}
-
-function render({ bottle, bottles, others }, ms) {
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-  if (canvas.width !== vw || canvas.height !== vh) {
-    canvas.width = vw;
-    canvas.height = vh;
-  }
-  ctx.clearRect(0, 0, vw, vh);
-  const lw = Math.max(2, Math.round(vw / 160));
-  const fontSize = Math.max(14, Math.round(vw / 22));
-  ctx.font = `bold ${fontSize}px sans-serif`;
-  ctx.textBaseline = 'top';
-
-  // 다른 물체 (디버그용, 흐리게)
-  for (const o of others) {
-    drawBox(o.bbox, 'rgba(200,200,200,0.7)', lw, `${o.cls} ${o.score.toFixed(2)}`, fontSize, [6, 6]);
-  }
-  // 병
-  for (const b of bottles) {
-    const color = b.standing ? '#22c55e' : '#f59e0b';
-    drawBox(b.bbox, color, lw * (b === bottle ? 1.5 : 1), `병 ${b.score.toFixed(2)} · ${b.ratio.toFixed(2)}`, fontSize);
-  }
-
-  // 상태
-  const status = $('status');
-  if (!bottle) {
-    status.textContent = '병 없음';
-    status.className = 'status status-none';
-  } else if (bottle.standing) {
-    status.textContent = '✅ 서 있음';
-    status.className = 'status status-standing';
-  } else {
-    status.textContent = '↘ 누움 / 기울어짐';
-    status.className = 'status status-fallen';
-  }
-
-  if (bottle) bestScore = Math.max(bestScore, bottle.score);
-  $('stat-score').textContent = bottle ? bottle.score.toFixed(2) : '-';
-  $('stat-ratio').textContent = bottle ? bottle.ratio.toFixed(2) : '-';
-  $('stat-best').textContent = bestScore ? bestScore.toFixed(2) : '-';
-  $('stat-ms').textContent = `${Math.round(ms)}ms`;
-  $('stat-res').textContent = `${vw}×${vh}`;
-}
-
-function drawBox({ x, y, w, h }, color, lw, label, fontSize, dash = []) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.setLineDash(dash);
-  ctx.strokeRect(x, y, w, h);
-  ctx.setLineDash([]);
-  const pad = 4;
-  const tw = ctx.measureText(label).width + pad * 2;
-  const th = fontSize + pad * 2;
-  const ty = y - th >= 0 ? y - th : y;
-  ctx.fillStyle = color;
-  ctx.fillRect(x, ty, tw, th);
-  ctx.fillStyle = '#000';
-  ctx.fillText(label, x + pad, ty + pad);
-  ctx.restore();
-}

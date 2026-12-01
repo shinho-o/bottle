@@ -1,0 +1,117 @@
+* { box-sizing: border-box; }
+
+:root {
+  --bg: #111827;
+  --panel: #1f2937;
+  --text: #f9fafb;
+  --muted: #9ca3af;
+  --primary: #3b82f6;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+}
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.screen { display: none; flex-direction: column; gap: 16px; }
+.screen.active { display: flex; }
+
+h1 { font-size: 2rem; margin: 24px 0 0; text-align: center; }
+.subtitle { margin: 0; text-align: center; color: var(--muted); }
+
+.notice {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 16px;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+.notice p { margin: 0; }
+.notice.guide { border-left: 4px solid var(--primary); }
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn:disabled { opacity: 0.5; }
+.btn-primary { background: var(--primary); }
+.btn-secondary { background: #374151; }
+
+.error {
+  color: #fecaca;
+  background: #7f1d1d;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0;
+}
+
+/* 카메라 영역: video와 canvas를 같은 크기·같은 object-fit으로 겹쳐서 상자가 정확히 맞게 */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 58dvh;
+  background: #000;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.stage video, .stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.6);
+  font-size: 1.2rem;
+}
+.loading[hidden] { display: none; }
+
+.status {
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  padding: 12px;
+  border-radius: 14px;
+}
+.status-none { background: #374151; color: var(--muted); }
+.status-standing { background: var(--ok); color: #052e16; }
+.status-fallen { background: var(--warn); color: #451a03; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.stats div { background: var(--panel); border-radius: 10px; padding: 8px; text-align: center; }
+.stats dt { font-size: 0.75rem; color: var(--muted); }
+.stats dd { margin: 4px 0 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.hint { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }

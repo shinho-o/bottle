@@ -115,3 +115,25 @@ h1 { font-size: 2rem; margin: 24px 0 0; text-align: center; }
 .stats dd { margin: 4px 0 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .hint { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
+
+.screen-form { display: grid; gap: 16px; }
+.screen-form label { font-weight: 700; }
+.screen-form input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); }
+caption { text-align: left; padding: 8px; font-weight: 700; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--bg); text-align: center; }
+th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
+#screen-records h2, #match-history { margin: 0; }
+#match-history { padding-inline-start: 24px; overflow-wrap: anywhere; }

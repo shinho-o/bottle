@@ -14,10 +14,67 @@
 <body>
   <main id="app">
 
-    <!-- 카메라 시작 전 안내 -->
-    <section id="screen-intro" class="screen active">
+    <section id="screen-home" class="screen active">
       <h1>병 세우기 대결</h1>
-      <p class="subtitle">1단계: 카메라 · 병 인식 확인</p>
+      <button class="btn btn-primary" data-mode="duel">두 사람 대결</button>
+      <button class="btn btn-secondary" data-mode="solo">혼자 도전</button>
+      <button class="btn btn-secondary" data-screen="screen-records">전적 · 랭킹</button>
+      <button class="btn btn-secondary" data-screen="screen-settings">설정</button>
+    </section>
+
+    <section id="screen-names" class="screen">
+      <h1>닉네임 입력</h1>
+      <form id="names-form" class="screen-form">
+        <label>첫 번째 닉네임 <input name="first" maxlength="24" required></label>
+        <label id="second-player">두 번째 닉네임 <input name="second" maxlength="24"></label>
+        <p id="names-error" class="error" role="alert" hidden></p>
+        <button class="btn btn-primary">턴 준비</button>
+      </form>
+      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+    </section>
+
+    <section id="screen-turn" class="screen">
+      <h1>턴 준비</h1>
+      <p id="turn-player" class="subtitle"></p>
+      <p class="hint">자동 판정은 준비 중입니다.</p>
+      <button class="btn btn-primary" data-screen="screen-intro">카메라 점검</button>
+      <button class="btn btn-secondary" data-screen="screen-result">결과 화면 보기</button>
+      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+    </section>
+
+    <section id="screen-result" class="screen">
+      <h1>결과 · 인정</h1>
+      <p class="status status-none">확정할 결과가 없습니다</p>
+      <button class="btn btn-primary" disabled>결과 인정</button>
+      <button class="btn btn-secondary" data-screen="screen-turn">턴 준비로</button>
+    </section>
+
+    <section id="screen-records" class="screen">
+      <h1>전적 · 랭킹</h1>
+      <div class="table-wrap">
+        <table>
+          <caption>선수 랭킹</caption>
+          <thead><tr><th scope="col">닉네임</th><th scope="col">Elo</th><th scope="col">승</th><th scope="col">패</th><th scope="col">무</th></tr></thead>
+          <tbody id="ranking"></tbody>
+        </table>
+      </div>
+      <h2>경기 기록</h2>
+      <ul id="match-history"></ul>
+      <p id="records-error" class="error" role="alert" hidden></p>
+      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+    </section>
+
+    <section id="screen-settings" class="screen">
+      <h1>설정</h1>
+      <button id="export-attempts" class="btn btn-primary">시도 로그 CSV 다운로드</button>
+      <p id="export-error" class="error" role="alert" hidden></p>
+      <button class="btn btn-secondary" data-screen="screen-intro">카메라 점검</button>
+      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+    </section>
+
+    <!-- 카메라 시작 전 안내 -->
+    <section id="screen-intro" class="screen">
+      <h1>카메라 점검</h1>
 
       <div class="notice">
         <p><strong>🔒 촬영 영상은 기기 밖으로 전송되지 않습니다.</strong></p>
@@ -31,6 +88,7 @@
 
       <button id="btn-start" class="btn btn-primary">카메라 시작</button>
       <p id="intro-error" class="error" hidden></p>
+      <button id="intro-back" class="btn btn-secondary">뒤로</button>
     </section>
 
     <!-- 카메라 + 인식 -->

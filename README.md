@@ -9,14 +9,26 @@
 
 ## 현재 단계
 
-**1단계 — 카메라 + 병 인식 확인용 최소 버전**
+**2단계 — 화면과 기록 저장**
 
+- 홈에서 두 사람 대결 또는 혼자 도전을 선택하고 닉네임을 입력하면 턴 준비로 이동합니다. 턴 준비에서 결과 화면을 미리 볼 수 있습니다. 자동 판정, 결과 확정, 경기 규칙은 연결 예정입니다.
+- 전적 · 랭킹에서 등록 선수와 저장된 경기를 확인할 수 있습니다. 기록은 현재 브라우저의 localStorage에 저장됩니다.
+- 설정에서 시도 로그 CSV를 다운로드할 수 있습니다. 시도가 없으면 열 제목만 담깁니다.
+
+**카메라 점검**
+
+- 설정 또는 턴 준비에서 카메라 점검을 엽니다.
 - 후면 카메라 영상 위에 인식된 상자를 그립니다.
   - 초록: 병, 서 있음 (높이/너비 ≥ 1.5)
   - 주황: 병, 누움/기울어짐
   - 회색 점선: 병이 아닌 물체 (디버그용. 병이 컵·꽃병 등으로 잘못 인식되는지 확인)
 - 아래에 병 score, 높이/너비 비율, 최고 score, 감지 시간, 해상도를 보여줍니다.
-- 게임 로직(대결/혼자 도전/전적/랭킹)은 폰에서 인식을 확인한 뒤 붙입니다.
+
+## 기록 저장 연동
+
+- `ensurePlayers(nicknames)`는 기존 선수를 반환하거나 Elo 1000과 승·패·무 0으로 등록합니다.
+- `saveMatch({ id, timestamp, nicknames, resultLabel }, updatedPlayers)`는 고유 ID가 있는 경기와 계산된 선수 전적을 한 번에 저장합니다. `timestamp`는 ISO 날짜 문자열, `nicknames`는 닉네임 배열, `resultLabel`은 화면에 표시할 결과 문구입니다. `updatedPlayers`는 갱신할 선수의 전체 레코드 배열입니다.
+- `saveAttempt({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore })`는 한 번의 시도를 저장합니다. 모드 값은 `duel` 또는 `solo`입니다.
 
 ## 폴더 구조
 
@@ -28,6 +40,8 @@ js/
   camera.js     후면 카메라 열기/닫기
   detector.js   COCO-SSD 로드와 병 감지
   app.js        화면 제어
+  storage.js    선수, 경기, 시도 로그 저장 및 조회
+  attempt-csv.js  시도 로그 CSV 생성 및 다운로드
 docs/
   process-log.md  날짜별 작업 기록
 ```

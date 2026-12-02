@@ -1,5 +1,5 @@
 // 홈(게임 로비)과 랭킹 화면
-import * as online from './online/mock-service.js';
+import * as online from './online/service.js';
 import { TIERS, tierOf, tierBadge } from './tiers.js';
 
 export function createHome({ $, showScreen, onlineScreen }) {
@@ -7,7 +7,7 @@ export function createHome({ $, showScreen, onlineScreen }) {
 
   // ── 홈
   async function renderHome() {
-    const p = await online.getProfile();
+    const p = await online.getProfile().catch(() => null);
     if (!p) {
       $('home-avatar').textContent = '?';
       $('home-name').textContent = '닉네임 정하기';
@@ -26,9 +26,15 @@ export function createHome({ $, showScreen, onlineScreen }) {
     }
 
     // 지역 1등 띠: 내 동네 1등, 없으면 전국 1등
-    const champs = await online.getRegionChampions();
-    const mine = p?.region && champs.find((c) => c.region === p.region);
-    const champ = mine || (await online.getLeaderboard())[0];
+    let champ = null;
+    let mine = null;
+    try {
+      const champs = await online.getRegionChampions();
+      mine = p?.region && champs.find((c) => c.region === p.region);
+      champ = mine || (await online.getLeaderboard())[0];
+    } catch {
+      return; // 오프라인 등: 띠는 숨긴 채로 둔다
+    }
     const strip = $('home-champion');
     if (champ) {
       const where = mine ? `${p.region} 1등` : '전국 1등';
@@ -51,7 +57,7 @@ export function createHome({ $, showScreen, onlineScreen }) {
   }
 
   async function renderLeaderboard() {
-    const me = await online.getProfile();
+    const me = await online.getProfile().catch(() => null);
     const tiersView = lbScope === 'tiers';
     $('lb-tiers').hidden = !tiersView;
     $('lb-list').hidden = tiersView;
@@ -72,7 +78,14 @@ export function createHome({ $, showScreen, onlineScreen }) {
       return;
     }
     $('lb-region').textContent = lbScope === 'region' ? `📍 ${me.region}` : '전국 온라인 랭킹';
-    const list = await online.getLeaderboard({ scope: lbScope, region: me?.region });
+    let list;
+    try {
+      list = await online.getLeaderboard({ scope: lbScope, region: me?.region });
+    } catch (err) {
+      $('lb-region').textContent = err.message;
+      return;
+    }
+    if (!list.length) $('lb-region').textContent += ' · 아직 아무도 없어요. 첫 번째 주인공이 되어 보세요!';
 
     // 1~3위 단상
     const podium = $('lb-podium');
@@ -80,7 +93,7 @@ export function createHome({ $, showScreen, onlineScreen }) {
     const medals = ['🥇', '🥈', '🥉'];
     for (const i of [1, 0, 2]) {
       const p = list[i];
-      if (!p) continue;
+      if (!p || p.outside) continue;
       const col = document.createElement('div');
       col.className = `podium-col rank-${i + 1}` + (p.me ? ' me' : '');
       col.append(
@@ -96,7 +109,7 @@ export function createHome({ $, showScreen, onlineScreen }) {
     // 4위부터
     const ol = $('lb-list');
     ol.replaceChildren();
-    for (const p of list.slice(3)) ol.append(row(p, lbScope === 'all'));
+    for (const p of list.slice(3)) if (!p.outside) ol.append(row(p, lbScope === 'all'));
 
     // 내 순위
     const mine = list.find((p) => p.me);

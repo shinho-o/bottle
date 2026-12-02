@@ -1,10 +1,10 @@
-// 온라인 대결 화면: 로비 → (빠른 매칭 | 근처 | 방 만들기/참가) → 상대 찾음 → 턴 → 결과
+// 온라인 대결 화면: 로비 → (빠른 매칭 | 우리 동네 | 방 만들기/참가) → 상대 찾음 → 턴 → 결과
 // 온라인 규칙: 각자 자기 폰으로 던진다. 상대가 볼 수 없으므로 AI 판정 기준이고,
-// 본인은 AI '성공'을 '실패'로 낮출 수만 있다 (실패 → 성공으로 바꾸기 불가).
-import * as online from './mock-service.js';
+// 본인은 AI '성공'을 '실패'로 낮출 수만 있다 (실패 → 성공으로 바꾸기 불가. 서버도 검사).
+// 결과와 Elo는 서버가 계산한다 (supabase/schema.sql).
+import * as online from './service.js';
 import { CameraError } from '../camera.js';
 import { isDetectorReady } from '../detector.js';
-import { eloUpdate } from '../ranking.js';
 import { BottleMatch, createJudge, SUCCESS } from '../games/bottle.js';
 import { tierOf } from '../tiers.js';
 
@@ -19,18 +19,38 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   let oppAbort = null;
   let suddenAcked = 0;
   let quitArmed = null;
-  let noticeSeen = false; // 이번 접속에서 카메라 안내를 봤는지
+  let finishing = false;
+  let noticeSeen = false;  // 이번 접속에서 카메라 안내를 봤는지
   let afterProfile = null; // 프로필을 만든 뒤 이어서 할 일
+  let invitesOn = false;
+  let pendingInvite = null;
 
   const D = online.DISTANCE_LABEL;
 
   // ── 로비
   async function showLobby() {
-    profile = await online.getProfile();
-    renderProfile(!profile);
     showError('online-error', '');
+    showError('profile-error', '');
     $('join-form').hidden = true;
     for (const el of document.querySelectorAll('[data-mock]')) el.hidden = !online.IS_MOCK;
+    try {
+      profile = await online.getProfile();
+    } catch (err) {
+      renderProfile(true);
+      showError('profile-error', err.message);
+      return;
+    }
+    renderProfile(!profile);
+    if (profile) startBackground();
+  }
+
+  // 프로필이 있으면: 동네 대기 목록에 보이기 + 받은 신청 듣기
+  function startBackground() {
+    online.joinLobby(profile, $('nearby-visible').checked).catch((e) => console.warn(e));
+    if (!invitesOn) {
+      invitesOn = true;
+      online.listenInvites(onInvite).catch((e) => { invitesOn = false; console.warn(e); });
+    }
   }
 
   function renderProfile(editing) {
@@ -52,17 +72,28 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
 
   $('online-profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    showError('profile-error', '');
     const name = e.target.elements.nickname.value.trim();
     if (!name) return;
-    profile = await online.saveProfile({ nickname: name, region: e.target.elements.region.value });
+    const btn = e.target.querySelector('button[type=submit], button:not([type])');
+    btn.disabled = true;
+    try {
+      profile = await online.saveProfile({ nickname: name, region: e.target.elements.region.value });
+    } catch (err) {
+      showError('profile-error', err.message);
+      return;
+    } finally {
+      btn.disabled = false;
+    }
     renderProfile(false);
+    startBackground();
     afterProfile?.();
     afterProfile = null;
   });
   $('btn-edit-name').addEventListener('click', () => renderProfile(true));
 
   function quickMatch() {
-    startSearch('빠른 매칭', '비슷한 실력의 상대를 찾고 있어요…', (h) => online.quickMatch(profile, h));
+    startSearch('빠른 매칭', '대결할 상대를 찾고 있어요…', (h) => online.quickMatch(profile, h));
   }
   $('btn-quick').addEventListener('click', quickMatch);
 
@@ -105,50 +136,42 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     }
   });
 
-  // ── 근처
+  // ── 우리 동네 (프로필에서 고른 동네의 접속자. 위치 정보는 쓰지 않는다)
   $('btn-nearby').addEventListener('click', () => {
     showScreen('screen-nearby');
-    const consented = sessionStorage.getItem('bottle-flip.nearby-consent') === '1';
-    $('nearby-consent').hidden = consented;
-    $('nearby-body').hidden = !consented;
-    if (consented) loadNearby();
-  });
-
-  $('btn-nearby-allow').addEventListener('click', () => {
-    // TODO(Supabase 연결 시): navigator.geolocation으로 위치를 받아 기기에서 대략 구간으로 뭉갠 뒤 올린다.
-    sessionStorage.setItem('bottle-flip.nearby-consent', '1');
-    $('nearby-consent').hidden = true;
-    $('nearby-body').hidden = false;
     loadNearby();
   });
-
   $('btn-nearby-refresh').addEventListener('click', loadNearby);
+  $('nearby-visible').addEventListener('change', (e) => {
+    if (profile) online.joinLobby(profile, e.target.checked).catch((err) => console.warn(err));
+  });
 
   async function loadNearby() {
     const list = $('nearby-list');
-    list.replaceChildren(textEl('p', '근처 대기자를 찾는 중…', 'hint'));
-    const players = await online.findNearby();
+    $('nearby-region').textContent = profile?.region ? `📍 ${profile.region}` : '';
+    list.replaceChildren(textEl('p', '우리 동네 접속자를 찾는 중…', 'hint'));
+    let players;
+    try {
+      players = await online.findNearby();
+    } catch (err) {
+      list.replaceChildren(textEl('p', err.message, 'error'));
+      return;
+    }
     list.replaceChildren();
-    if (!players.length) list.append(textEl('p', '지금은 근처에 대기 중인 사람이 없어요.', 'hint'));
+    if (!players.length) {
+      list.append(textEl('p', '지금 우리 동네에 접속한 사람이 없어요. 방 코드로 친구를 불러 보세요!', 'hint'));
+    }
     for (const p of players) {
       const card = document.createElement('div');
       card.className = 'player-card';
       const info = document.createElement('div');
-      info.append(textEl('strong', p.nickname), textEl('span', `Elo ${p.elo} · ${D[p.distance]}`, 'hint'));
+      const t = tierOf(p.elo);
+      info.append(textEl('strong', p.nickname), textEl('span', `${t.icon} ${t.name} ${p.elo} · ${D[p.distance] ?? p.region}`, 'hint'));
       const btn = document.createElement('button');
       btn.className = 'btn btn-primary btn-inline';
       if (p.status === 'waiting') {
         btn.textContent = '도전';
-        btn.addEventListener('click', () =>
-          startSearch('도전 신청', `${p.nickname}님의 수락을 기다리는 중…`, (h) =>
-            online.challenge(profile, p, {
-              ...h,
-              onDeclined: () => {
-                stopSearch();
-                showScreen('screen-nearby');
-                list.prepend(textEl('p', `${p.nickname}님이 지금은 대결할 수 없대요.`, 'error'));
-              },
-            })));
+        btn.addEventListener('click', () => sendChallenge(p, 'screen-nearby'));
       } else {
         btn.textContent = '경기 중';
         btn.disabled = true;
@@ -158,9 +181,55 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     }
   }
 
+  function sendChallenge(p, backTo) {
+    startSearch('대결 신청', `${p.nickname}님의 수락을 기다리는 중…`, (h) =>
+      online.challenge(profile, p, {
+        ...h,
+        onDeclined: () => {
+          stopSearch();
+          showScreen(backTo);
+          const msg = `${p.nickname}님이 지금은 대결할 수 없대요.`;
+          if (backTo === 'screen-nearby') $('nearby-list').prepend(textEl('p', msg, 'error'));
+          else showError('online-error', msg);
+        },
+      }));
+  }
+
+  // ── 받은 대결 신청
+  function onInvite(invite) {
+    // 경기 중이면 받지 않는다
+    if (match || pendingInvite) {
+      online.respondInvite(profile, invite.matchId, false).catch(() => {});
+      return;
+    }
+    pendingInvite = invite;
+    const t = tierOf(invite.from.elo);
+    $('invite-text').textContent = `${invite.from.nickname}님 (${t.icon} ${t.name} ${invite.from.elo})이 대결을 신청했어요!`;
+    $('invite-toast').hidden = false;
+  }
+
+  async function answerInvite(accept) {
+    const invite = pendingInvite;
+    pendingInvite = null;
+    $('invite-toast').hidden = true;
+    if (!invite) return;
+    try {
+      const info = await online.respondInvite(profile, invite.matchId, accept);
+      if (info) showFound(info);
+    } catch (err) {
+      if (accept) {
+        showScreen('screen-online');
+        showError('online-error', err.message);
+      }
+    }
+  }
+  $('btn-invite-accept').addEventListener('click', () => answerInvite(true));
+  $('btn-invite-decline').addEventListener('click', () => answerInvite(false));
+
   // ── 상대 찾는 중
   function startSearch(title, text, start) {
     stopSearch();
+    showError('online-error', '');
     $('matching-title').textContent = title;
     $('matching-text').textContent = text;
     $('room-code').hidden = true;
@@ -171,7 +240,14 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const tick = () => { $('matching-elapsed').textContent = `${Math.floor((Date.now() - t0) / 1000)}초`; };
     tick();
     searchTimer = setInterval(tick, 1000);
-    cancelSearch = start({ onMatched: showFound });
+    cancelSearch = start({
+      onMatched: showFound,
+      onError: (err) => {
+        stopSearch();
+        showScreen('screen-online');
+        showError('online-error', err.message);
+      },
+    });
   }
 
   function stopSearch() {
@@ -186,26 +262,30 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   });
 
   function showFound(info) {
-    stopSearch();
+    cancelSearch = null; // 이미 매칭됨: 취소(cancel_match)를 부르지 않는다
+    clearInterval(searchTimer);
     matchInfo = info;
     const { me, opponent } = info;
     $('matching-title').textContent = '대결 상대';
     $('matching-wait').hidden = true;
     $('matching-found').hidden = false;
     $('vs-me').textContent = me.nickname;
-    $('vs-me-elo').textContent = `Elo ${me.elo}`;
+    $('vs-me-elo').textContent = `${tierOf(me.elo).icon} ${me.elo}`;
     $('vs-opp').textContent = opponent.nickname;
-    $('vs-opp-elo').textContent = `Elo ${opponent.elo}`;
-    $('vs-meta').textContent = [info.roomCode && `방 ${info.roomCode}`, opponent.distance && D[opponent.distance]]
+    $('vs-opp-elo').textContent = `${tierOf(opponent.elo).icon} ${opponent.elo}`;
+    $('vs-meta').textContent = [info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
       .filter(Boolean).join(' · ');
     const firstName = info.firstId === me.id ? me.nickname : opponent.nickname;
     $('vs-first').textContent = `선공: ${firstName} (무작위)`;
     showScreen('screen-matching');
   }
 
-  $('btn-online-decline').addEventListener('click', () => {
+  // 상대를 찾은 뒤 나가면 기권으로 처리된다 (서버에서는 이미 경기가 시작됐으므로)
+  $('btn-online-decline').addEventListener('click', async () => {
+    const info = matchInfo;
     matchInfo = null;
     showScreen('screen-online');
+    if (info) online.forfeit(info).catch(() => {});
   });
 
   $('btn-online-start').addEventListener('click', () => {
@@ -217,10 +297,12 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   async function beginMatch() {
     const { me, opponent, firstId } = matchInfo;
     const order = firstId === me.id ? [me.nickname, opponent.nickname] : [opponent.nickname, me.nickname];
-    match = new BottleMatch({ mode: 'duel', nicknames: order, random: () => 0 }); // 순서는 이미 정해짐
+    match = new BottleMatch({ mode: 'duel', nicknames: order, random: () => 0 }); // 순서는 서버가 정함
     judge = null;
     pending = null;
     suddenAcked = 0;
+    finishing = false;
+    online.setLobbyStatus('playing').catch(() => {});
     showError('oturn-error', '');
     showScreen('screen-online-turn');
     renderTurn();
@@ -233,6 +315,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       if (judge) {
         judge = null;
         setStatus('카메라가 꺼져서 이번 던지기를 취소했어요. 다시 던져 주세요.', 'fallen');
+        online.notifyState(matchInfo, 'ready').catch(() => {});
         updateButtons();
       }
     };
@@ -310,21 +393,24 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     if (oppAbort) return;
     oppAbort = new AbortController();
     const sudden = turn.phase === 'sudden' && turn.newRound ? ' (물을 조금 버리는 중)' : '';
-    $('opp-text').textContent = `${turn.nickname}님이 던지는 중…${sudden}`;
+    $('opp-text').textContent = `${turn.nickname}님 차례예요…${sudden}`;
     setStatus('상대 차례예요. 잠시 기다려 주세요.');
     try {
       const { success } = await online.waitOpponentThrow(matchInfo, {
         signal: oppAbort.signal,
-        onProgress: (ms) => { $('opp-text').textContent = `${turn.nickname}님이 던지는 중… ${(ms / 1000).toFixed(0)}초`; },
+        onProgress: (text) => { $('opp-text').textContent = text; },
       });
       oppAbort = null;
+      if (!match) return;
       match.record(success);
       setStatus(`${turn.nickname}: ${success ? '✅ 성공' : '❌ 실패'}`, success ? 'standing' : 'fallen');
       $('opp-text').textContent = `${turn.nickname}: ${success ? '성공!' : '실패'}`;
       setTimeout(renderTurn, 1500);
     } catch (err) {
       oppAbort = null;
-      if (err.name !== 'AbortError') showError('oturn-error', '상대와 연결이 끊겼어요.');
+      if (err.name === 'AbortError') return;
+      if (err.code === 'MATCH_FINISHED') return finish(); // 상대 기권 등으로 서버에서 끝남
+      showError('oturn-error', '상대와 연결이 끊겼어요.');
     }
   }
 
@@ -342,6 +428,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     }
     if (!isDetectorReady()) return setStatus('AI 모델 준비 중이에요. 잠시 후 다시 눌러 주세요.', 'fallen');
     judge = createJudge();
+    online.notifyState(matchInfo, 'throwing').catch(() => {});
     setStatus('던지세요!');
     updateButtons();
   });
@@ -352,6 +439,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     if (s.done) {
       judge = null;
       pending = { verdict: s.verdict, bestScore: s.bestScore };
+      online.notifyState(matchInfo, 'judging').catch(() => {});
       showVerdict();
       return;
     }
@@ -379,9 +467,18 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
 
   async function submitThrow(success) {
     const p = pending;
+    for (const b of $('overdict-buttons').querySelectorAll('button')) b.disabled = true;
+    try {
+      await online.sendThrow(matchInfo, { success, aiVerdict: p.verdict, bestScore: p.bestScore });
+    } catch (err) {
+      if (err.code === 'NOT_PLAYING' || err.code === 'MATCH_OVER') return finish();
+      showError('oturn-error', `기록을 보내지 못했어요: ${err.message} 다시 눌러 주세요.`);
+      for (const b of $('overdict-buttons').querySelectorAll('button')) b.disabled = false;
+      return;
+    }
+    showError('oturn-error', '');
     pending = null;
-    updateButtons();
-    await online.sendThrow(matchInfo, { success, aiVerdict: p.verdict, bestScore: p.bestScore });
+    online.notifyState(matchInfo, 'ready').catch(() => {});
     match.record(success);
     renderTurn();
   }
@@ -401,57 +498,63 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     oppAbort = null;
     judge = null;
     pending = null;
-    await online.forfeit(matchInfo);
-    finish({ forfeited: true });
+    try {
+      const res = await online.forfeit(matchInfo);
+      finish({ result: res });
+    } catch (err) {
+      showError('oturn-error', err.message);
+    }
   });
 
-  // ── 결과
-  async function finish({ forfeited = false } = {}) {
+  // ── 결과 (서버가 계산한 결과를 보여준다)
+  async function finish({ result = null } = {}) {
+    if (finishing) return;
+    finishing = true;
     oppAbort?.abort();
     oppAbort = null;
     const { me, opponent } = matchInfo;
-    let outcome;
-    let label;
-    const myScore = match.scoreOf(me.nickname);
-    const oppScore = match.scoreOf(opponent.nickname);
-    if (forfeited) {
-      outcome = 'loss';
-      label = `기권패 (${myScore}:${oppScore})`;
-    } else {
-      const r = match.result();
-      outcome = r.draw ? 'draw' : r.winner === me.nickname ? 'win' : 'loss';
-      label = r.label;
-    }
+    const myScore = match ? match.scoreOf(me.nickname) : 0;
+    const oppScore = match ? match.scoreOf(opponent.nickname) : 0;
+    const local = match?.isOver() ? match.result() : null;
     match = null;
+    judge = null;
+    pending = null;
     showScreen('screen-online-result');
+    online.setLobbyStatus('waiting').catch(() => {});
 
-    const score = { win: 1, draw: 0.5, loss: 0 }[outcome];
-    const [eloAfter] = eloUpdate(me.elo, opponent.elo, score);
-    profile = await online.reportResult(matchInfo, { myScore, eloAfter, outcome });
+    $('oresult-summary').replaceChildren(textEl('p', '결과 확인 중…', 'hint'));
+    $('oresult-elo').textContent = '';
+    let res = result;
+    try {
+      if (!res) {
+        const outcome = local ? (local.draw ? 'draw' : local.winner === me.nickname ? 'win' : 'loss') : undefined;
+        res = await online.reportResult(matchInfo, { outcome });
+      }
+    } catch (err) {
+      $('oresult-summary').replaceChildren(textEl('p', `결과를 불러오지 못했어요: ${err.message}`, 'error'));
+      return;
+    }
+    profile = res.profile ?? profile;
     matchInfo.me = profile;
 
-    const summary = $('oresult-summary');
-    summary.replaceChildren(
-      textEl('p', { win: '🏆 승리!', loss: '패배', draw: '무승부' }[outcome], 'result-headline'),
+    let label;
+    if (res.forfeitBy === me.id) label = `기권패 (${myScore}:${oppScore})`;
+    else if (res.forfeitBy) label = `상대 기권 (${myScore}:${oppScore})`;
+    else label = local?.label ?? `${myScore}:${oppScore}`;
+
+    $('oresult-summary').replaceChildren(
+      textEl('p', { win: '🏆 승리!', loss: '패배', draw: '무승부' }[res.outcome], 'result-headline'),
       textEl('p', `${me.nickname} vs ${opponent.nickname} · ${label}`, 'hint'),
     );
-    const diff = eloAfter - me.elo;
-    $('oresult-elo').textContent = `Elo ${me.elo} → ${eloAfter} (${diff >= 0 ? '+' : ''}${diff})`;
+    const diff = res.eloAfter - res.eloBefore;
+    const t = tierOf(res.eloAfter);
+    $('oresult-elo').textContent = res.rated
+      ? `${t.icon} ${t.name} · Elo ${res.eloBefore} → ${res.eloAfter} (${diff >= 0 ? '+' : ''}${diff})`
+      : '오늘 이미 이 상대와 랭킹 경기를 해서 Elo는 그대로예요. (승패는 기록)';
     $('oresult-elo').className = `status status-${diff >= 0 ? 'standing' : 'fallen'}`;
   }
 
-  $('btn-orematch').addEventListener('click', () => {
-    const opp = matchInfo.opponent;
-    startSearch('다시 대결 신청', `${opp.nickname}님의 수락을 기다리는 중…`, (h) =>
-      online.challenge(profile, opp, {
-        ...h,
-        onDeclined: () => {
-          stopSearch();
-          showScreen('screen-online');
-          showError('online-error', `${opp.nickname}님이 다시 대결을 거절했어요.`);
-        },
-      }));
-  });
+  $('btn-orematch').addEventListener('click', () => sendChallenge(matchInfo.opponent, 'screen-online'));
 
   // ── 공용
   function textEl(tag, text, className) {
@@ -471,15 +574,22 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
 
   // 다른 화면으로 나가면 매칭 대기와 상대 대기를 멈춘다.
   function onLeave(nextId) {
-    if (nextId !== 'screen-matching') stopSearch();
+    if (nextId !== 'screen-matching' && nextId !== 'screen-intro') stopSearch();
     if (nextId !== 'screen-online-turn' && nextId !== 'screen-online-result' && match) {
+      // 경기 도중 홈 등으로 나가면 기권 처리
+      const info = matchInfo;
       oppAbort?.abort();
       oppAbort = null;
       match = null;
       judge = null;
       pending = null;
+      online.forfeit(info).catch(() => {});
+      online.setLobbyStatus('waiting').catch(() => {});
     }
   }
+
+  // 앱을 열 때 프로필이 있으면 신청 받기를 켠다
+  online.getProfile().then((p) => { if (p) { profile = p; startBackground(); } }).catch(() => {});
 
   return { showLobby, onLeave, startQuickFromHome };
 }

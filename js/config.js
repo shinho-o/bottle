@@ -26,4 +26,9 @@ export const CONFIG = {
   // 랭킹 점수 (Elo)
   ELO_INITIAL: 1000,
   ELO_K: 32,
+
+  // 온라인 (Supabase). 이 두 값은 브라우저에 공개되는 값이다. 보안은 DB의 RLS와 서버 함수가 맡는다.
+  // service_role / secret 키는 절대 여기에 넣지 않는다.
+  SUPABASE_URL: 'https://oeiayozvhzyzkojzmsbs.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_rtWxLdFK2rX0GkPGj-p7iw_G8METiwX',
 };

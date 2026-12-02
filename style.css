@@ -450,3 +450,14 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
   display: block; width: 100%; min-height: 52px; margin-top: 8px; padding: 0 12px;
   border: 1px solid var(--muted); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit;
 }
+
+/* ── 받은 대결 신청 */
+.invite-toast {
+  position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(488px, calc(100% - 32px)); z-index: 50;
+  background: #1e293b; border: 2px solid var(--primary); border-radius: 18px; padding: 16px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.6); display: grid; gap: 12px;
+  animation: pop .25s ease-out;
+}
+.invite-toast p { margin: 0; font-size: 1.1rem; font-weight: 800; text-align: center; }
+@keyframes pop { from { transform: translate(-50%, 20px); opacity: 0; } }

@@ -175,3 +175,20 @@
 **남은 일**
 - [ ] Supabase 연결 시 랭킹을 실제 profiles 테이블에서 조회 (region 컬럼, elo 인덱스)
 - [ ] 시즌제(기간마다 티어 초기화) 여부 결정
+
+### 7단계: Supabase 연결 (Claude)
+**한 일**
+- `supabase/schema.sql`: profiles · matches · throws 테이블, RLS, 실시간 대상 등록, 서버 함수(RPC).
+  - 앱은 프로필 닉네임·동네만 직접 씀. Elo·승패 칸은 칸 단위 권한으로 막음.
+  - 경기 생성(quick_match, create_room, join_room, challenge, respond_invite, cancel_match), 던지기(record_throw), 결과(finish_match, forfeit_match)는 모두 서버 함수.
+  - record_throw가 차례 순서, 경기 종료 여부, "AI 실패 → 성공 금지"를 검사. 결과·Elo(K=32, 같은 두 사람 하루 한 판, 서울 날짜 기준)는 서버가 계산하고 두 번 불러도 한 번만 반영.
+- `js/online/supabase-service.js`: mock과 같은 함수 모양. 익명 로그인, 랭킹 조회(내 순위 포함), 매칭 대기(Realtime postgres_changes), 받은 대결 신청 알림, 동네 대기자(Realtime presence, 프로필 동네 기준 · 위치 정보 안 씀), 경기 중 상대 던지기 수신과 "던지는 중" 상태 공유(broadcast).
+- `js/online/service.js`: 백엔드 선택 한 줄 (supabase ↔ mock).
+- 온라인 화면: 서버 결과로 결과 화면 표시, 상대 기권 감지, 경기 중 나가면 기권, 받은 신청 팝업(수락/거절), 닉네임 중복 안내.
+- "근처에서 찾기" → "우리 동네에서 찾기"(프로필 동네 접속자).
+- 내 프로필 삭제 권한(탈퇴 대비, 테스트 정리용).
+- 로그인은 지금은 익명. 정식 로그인(이메일/카카오)은 나중에 익명 계정에 연결하는 방식으로.
+
+**사용자가 할 일**
+- Supabase SQL Editor에서 `supabase/schema.sql` 실행
+- Authentication → Sign In / Providers → "Allow anonymous sign-ins" 켜기

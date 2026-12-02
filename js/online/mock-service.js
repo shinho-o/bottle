@@ -7,6 +7,7 @@
 //   player   { id, nickname, elo, distance: 'near' | '1km' | '2km', status: 'waiting' | 'playing' }
 //   matchInfo{ id, me: profile, opponent: player, firstId, roomCode? }
 import { CONFIG } from '../config.js';
+import { eloUpdate } from '../ranking.js';
 
 const PROFILE_KEY = 'bottle-flip.online-profile';
 const OPP_SUCCESS_RATE = 0.35;
@@ -116,32 +117,46 @@ export async function sendThrow(matchInfo, { success, aiVerdict, bestScore }) {
   return { ok: true };
 }
 
-// 상대 던지기를 기다린다. onProgress(남은 ms)로 진행 상황을 알린다.
+// 상대 던지기를 기다린다. onProgress(상태 문구)로 진행 상황을 알린다.
 export async function waitOpponentThrow(matchInfo, { onProgress, signal }) {
   const total = rand(3500, 7000);
   const started = performance.now();
   while (performance.now() - started < total) {
     if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
-    onProgress?.(total - (performance.now() - started));
+    const left = Math.ceil((total - (performance.now() - started)) / 1000);
+    onProgress?.(`${matchInfo.opponent.nickname}님이 던지는 중… ${left}초`);
     await sleep(200);
   }
   return { success: Math.random() < OPP_SUCCESS_RATE };
 }
 
-// 결과 저장 (가짜: 내 프로필만 갱신)
-export async function reportResult(matchInfo, { myScore, eloAfter, outcome }) {
+export async function notifyState() {}
+
+// 결과 저장 (가짜: 앱이 계산한 결과로 내 프로필만 갱신)
+// 반환: { outcome, eloBefore, eloAfter, rated, forfeitBy, profile }
+export async function reportResult(matchInfo, { outcome } = {}) {
   const p = await getProfile();
-  return updateProfile({
+  const [eloAfter] = eloUpdate(p.elo, matchInfo.opponent.elo, { win: 1, draw: 0.5, loss: 0 }[outcome]);
+  const profile = await updateProfile({
     elo: eloAfter,
     wins: p.wins + (outcome === 'win' ? 1 : 0),
     losses: p.losses + (outcome === 'loss' ? 1 : 0),
     draws: p.draws + (outcome === 'draw' ? 1 : 0),
   });
+  return { outcome, eloBefore: p.elo, eloAfter, rated: true, forfeitBy: null, profile };
 }
 
 export async function forfeit(matchInfo) {
   await sleep(100);
+  const r = await reportResult(matchInfo, { outcome: 'loss' });
+  return { ...r, forfeitBy: matchInfo.me.id };
 }
+
+// 받은 대결 신청 · 동네 대기 목록 표시 (가짜: 아무 일도 안 함)
+export async function listenInvites() {}
+export async function respondInvite() { return null; }
+export async function joinLobby() {}
+export async function setLobbyStatus() {}
 
 // ── 랭킹 (나중에: profiles 테이블을 elo 순으로 조회, region으로 필터)
 export const REGIONS = [

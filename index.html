@@ -228,13 +228,14 @@
           <label>온라인에서 쓸 닉네임 <input name="nickname" maxlength="24" required></label>
           <label>우리 동네 (지역 랭킹용) <select name="region"></select></label>
           <p class="hint">동네는 직접 고릅니다. 위치 정보는 쓰지 않아요.</p>
+          <p id="profile-error" class="error" role="alert" hidden></p>
           <button class="btn btn-primary">시작하기</button>
         </div>
       </form>
 
       <div id="online-menu" class="screen-buttons">
         <button id="btn-quick" class="btn btn-primary btn-big">⚡ 빠른 매칭</button>
-        <button id="btn-nearby" class="btn btn-secondary">📍 근처에서 찾기</button>
+        <button id="btn-nearby" class="btn btn-secondary">📍 우리 동네에서 찾기</button>
         <div class="btn-row">
           <button id="btn-room" class="btn btn-secondary">🔑 방 만들기</button>
           <button id="btn-join-open" class="btn btn-secondary">코드로 참가</button>
@@ -251,15 +252,12 @@
 
     <!-- ── 온라인: 근처에서 찾기 -->
     <section id="screen-nearby" class="screen">
-      <h1>근처에서 찾기</h1>
+      <h1>우리 동네에서 찾기</h1>
       <p class="preview-banner" data-mock>🧪 미리보기 · 가상 대기자 목록입니다</p>
-      <div id="nearby-consent" class="notice guide">
-        <p><strong>📍 대략적인 위치만 사용합니다</strong></p>
-        <p>거리는 500m · 1km · 2km 단위로만 보여주고, 정확한 위치는 저장하거나 다른 사람에게 보내지 않습니다.</p>
-        <button id="btn-nearby-allow" class="btn btn-primary">위치 사용하고 찾기</button>
-      </div>
-      <div id="nearby-body" class="screen-buttons" hidden>
-        <label class="toggle"><input type="checkbox" id="nearby-visible" checked> 나도 근처 대기 목록에 보이기</label>
+      <p id="nearby-region" class="hint"></p>
+      <p class="hint">프로필에서 고른 동네에 지금 접속한 사람이에요. 위치 정보는 쓰지 않아요.</p>
+      <div id="nearby-body" class="screen-buttons">
+        <label class="toggle"><input type="checkbox" id="nearby-visible" checked> 나도 동네 대기 목록에 보이기</label>
         <div id="nearby-list" class="player-list"></div>
         <button id="btn-nearby-refresh" class="btn btn-secondary btn-small">새로고침</button>
       </div>
@@ -334,5 +332,14 @@
     </section>
 
   </main>
+
+  <!-- 받은 대결 신청 -->
+  <div id="invite-toast" class="invite-toast" role="alertdialog" aria-live="assertive" hidden>
+    <p id="invite-text"></p>
+    <div class="btn-row">
+      <button id="btn-invite-accept" class="btn btn-ok">수락</button>
+      <button id="btn-invite-decline" class="btn btn-secondary">거절</button>
+    </div>
+  </div>
 </body>
 </html>

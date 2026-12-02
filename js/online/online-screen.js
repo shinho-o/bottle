@@ -6,6 +6,7 @@ import { CameraError } from '../camera.js';
 import { isDetectorReady } from '../detector.js';
 import { eloUpdate } from '../ranking.js';
 import { BottleMatch, createJudge, SUCCESS } from '../games/bottle.js';
+import { tierOf } from '../tiers.js';
 
 export function createOnlineScreen({ $, showScreen, showError, cameraView, openIntro }) {
   let profile = null;
@@ -19,6 +20,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   let suddenAcked = 0;
   let quitArmed = null;
   let noticeSeen = false; // 이번 접속에서 카메라 안내를 봤는지
+  let afterProfile = null; // 프로필을 만든 뒤 이어서 할 일
 
   const D = online.DISTANCE_LABEL;
 
@@ -35,10 +37,16 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('profile-view').hidden = editing;
     $('profile-edit').hidden = !editing;
     $('online-menu').hidden = editing;
+    const form = $('online-profile-form');
+    if (!form.elements.region.options.length) {
+      for (const r of online.REGIONS) form.elements.region.add(new Option(r, r));
+    }
     if (profile) {
+      const t = tierOf(profile.elo);
       $('profile-name').textContent = profile.nickname;
-      $('profile-meta').textContent = `Elo ${profile.elo} · ${profile.wins}승 ${profile.losses}패 ${profile.draws}무`;
-      $('online-profile-form').elements.nickname.value = profile.nickname;
+      $('profile-meta').textContent = `${t.icon} ${t.name} · Elo ${profile.elo} · ${profile.region ?? ''}`;
+      form.elements.nickname.value = profile.nickname;
+      if (profile.region) form.elements.region.value = profile.region;
     }
   }
 
@@ -46,14 +54,25 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     e.preventDefault();
     const name = e.target.elements.nickname.value.trim();
     if (!name) return;
-    profile = await online.saveProfile(name);
+    profile = await online.saveProfile({ nickname: name, region: e.target.elements.region.value });
     renderProfile(false);
+    afterProfile?.();
+    afterProfile = null;
   });
   $('btn-edit-name').addEventListener('click', () => renderProfile(true));
 
-  $('btn-quick').addEventListener('click', () => {
+  function quickMatch() {
     startSearch('빠른 매칭', '비슷한 실력의 상대를 찾고 있어요…', (h) => online.quickMatch(profile, h));
-  });
+  }
+  $('btn-quick').addEventListener('click', quickMatch);
+
+  // 홈의 "대결 시작": 프로필이 없으면 먼저 만들고 바로 매칭
+  async function startQuickFromHome() {
+    showScreen('screen-online');
+    await showLobby();
+    if (profile) quickMatch();
+    else afterProfile = quickMatch;
+  }
 
   $('btn-room').addEventListener('click', () => {
     startSearch('방 만들기', '친구에게 이 코드를 알려주세요', (h) =>
@@ -462,5 +481,5 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     }
   }
 
-  return { showLobby, onLeave };
+  return { showLobby, onLeave, startQuickFromHome };
 }

@@ -7,6 +7,7 @@ import { ensurePlayers, listMatches, listPlayers } from './storage.js';
 import { downloadAttemptCsv } from './attempt-csv.js';
 import { createGameScreen } from './game-screen.js';
 import { createOnlineScreen } from './online/online-screen.js';
+import { createHome } from './home.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,6 +26,7 @@ let introReturn = 'screen-home';
 let bestScore = 0; // 카메라 점검 화면의 최고 score
 
 let onlineScreen = null;
+let home = null;
 
 function showScreen(id) {
   onlineScreen?.onLeave(id);
@@ -34,6 +36,8 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s === screen));
   if (id === 'screen-records') renderRecords();
   if (id === 'screen-online') onlineScreen?.showLobby();
+  if (id === 'screen-home') home?.renderHome();
+  if (id === 'screen-leaderboard') home?.renderLeaderboard();
   window.scrollTo(0, 0);
 }
 
@@ -45,6 +49,8 @@ function showError(id, msg) {
 
 const game = createGameScreen({ $, showScreen, showError, cameraView });
 onlineScreen = createOnlineScreen({ $, showScreen, showError, cameraView, openIntro });
+home = createHome({ $, showScreen, onlineScreen });
+home.renderHome();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })

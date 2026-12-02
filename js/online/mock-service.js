@@ -32,9 +32,10 @@ export async function getProfile() {
   return saved ? JSON.parse(saved) : null;
 }
 
-export async function saveProfile(nickname) {
+// region: 사용자가 고른 동네(구 단위). 위치 좌표는 쓰지 않는다.
+export async function saveProfile({ nickname, region }) {
   const prev = (await getProfile()) ?? { id: `me-${Date.now()}`, elo: CONFIG.ELO_INITIAL, wins: 0, losses: 0, draws: 0 };
-  const profile = { ...prev, nickname: nickname.trim() };
+  const profile = { ...prev, nickname: nickname.trim(), region: region || prev.region || REGIONS[0] };
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   return profile;
 }
@@ -140,6 +141,57 @@ export async function reportResult(matchInfo, { myScore, eloAfter, outcome }) {
 
 export async function forfeit(matchInfo) {
   await sleep(100);
+}
+
+// ── 랭킹 (나중에: profiles 테이블을 elo 순으로 조회, region으로 필터)
+export const REGIONS = [
+  '서울 강남구', '서울 마포구', '서울 성동구', '서울 송파구', '서울 관악구', '서울 노원구',
+  '경기 성남시', '경기 수원시', '경기 고양시', '인천 연수구', '부산 해운대구', '대구 수성구',
+  '대전 유성구', '광주 북구',
+];
+
+// 매번 같은 가짜 선수들이 나오도록 고정 시드 난수
+function seeded(seed) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+}
+
+const FAKE_NAMES = ['물병장인', '플립마스터', '한강러너', '편의점단골', '뚜껑수집가', '생수한병', '삼다수킹', '페트병요정',
+  '착지장인', '회전의신', '바닥수호자', '탄산금지', '반만채워', '한손플립', '무중력', '물주머니', '스핀왕', '병뚜껑파',
+  '오늘도성공', '세움의미학', '탁자위전설', '플립초보', '착!', '병세우기봇', '물한모금', '편의점2호', '빙글빙글', '올킬러'];
+
+let fakeRanking = null;
+function fakePlayers() {
+  if (fakeRanking) return fakeRanking;
+  const r = seeded(42);
+  fakeRanking = FAKE_NAMES.map((nickname, i) => {
+    const elo = Math.round(900 + Math.pow(r(), 1.8) * 540); // 낮은 티어가 많고 위로 갈수록 드물게
+    const games = 5 + Math.floor(r() * 60);
+    const wins = Math.round(games * (0.3 + (elo - 880) / 1200));
+    return { id: `f${i}`, nickname, elo, wins, losses: games - wins, draws: 0, region: REGIONS[Math.floor(r() * REGIONS.length)] };
+  });
+  return fakeRanking;
+}
+
+// scope: 'all' | 'region'. 반환: [{ rank, ...player, me }]
+export async function getLeaderboard({ scope = 'all', region } = {}) {
+  await sleep(300);
+  const me = await getProfile();
+  let list = [...fakePlayers()];
+  if (me) list.push({ ...me, me: true });
+  if (scope === 'region') list = list.filter((p) => p.region === region);
+  list.sort((a, b) => b.elo - a.elo);
+  return list.map((p, i) => ({ ...p, rank: i + 1 }));
+}
+
+// 지역별 1등 (홈 화면 띠)
+export async function getRegionChampions() {
+  const all = await getLeaderboard();
+  const seen = new Map();
+  for (const p of all) if (!seen.has(p.region)) seen.set(p.region, p);
+  return [...seen.values()];
 }
 
 export const DISTANCE_LABEL = { near: '500m 이내', '1km': '1km 이내', '2km': '2km 이내' };

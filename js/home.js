@@ -1,6 +1,7 @@
 // 홈(게임 로비)과 랭킹 화면
 import * as online from './online/service.js';
 import { TIERS, tierOf, tierBadge } from './tiers.js';
+import { shortRegion } from './school.js';
 
 export function createHome({ $, showScreen, onlineScreen }) {
   let lbScope = 'all';
@@ -29,7 +30,8 @@ export function createHome({ $, showScreen, onlineScreen }) {
       online.getMyRanks().then((r) => {
         if (!r) return;
         const parts = [`전국 ${r.all}위`];
-        if (r.region) parts.push(`${p.region.split(' ').pop()} ${r.region}위`);
+        if (r.school) parts.push(`${p.school} ${r.school}위`);
+        else if (r.region) parts.push(`${shortRegion(p.region)} ${r.region}위`);
         $('home-rank').textContent = `🏅 ${parts.join(' · ')}`;
       }).catch(() => {});
       online.countFriendRequests().then((n) => {
@@ -43,14 +45,14 @@ export function createHome({ $, showScreen, onlineScreen }) {
     let mine = null;
     try {
       const champs = await online.getRegionChampions();
-      mine = p?.region && champs.find((c) => c.region === p.region);
+      mine = champs[0] ?? null;
       champ = mine || (await online.getLeaderboard())[0];
     } catch {
       return; // 오프라인 등: 띠는 숨긴 채로 둔다
     }
     const strip = $('home-champion');
     if (champ) {
-      const where = mine ? `${p.region} 1등` : '전국 1등';
+      const where = mine ? `${mine.where === p.region ? shortRegion(p.region) : mine.where} 1등` : '전국 1등';
       const you = champ.me ? ' — 바로 당신!' : '';
       strip.textContent = `👑 ${where}: ${champ.nickname} (${tierOf(champ.elo).name} ${champ.elo})${you}`;
       strip.hidden = false;
@@ -76,52 +78,50 @@ export function createHome({ $, showScreen, onlineScreen }) {
     $('lb-list').hidden = tiersView;
     $('lb-podium').hidden = tiersView;
     $('lb-me').hidden = true;
-    for (const el of document.querySelectorAll('[data-mock]')) el.hidden = !online.IS_MOCK;
+    $('lb-podium').replaceChildren();
+    $('lb-list').replaceChildren();
+    for (const e of document.querySelectorAll('[data-mock]')) e.hidden = !online.IS_MOCK;
 
     if (tiersView) {
       $('lb-region').textContent = '온라인 대결 Elo 점수로 티어가 정해집니다. 시작은 실버(1000점).';
       renderTiers(me);
       return;
     }
+    if (lbScope === 'schools') return renderSchools();
 
     if (lbScope === 'region' && !me?.region) {
       $('lb-region').textContent = '온라인 프로필에서 우리 동네를 정하면 동네 랭킹을 볼 수 있어요.';
-      $('lb-podium').replaceChildren();
-      $('lb-list').replaceChildren();
       return;
     }
-    $('lb-region').textContent = lbScope === 'region' ? `📍 ${me.region}` : '전국 온라인 랭킹';
+    if (lbScope === 'school' && !me?.school) {
+      $('lb-region').textContent = '온라인 프로필에서 학교를 입력하면 우리 학교 랭킹을 볼 수 있어요.';
+      return;
+    }
+    $('lb-region').textContent = {
+      all: '전국 온라인 랭킹',
+      region: `📍 ${me?.region}`,
+      school: `🏫 ${me?.school} (${shortRegion(me?.region)})`,
+    }[lbScope];
     let list;
     try {
-      list = await online.getLeaderboard({ scope: lbScope, region: me?.region });
+      list = await online.getLeaderboard({ scope: lbScope, region: me?.region, school: me?.school });
     } catch (err) {
       $('lb-region').textContent = err.message;
       return;
     }
-    if (!list.length) $('lb-region').textContent += ' · 아직 아무도 없어요. 첫 번째 주인공이 되어 보세요!';
+    if (!list.filter((p) => !p.outside).length) $('lb-region').textContent += ' · 아직 아무도 없어요. 첫 번째 주인공이 되어 보세요!';
 
     // 1~3위 단상
     const podium = $('lb-podium');
-    podium.replaceChildren();
     const medals = ['🥇', '🥈', '🥉'];
     for (const i of [1, 0, 2]) {
       const p = list[i];
       if (!p || p.outside) continue;
-      const col = document.createElement('div');
-      col.className = `podium-col rank-${i + 1}` + (p.me ? ' me' : '');
-      col.append(
-        el('span', medals[i], 'podium-medal'),
-        el('strong', p.nickname),
-        tierBadge(p.elo),
-        el('span', `${p.elo}`, 'podium-elo'),
-        el('div', `${i + 1}`, 'podium-block'),
-      );
-      podium.append(col);
+      podium.append(podiumCol(i, p.me, p.nickname, tierBadge(p.elo), `${p.elo}`));
     }
 
     // 4위부터
     const ol = $('lb-list');
-    ol.replaceChildren();
     for (const p of list.slice(3)) if (!p.outside) ol.append(row(p, lbScope === 'all'));
 
     // 내 순위
@@ -132,13 +132,58 @@ export function createHome({ $, showScreen, onlineScreen }) {
     }
   }
 
-  function row(p, showRegion) {
+  // 학교 대항: 학교별 상위 5명 평균 Elo
+  async function renderSchools() {
+    $('lb-region').textContent = '🏫 학교 대항 · 학교별 상위 5명 평균 점수';
+    let list;
+    try {
+      list = await online.getSchoolRanking();
+    } catch (err) {
+      $('lb-region').textContent = err.message;
+      return;
+    }
+    if (!list.length) $('lb-region').textContent += ' · 아직 학교를 등록한 사람이 없어요. 우리 학교를 1등으로!';
+    const podium = $('lb-podium');
+    for (const i of [1, 0, 2]) {
+      const s = list[i];
+      if (!s) continue;
+      podium.append(podiumCol(i, s.mine, s.school, el('span', shortRegion(s.region), 'hint'), `${s.score}점 · ${s.members}명`));
+    }
+    const ol = $('lb-list');
+    for (const s of list.slice(3)) ol.append(schoolRow(s));
+    const mine = list.find((s) => s.mine);
+    if (mine) {
+      $('lb-me').replaceChildren(schoolRow(mine));
+      $('lb-me').hidden = false;
+    }
+  }
+
+  function podiumCol(i, me, name, badge, sub) {
+    const col = document.createElement('div');
+    col.className = `podium-col rank-${i + 1}` + (me ? ' me' : '');
+    col.append(el('span', ['🥇', '🥈', '🥉'][i], 'podium-medal'), el('strong', name), badge,
+      el('span', sub, 'podium-elo'), el('div', `${i + 1}`, 'podium-block'));
+    return col;
+  }
+
+  function schoolRow(s) {
+    const li = document.createElement('li');
+    li.className = 'lb-row' + (s.mine ? ' me' : '');
+    const info = document.createElement('span');
+    info.className = 'lb-info';
+    info.append(el('strong', s.mine ? `${s.school} (우리 학교)` : s.school),
+      el('small', `${shortRegion(s.region)} · ${s.members}명 · 1등 ${s.topNickname}`));
+    li.append(el('span', String(s.rank), 'lb-rank'), info, el('span', '', ''), el('span', String(s.score), 'lb-elo'));
+    return li;
+  }
+
+  function row(p, showWhere) {
     const li = document.createElement('li');
     li.className = 'lb-row' + (p.me ? ' me' : '');
     const info = document.createElement('span');
     info.className = 'lb-info';
     info.append(el('strong', p.me ? `${p.nickname} (나)` : p.nickname));
-    if (showRegion) info.append(el('small', p.region ?? ''));
+    if (showWhere) info.append(el('small', [p.school, shortRegion(p.region)].filter(Boolean).join(' · ')));
     li.append(el('span', String(p.rank), 'lb-rank'), info, tierBadge(p.elo), el('span', String(p.elo), 'lb-elo'));
     return li;
   }
@@ -174,7 +219,8 @@ export function createHome({ $, showScreen, onlineScreen }) {
     avatar.style.setProperty('--tier', t.color);
     const info = document.createElement('div');
     info.className = 'me-info';
-    info.append(el('strong', p.nickname, 'me-name'), tierBadge(p.elo), el('span', p.region ?? '', 'hint'));
+    info.append(el('strong', p.nickname, 'me-name'), tierBadge(p.elo),
+      el('span', [p.school && `🏫 ${p.school}`, p.region].filter(Boolean).join(' · '), 'hint'));
     card.replaceChildren(avatar, info);
 
     const games = p.wins + p.losses + p.draws;
@@ -188,10 +234,10 @@ export function createHome({ $, showScreen, onlineScreen }) {
     stats.append(
       stat('Elo', p.elo),
       stat('전국 순위', ranks?.all ? `${ranks.all}위` : '-'),
+      stat('학교 순위', ranks?.school ? `${ranks.school}위` : '-'),
       stat('동네 순위', ranks?.region ? `${ranks.region}위` : '-'),
       stat('전적', `${p.wins}승 ${p.losses}패 ${p.draws}무`),
       stat('승률', games ? `${rate}%` : '-'),
-      stat(t.next ? `${t.next.name}까지` : '티어', t.next ? `${t.toNext}점` : '최고!'),
     );
 
     let matches = [];

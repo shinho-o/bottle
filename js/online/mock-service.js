@@ -8,6 +8,7 @@
 //   matchInfo{ id, me: profile, opponent: player, firstId, roomCode? }
 import { CONFIG } from '../config.js';
 import { eloUpdate } from '../ranking.js';
+import { normalizeSchool } from '../school.js';
 
 const PROFILE_KEY = 'bottle-flip.online-profile';
 const OPP_SUCCESS_RATE = 0.35;
@@ -34,9 +35,12 @@ export async function getProfile() {
 }
 
 // region: 사용자가 고른 동네(구 단위). 위치 좌표는 쓰지 않는다.
-export async function saveProfile({ nickname, region }) {
+export async function saveProfile({ nickname, region, school = '', ageConfirmed = false }) {
   const prev = (await getProfile()) ?? { id: `me-${Date.now()}`, elo: CONFIG.ELO_INITIAL, wins: 0, losses: 0, draws: 0 };
-  const profile = { ...prev, nickname: nickname.trim(), region: region || prev.region || REGIONS[0] };
+  const profile = {
+    ...prev, nickname: nickname.trim(), region: region || prev.region || REGIONS[0],
+    school: normalizeSchool(school), ageConfirmed: prev.ageConfirmed || ageConfirmed,
+  };
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   return profile;
 }
@@ -185,28 +189,30 @@ function fakePlayers() {
     const elo = Math.round(900 + Math.pow(r(), 1.8) * 540); // 낮은 티어가 많고 위로 갈수록 드물게
     const games = 5 + Math.floor(r() * 60);
     const wins = Math.round(games * (0.3 + (elo - 880) / 1200));
-    return { id: `f${i}`, nickname, elo, wins, losses: games - wins, draws: 0, region: REGIONS[Math.floor(r() * REGIONS.length)] };
+    const schools = ['한빛고', '새솔중', '푸른고', '다온중', '하늘고'];
+    return { id: `f${i}`, nickname, elo, wins, losses: games - wins, draws: 0, region: REGIONS[Math.floor(r() * REGIONS.length)], school: schools[i % schools.length], ageConfirmed: true };
   });
   return fakeRanking;
 }
 
 // scope: 'all' | 'region'. 반환: [{ rank, ...player, me }]
-export async function getLeaderboard({ scope = 'all', region } = {}) {
+export async function getLeaderboard({ scope = 'all', region, school } = {}) {
   await sleep(300);
   const me = await getProfile();
   let list = [...fakePlayers()];
   if (me) list.push({ ...me, me: true });
   if (scope === 'region') list = list.filter((p) => p.region === region);
+  if (scope === 'school') list = list.filter((p) => p.school === school);
   list.sort((a, b) => b.elo - a.elo);
   return list.map((p, i) => ({ ...p, rank: i + 1 }));
 }
 
 // 지역별 1등 (홈 화면 띠)
 export async function getRegionChampions() {
-  const all = await getLeaderboard();
-  const seen = new Map();
-  for (const p of all) if (!seen.has(p.region)) seen.set(p.region, p);
-  return [...seen.values()];
+  const me = await getProfile();
+  if (!me?.region) return [];
+  const list = await getLeaderboard({ scope: 'region', region: me.region });
+  return list[0] ? [{ ...list[0], where: me.region }] : [];
 }
 
 export const DISTANCE_LABEL = { near: '500m 이내', '1km': '1km 이내', '2km': '2km 이내' };
@@ -255,3 +261,26 @@ export function onFriendSignal() {}
 export const VIDEO_SUPPORTED = false;
 export function rtcSend() {}
 export function onRtc() {}
+
+export async function getSchoolRanking() {
+  const me = await getProfile();
+  const all = await getLeaderboard();
+  const groups = new Map();
+  for (const p of all) {
+    if (!p.school) continue;
+    const g = groups.get(p.school) ?? { region: p.region, school: p.school, list: [] };
+    g.list.push(p);
+    groups.set(p.school, g);
+  }
+  return [...groups.values()].map((g) => {
+    const top = g.list.slice(0, 5);
+    return {
+      region: g.region, school: g.school, members: g.list.length,
+      score: Math.round(top.reduce((s, p) => s + p.elo, 0) / top.length),
+      topNickname: g.list[0].nickname, topElo: g.list[0].elo, mine: me?.school === g.school,
+    };
+  }).sort((a, b) => b.score - a.score).map((g, i) => ({ ...g, rank: i + 1 }));
+}
+export async function listSchools() {
+  return ['한빛고', '새솔중', '푸른고', '다온중', '하늘고'].map((school) => ({ region: REGIONS[0], school, members: 3 }));
+}

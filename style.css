@@ -534,3 +534,8 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .opp-overlay.with-video { background: transparent; place-items: end center; padding-bottom: 12px; }
 .opp-overlay.with-video p { background: rgba(17,24,39,.8); padding: 8px 14px; border-radius: 999px; font-size: 1.05rem; }
 .video-notice { border-left: 4px solid var(--warn); }
+.tabs-5 { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.tabs-5 .tab { font-size: .85rem; padding: 0 2px; min-height: 44px; }
+.age-check { background: #1e293b; border: 1px solid var(--warn); border-radius: 12px; padding: 12px; }
+.age-check[hidden] { display: none; }
+.me-stats { grid-template-columns: repeat(3, 1fr); }

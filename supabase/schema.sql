@@ -1,8 +1,8 @@
 -- 병 세우기 대결 — Supabase 스키마
 -- Supabase 대시보드 → SQL Editor → New query 에 이 파일 전체를 붙여넣고 Run.
 -- 여러 번 실행해도 안전하게 작성했다.
--- ⚠ 그 다음 002_friends.sql 도 실행한다. schema.sql 을 다시 실행했다면 002 도 다시 실행할 것
---   (002가 challenge, _apply_result 를 친선전용으로 다시 정의한다).
+-- ⚠ 그 다음 002_friends.sql → 003_school.sql 순서로 실행한다.
+--   schema.sql 을 다시 실행했다면 002, 003 도 다시 실행할 것 (뒤 파일이 일부 함수를 다시 정의한다).
 --
 -- 원칙
 --  * 앱(브라우저)은 프로필 닉네임/동네만 직접 쓴다.

@@ -114,10 +114,12 @@
     <section id="screen-leaderboard" class="screen">
       <h1>🏆 랭킹</h1>
       <p class="preview-banner" data-mock>🧪 미리보기 · 가상 선수들이 섞여 있습니다</p>
-      <div class="tabs" role="tablist">
+      <div class="tabs tabs-5" role="tablist">
         <button class="tab active" data-lb="all" role="tab">전국</button>
-        <button class="tab" data-lb="region" role="tab">우리 동네</button>
-        <button class="tab" data-lb="tiers" role="tab">티어 안내</button>
+        <button class="tab" data-lb="school" role="tab">우리 학교</button>
+        <button class="tab" data-lb="schools" role="tab">학교 대항</button>
+        <button class="tab" data-lb="region" role="tab">동네</button>
+        <button class="tab" data-lb="tiers" role="tab">티어</button>
       </div>
       <p id="lb-region" class="hint"></p>
       <div id="lb-podium" class="podium"></div>
@@ -282,7 +284,11 @@
         <div id="profile-edit" class="screen-form" hidden>
           <label>온라인에서 쓸 닉네임 <input name="nickname" maxlength="24" required></label>
           <label>우리 동네 (지역 랭킹용) <select name="region"></select></label>
-          <p class="hint">동네는 직접 고릅니다. 위치 정보는 쓰지 않아요.</p>
+          <label>학교 (선택 · 학교 랭킹용) <input name="school" maxlength="30" list="school-list" placeholder="예: 한빛고, 새솔중" autocomplete="off"></label>
+          <datalist id="school-list"></datalist>
+          <p class="hint">동네와 학교는 직접 고릅니다. 위치 정보는 쓰지 않고, 실명·학년·반은 받지 않아요.</p>
+          <label id="age-row" class="toggle age-check"><input type="checkbox" name="age"> 만 14세 이상이에요</label>
+          <p id="age-hint" class="hint">온라인 대결·랭킹은 만 14세 이상만 이용할 수 있어요. (폰 한 대 대결·혼자 도전은 누구나)</p>
           <p id="profile-error" class="error" role="alert" hidden></p>
           <button class="btn btn-primary">시작하기</button>
         </div>

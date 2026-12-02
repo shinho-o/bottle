@@ -3,6 +3,7 @@
 // 점수(Elo, 승패)는 서버 함수가 계산한다. 앱은 던지기 결과만 보낸다. (supabase/schema.sql)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import { CONFIG } from '../config.js';
+import { normalizeSchool } from '../school.js';
 
 export const IS_MOCK = false;
 
@@ -32,6 +33,7 @@ const ERRORS = {
   NOT_FRIEND: '친구끼리만 친선전을 할 수 있어요.',
   USER_NOT_FOUND: '그 닉네임을 쓰는 사람이 없어요.',
   SELF_FRIEND: '나 자신은 친구로 추가할 수 없어요.',
+  AGE_REQUIRED: '온라인 기능은 만 14세 이상만 쓸 수 있어요. 프로필에서 나이 확인을 해 주세요.',
 };
 
 function fail(error) {
@@ -68,8 +70,12 @@ async function userId() {
 
 // ── 프로필
 const toProfile = (r) => r && ({
-  id: r.id, nickname: r.nickname, region: r.region, elo: r.elo, wins: r.wins, losses: r.losses, draws: r.draws,
+  id: r.id, nickname: r.nickname, region: r.region, school: r.school ?? '', elo: r.elo,
+  wins: r.wins, losses: r.losses, draws: r.draws, ageConfirmed: Boolean(r.age_confirmed_at),
 });
+
+// 랭킹에는 나이 확인을 마친 사람만
+const ranked = (q) => q.not('age_confirmed_at', 'is', null);
 
 export async function getProfile() {
   const uid = await userId();
@@ -78,13 +84,16 @@ export async function getProfile() {
   return toProfile(data);
 }
 
-export async function saveProfile({ nickname, region }) {
+// ageConfirmed: 본인이 만 14세 이상이라고 확인함 (확인 시각만 저장, 생년월일은 받지 않음)
+export async function saveProfile({ nickname, region, school = '', ageConfirmed = false }) {
   const uid = await userId();
   const name = nickname.trim();
   const existing = await getProfile();
+  const fields = { nickname: name, region, school: normalizeSchool(school) };
+  if (ageConfirmed && !existing?.ageConfirmed) fields.age_confirmed_at = new Date().toISOString();
   const { error } = existing
-    ? await sb.from('profiles').update({ nickname: name, region, updated_at: new Date().toISOString() }).eq('id', uid)
-    : await sb.from('profiles').insert({ id: uid, nickname: name, region });
+    ? await sb.from('profiles').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', uid)
+    : await sb.from('profiles').insert({ id: uid, ...fields });
   if (error) {
     if (error.code === '23505') {
       const e = new Error('이미 다른 사람이 쓰는 닉네임이에요.');
@@ -105,27 +114,56 @@ async function profileById(id) {
 }
 
 // ── 랭킹
-export async function getLeaderboard({ scope = 'all', region } = {}) {
+// scope: 'all' | 'region' | 'school' (school은 region+school로 구분)
+export async function getLeaderboard({ scope = 'all', region, school } = {}) {
   const me = await getProfile().catch(() => null);
-  let q = sb.from('profiles').select('*').order('elo', { ascending: false }).order('created_at').limit(50);
-  if (scope === 'region') q = q.eq('region', region);
-  const { data, error } = await q;
+  const filter = (q) => {
+    q = ranked(q);
+    if (scope === 'region' || scope === 'school') q = q.eq('region', region);
+    if (scope === 'school') q = q.eq('school', school);
+    return q;
+  };
+  const { data, error } = await filter(sb.from('profiles').select('*'))
+    .order('elo', { ascending: false }).order('created_at').limit(50);
   if (error) fail(error);
   const list = data.map((r, i) => ({ ...toProfile(r), rank: i + 1, me: r.id === me?.id }));
-  if (me && !list.some((p) => p.me) && (scope !== 'region' || me.region === region)) {
-    let c = sb.from('profiles').select('id', { count: 'exact', head: true }).gt('elo', me.elo);
-    if (scope === 'region') c = c.eq('region', region);
-    const { count } = await c;
+  const mineFits = me?.ageConfirmed && (scope === 'all' || (me.region === region && (scope !== 'school' || me.school === school)));
+  if (mineFits && !list.some((p) => p.me)) {
+    const { count } = await filter(sb.from('profiles').select('id', { count: 'exact', head: true })).gt('elo', me.elo);
     list.push({ ...me, rank: (count ?? 0) + 1, me: true, outside: true });
   }
   return list;
 }
 
+// 홈 띠용 1등: 내 학교 1등 → 내 동네 1등 순서로
 export async function getRegionChampions() {
   const me = await getProfile().catch(() => null);
   if (!me?.region) return [];
+  if (me.school) {
+    const [top] = await getLeaderboard({ scope: 'school', region: me.region, school: me.school });
+    if (top) return [{ ...top, where: me.school }];
+  }
   const [top] = await getLeaderboard({ scope: 'region', region: me.region });
-  return top ? [top] : [];
+  return top ? [{ ...top, where: me.region }] : [];
+}
+
+// 학교 대항: [{ rank, region, school, members, score, topNickname, topElo, mine }]
+export async function getSchoolRanking() {
+  const me = await getProfile().catch(() => null);
+  const { data, error } = await sb.rpc('school_ranking', { p_limit: 50 });
+  if (error) fail(error);
+  return data.map((r, i) => ({
+    rank: i + 1, region: r.region, school: r.school, members: r.members, score: r.score,
+    topNickname: r.top_nickname, topElo: r.top_elo,
+    mine: Boolean(me?.school) && me.school === r.school && me.region === r.region,
+  }));
+}
+
+// 학교 자동완성 후보
+export async function listSchools(region) {
+  const { data, error } = await sb.rpc('list_schools', { p_region: region ?? null });
+  if (error) return [];
+  return data;
 }
 
 // ── 경기 정보
@@ -512,14 +550,19 @@ export async function countFriendRequests() {
 export async function getMyRanks() {
   const me = await getProfile();
   if (!me) return null;
-  const higher = async (region) => {
-    let q = sb.from('profiles').select('id', { count: 'exact', head: true }).gt('elo', me.elo);
+  const higher = async (region, school) => {
+    let q = ranked(sb.from('profiles').select('id', { count: 'exact', head: true })).gt('elo', me.elo);
     if (region) q = q.eq('region', region);
+    if (school) q = q.eq('school', school);
     const { count } = await q;
     return (count ?? 0) + 1;
   };
-  const [all, region] = await Promise.all([higher(null), me.region ? higher(me.region) : null]);
-  return { all, region };
+  const [all, region, school] = await Promise.all([
+    higher(null),
+    me.region ? higher(me.region) : null,
+    me.school ? higher(me.region, me.school) : null,
+  ]);
+  return { all, region, school };
 }
 
 // 최근 온라인 경기

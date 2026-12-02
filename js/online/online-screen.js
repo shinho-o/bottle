@@ -7,6 +7,7 @@ import { CameraError } from '../camera.js';
 import { isDetectorReady } from '../detector.js';
 import { BottleMatch, createJudge, SUCCESS, REASON_TEXT } from '../games/bottle.js';
 import { tierOf } from '../tiers.js';
+import { shortRegion } from '../school.js';
 import { VideoLink } from './video-link.js';
 
 const SHARE_KEY = 'bottle-flip.share-video';
@@ -52,8 +53,18 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       showError('profile-error', err.message);
       return;
     }
-    renderProfile(!profile);
-    if (profile) startBackground();
+    // 나이 확인 전인 기존 계정도 먼저 확인을 받는다
+    renderProfile(!profile || !profile.ageConfirmed);
+    if (profile && !profile.ageConfirmed) showError('profile-error', '온라인 기능을 계속 쓰려면 만 14세 이상인지 확인해 주세요.');
+    if (profile?.ageConfirmed) startBackground();
+    fillSchools();
+  }
+
+  async function fillSchools() {
+    const list = $('school-list');
+    if (list.options.length) return;
+    const schools = await online.listSchools($('online-profile-form').elements.region.value).catch(() => []);
+    for (const s of schools) list.append(new Option(`${s.school}`, s.school));
   }
 
   // 프로필이 있으면: 동네 대기 목록에 보이기 + 받은 신청 듣기
@@ -73,12 +84,18 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     if (!form.elements.region.options.length) {
       for (const r of online.REGIONS) form.elements.region.add(new Option(r, r));
     }
+    const confirmed = Boolean(profile?.ageConfirmed);
+    $('age-row').hidden = confirmed;
+    $('age-hint').hidden = confirmed;
+    form.elements.age.required = !confirmed;
     if (profile) {
       const t = tierOf(profile.elo);
       $('profile-name').textContent = profile.nickname;
-      $('profile-meta').textContent = `${t.icon} ${t.name} · Elo ${profile.elo} · ${profile.region ?? ''}`;
+      $('profile-meta').textContent = [`${t.icon} ${t.name} · Elo ${profile.elo}`, profile.school, shortRegion(profile.region)]
+        .filter(Boolean).join(' · ');
       form.elements.nickname.value = profile.nickname;
       if (profile.region) form.elements.region.value = profile.region;
+      form.elements.school.value = profile.school ?? '';
     }
   }
 
@@ -90,7 +107,12 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const btn = e.target.querySelector('button[type=submit], button:not([type])');
     btn.disabled = true;
     try {
-      profile = await online.saveProfile({ nickname: name, region: e.target.elements.region.value });
+      profile = await online.saveProfile({
+        nickname: name,
+        region: e.target.elements.region.value,
+        school: e.target.elements.school.value,
+        ageConfirmed: e.target.elements.age.checked,
+      });
     } catch (err) {
       showError('profile-error', err.message);
       return;

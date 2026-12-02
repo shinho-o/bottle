@@ -261,3 +261,15 @@
 **남은 일**
 - [ ] 폰 두 대(서로 다른 통신사/와이파이)에서 영상 연결되는지 확인. 안 되는 경우가 많으면 TURN 서버(유료/무료 한도) 검토.
 - [ ] 학교 랭킹(학교 선택, 학교 1위) — 아이 개인정보: 실명·정확한 학교 반 정보는 받지 않는 방향으로.
+
+### 11단계(보류): 학교 랭킹 + 만 14세 확인 — `feature/school` 브랜치
+**상태**: 코드 완성, 사용자가 나중에 진행하기로 해서 main에 합치지 않음. 서버에 `supabase/003_school.sql` 실행 전에는 main에 합치면 안 됨(프로필 저장·랭킹이 school/age_confirmed_at 칸을 씀).
+
+**한 일**
+- `003_school.sql`: profiles.school, profiles.age_confirmed_at, 학교 대항 랭킹 RPC(학교별 상위 5명 평균 Elo), 학교 자동완성 RPC, `_me()`가 나이 확인 안 된 계정의 온라인 RPC를 막음.
+- `js/school.js`: 학교 이름 표기 통일(고등학교→고, 여자중학교→여중 …).
+- 프로필에 학교(선택)·"만 14세 이상이에요"(필수, 확인 시각만 저장), 랭킹 탭 전국·우리 학교·학교 대항·동네·티어, 홈 "○○고 1등"·학교 순위, 내 정보 학교 순위. 나이 확인 전 계정은 랭킹 제외.
+
+**다시 시작할 때**
+1. Supabase SQL Editor에서 `supabase/003_school.sql` 실행
+2. 서버 검증 → `git checkout main && git merge feature/school` → push

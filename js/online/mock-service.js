@@ -210,3 +210,43 @@ export async function getRegionChampions() {
 }
 
 export const DISTANCE_LABEL = { near: '500m 이내', '1km': '1km 이내', '2km': '2km 이내' };
+
+// ── 친구 (가짜)
+let mockFriends = null;
+function friendsState() {
+  if (!mockFriends) {
+    mockFriends = {
+      friends: FAKE_PLAYERS.slice(0, 3).map((p, i) => ({ ...p, region: REGIONS[i], online: i < 2, status: i < 2 ? 'waiting' : 'offline', record: { w: i + 1, l: 2 - i, d: 0 } })),
+      incoming: [{ ...FAKE_PLAYERS[4], region: REGIONS[4] }],
+      outgoing: [],
+    };
+  }
+  return mockFriends;
+}
+export async function listFriends() { await sleep(300); return structuredClone(friendsState()); }
+export async function requestFriend(nickname) {
+  await sleep(300);
+  friendsState().outgoing.push({ id: `o${Date.now()}`, nickname: nickname.trim(), elo: 1000, region: REGIONS[0] });
+  return 'pending';
+}
+export async function respondFriend(id, accept) {
+  const s = friendsState();
+  const p = s.incoming.find((x) => x.id === id);
+  s.incoming = s.incoming.filter((x) => x.id !== id);
+  if (accept && p) s.friends.push({ ...p, online: true, status: 'waiting', record: { w: 0, l: 0, d: 0 } });
+}
+export async function removeFriend(id) {
+  const s = friendsState();
+  s.friends = s.friends.filter((x) => x.id !== id);
+  s.outgoing = s.outgoing.filter((x) => x.id !== id);
+}
+export async function countFriendRequests() { return friendsState().incoming.length; }
+export async function getMyRanks() {
+  const me = await getProfile();
+  if (!me) return null;
+  const all = await getLeaderboard();
+  const region = await getLeaderboard({ scope: 'region', region: me.region });
+  return { all: all.find((p) => p.me)?.rank, region: region.find((p) => p.me)?.rank };
+}
+export async function getMyMatches() { return []; }
+export function onFriendSignal() {}

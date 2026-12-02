@@ -181,15 +181,17 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     }
   }
 
-  function sendChallenge(p, backTo) {
-    startSearch('대결 신청', `${p.nickname}님의 수락을 기다리는 중…`, (h) =>
+  function sendChallenge(p, backTo, friendly = false) {
+    startSearch(friendly ? '🤝 친선전 신청' : '대결 신청', `${p.nickname}님의 수락을 기다리는 중…`, (h) =>
       online.challenge(profile, p, {
         ...h,
+        friendly,
         onDeclined: () => {
           stopSearch();
           showScreen(backTo);
           const msg = `${p.nickname}님이 지금은 대결할 수 없대요.`;
           if (backTo === 'screen-nearby') $('nearby-list').prepend(textEl('p', msg, 'error'));
+          else if (backTo === 'screen-friends') $('friend-msg').textContent = msg;
           else showError('online-error', msg);
         },
       }));
@@ -204,7 +206,8 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     }
     pendingInvite = invite;
     const t = tierOf(invite.from.elo);
-    $('invite-text').textContent = `${invite.from.nickname}님 (${t.icon} ${t.name} ${invite.from.elo})이 대결을 신청했어요!`;
+    const what = invite.friendly ? '🤝 친선전을' : '대결을';
+    $('invite-text').textContent = `${invite.from.nickname}님 (${t.icon} ${t.name} ${invite.from.elo})이 ${what} 신청했어요!`;
     $('invite-toast').hidden = false;
   }
 
@@ -273,7 +276,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('vs-me-elo').textContent = `${tierOf(me.elo).icon} ${me.elo}`;
     $('vs-opp').textContent = opponent.nickname;
     $('vs-opp-elo').textContent = `${tierOf(opponent.elo).icon} ${opponent.elo}`;
-    $('vs-meta').textContent = [info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
+    $('vs-meta').textContent = [info.friendly && '🤝 친선전 · 랭킹 미반영', info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
       .filter(Boolean).join(' · ');
     const firstName = info.firstId === me.id ? me.nickname : opponent.nickname;
     $('vs-first').textContent = `선공: ${firstName} (무작위)`;
@@ -548,13 +551,22 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     );
     const diff = res.eloAfter - res.eloBefore;
     const t = tierOf(res.eloAfter);
-    $('oresult-elo').textContent = res.rated
-      ? `${t.icon} ${t.name} · Elo ${res.eloBefore} → ${res.eloAfter} (${diff >= 0 ? '+' : ''}${diff})`
-      : '오늘 이미 이 상대와 랭킹 경기를 해서 Elo는 그대로예요. (승패는 기록)';
+    $('oresult-elo').textContent = res.friendly
+      ? '🤝 친선전이라 랭킹 점수와 승패에는 반영되지 않아요. (친구 상대 전적에는 남아요)'
+      : res.rated
+        ? `${t.icon} ${t.name} · Elo ${res.eloBefore} → ${res.eloAfter} (${diff >= 0 ? '+' : ''}${diff})`
+        : '오늘 이미 이 상대와 랭킹 경기를 해서 Elo는 그대로예요. (승패는 기록)';
     $('oresult-elo').className = `status status-${diff >= 0 ? 'standing' : 'fallen'}`;
   }
 
-  $('btn-orematch').addEventListener('click', () => sendChallenge(matchInfo.opponent, 'screen-online'));
+  $('btn-orematch').addEventListener('click', () => sendChallenge(matchInfo.opponent, 'screen-online', matchInfo.friendly));
+
+  // 친구 화면에서 친선전 신청
+  async function challengeFriend(friend) {
+    if (!profile) profile = await online.getProfile();
+    if (!profile) return showScreen('screen-online');
+    sendChallenge(friend, 'screen-friends', true);
+  }
 
   // ── 공용
   function textEl(tag, text, className) {
@@ -591,5 +603,5 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   // 앱을 열 때 프로필이 있으면 신청 받기를 켠다
   online.getProfile().then((p) => { if (p) { profile = p; startBackground(); } }).catch(() => {});
 
-  return { showLobby, onLeave, startQuickFromHome };
+  return { showLobby, onLeave, startQuickFromHome, challengeFriend };
 }

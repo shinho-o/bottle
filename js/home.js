@@ -24,6 +24,19 @@ export function createHome({ $, showScreen, onlineScreen }) {
       $('home-tier-fill').style.background = t.color;
       $('home-tier-next').textContent = t.next ? `${t.next.name}까지 ${t.toNext}점` : '최고 티어!';
     }
+    $('home-rank').textContent = '';
+    if (p) {
+      online.getMyRanks().then((r) => {
+        if (!r) return;
+        const parts = [`전국 ${r.all}위`];
+        if (r.region) parts.push(`${p.region.split(' ').pop()} ${r.region}위`);
+        $('home-rank').textContent = `🏅 ${parts.join(' · ')}`;
+      }).catch(() => {});
+      online.countFriendRequests().then((n) => {
+        $('nav-friend-badge').textContent = n;
+        $('nav-friend-badge').hidden = !n;
+      }).catch(() => {});
+    }
 
     // 지역 1등 띠: 내 동네 1등, 없으면 전국 1등
     let champ = null;
@@ -144,6 +157,62 @@ export function createHome({ $, showScreen, onlineScreen }) {
     }
   }
 
+  // ── 내 정보
+  async function renderMe() {
+    const card = $('me-card');
+    const stats = $('me-stats');
+    const list = $('me-matches');
+    list.replaceChildren();
+    stats.replaceChildren();
+    const p = await online.getProfile().catch(() => null);
+    if (!p) {
+      card.replaceChildren(el('p', '아직 온라인 닉네임이 없어요. 아래 버튼으로 만들어 주세요.', 'hint'));
+      return;
+    }
+    const t = tierOf(p.elo);
+    const avatar = el('span', [...p.nickname][0], 'avatar avatar-big');
+    avatar.style.setProperty('--tier', t.color);
+    const info = document.createElement('div');
+    info.className = 'me-info';
+    info.append(el('strong', p.nickname, 'me-name'), tierBadge(p.elo), el('span', p.region ?? '', 'hint'));
+    card.replaceChildren(avatar, info);
+
+    const games = p.wins + p.losses + p.draws;
+    const rate = games ? Math.round((p.wins / games) * 100) : 0;
+    const ranks = await online.getMyRanks().catch(() => null);
+    const stat = (label, value) => {
+      const d = document.createElement('div');
+      d.append(el('span', label, 'hint'), el('strong', String(value)));
+      return d;
+    };
+    stats.append(
+      stat('Elo', p.elo),
+      stat('전국 순위', ranks?.all ? `${ranks.all}위` : '-'),
+      stat('동네 순위', ranks?.region ? `${ranks.region}위` : '-'),
+      stat('전적', `${p.wins}승 ${p.losses}패 ${p.draws}무`),
+      stat('승률', games ? `${rate}%` : '-'),
+      stat(t.next ? `${t.next.name}까지` : '티어', t.next ? `${t.toNext}점` : '최고!'),
+    );
+
+    let matches = [];
+    try { matches = await online.getMyMatches(20); } catch { /* 표시만 생략 */ }
+    if (!matches.length) list.append(el('li', '아직 온라인 경기가 없어요.', 'hint'));
+    for (const m of matches) {
+      const li = document.createElement('li');
+      li.className = `me-match ${m.outcome}`;
+      const res = { win: '승', loss: '패', draw: '무' }[m.outcome];
+      const tags = [m.friendly && '🤝 친선', m.forfeit && '기권'].filter(Boolean).join(' · ');
+      const diff = m.friendly ? '' : m.eloDiff > 0 ? `+${m.eloDiff}` : m.eloDiff < 0 ? `${m.eloDiff}` : '±0';
+      li.append(
+        el('span', res, 'me-res'),
+        el('span', `vs ${m.opponent}${tags ? ` · ${tags}` : ''}`, 'me-opp'),
+        el('span', diff, 'me-diff'),
+        el('span', new Date(m.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }), 'hint'),
+      );
+      list.append(li);
+    }
+  }
+
   function el(tag, text, className) {
     const e = document.createElement(tag);
     e.textContent = text;
@@ -151,5 +220,5 @@ export function createHome({ $, showScreen, onlineScreen }) {
     return e;
   }
 
-  return { renderHome, renderLeaderboard };
+  return { renderHome, renderLeaderboard, renderMe };
 }

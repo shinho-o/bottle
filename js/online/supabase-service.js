@@ -29,6 +29,9 @@ const ERRORS = {
   NOT_PLAYING: '이미 끝난 경기예요.',
   MATCH_OVER: '이미 끝난 경기예요.',
   BAD_TARGET: '대결을 신청할 수 없는 상대예요.',
+  NOT_FRIEND: '친구끼리만 친선전을 할 수 있어요.',
+  USER_NOT_FOUND: '그 닉네임을 쓰는 사람이 없어요.',
+  SELF_FRIEND: '나 자신은 친구로 추가할 수 없어요.',
 };
 
 function fail(error) {
@@ -129,7 +132,7 @@ export async function getRegionChampions() {
 async function toMatchInfo(row, me) {
   const oppId = row.player_a === me.id ? row.player_b : row.player_a;
   const opponent = await profileById(oppId);
-  return { id: row.id, me, opponent, firstId: row.first_player, roomCode: row.room_code };
+  return { id: row.id, me, opponent, firstId: row.first_player, roomCode: row.room_code, friendly: Boolean(row.friendly) };
 }
 
 // 대기 중인 경기가 시작(playing)되거나 취소(aborted)될 때까지 기다린다.
@@ -215,8 +218,8 @@ export async function joinRoom(me, code) {
   return toMatchInfo(row, me);
 }
 
-export function challenge(me, player, { onMatched, onDeclined, onError }) {
-  return waitFor(() => rpc('challenge', { p_target: player.id }), me, {
+export function challenge(me, player, { onMatched, onDeclined, onError, friendly = false }) {
+  return waitFor(() => rpc('challenge', { p_target: player.id, p_friendly: friendly }), me, {
     onMatched, onAborted: onDeclined, onError,
     afterStart: () => poke(`user:${player.id}`, 'invite').catch(() => {}), // 상대 폰에 바로 알림
   });
@@ -237,13 +240,14 @@ export async function listenInvites(onInvite) {
       if (seenInvites.has(row.id)) continue;
       seenInvites.add(row.id);
       const from = await profileById(row.player_a);
-      if (from) onInvite({ matchId: row.id, from });
+      if (from) onInvite({ matchId: row.id, from, friendly: Boolean(row.friendly) });
     }
   }
   if (inviteChannel) sb.removeChannel(inviteChannel);
   clearInterval(inviteTimer);
   inviteChannel = sb.channel(`user:${uid}`)
     .on('broadcast', { event: 'invite' }, check)
+    .on('broadcast', { event: 'friend' }, () => friendListener?.())
     .subscribe((s) => { if (s === 'SUBSCRIBED') check(); });
   inviteTimer = setInterval(check, 5000);
 }
@@ -421,7 +425,126 @@ async function resultFromRow(info, row) {
     eloBefore: isA ? row.elo_a_before : row.elo_b_before,
     eloAfter: isA ? row.elo_a_after : row.elo_b_after,
     rated: row.rated,
+    friendly: Boolean(row.friendly),
     forfeitBy: row.forfeit_by,
     profile,
   };
 }
+
+// ── 친구
+// 반환: { friends: [{ id, nickname, elo, region, online, status, record: { w, l, d } }], incoming: [...], outgoing: [...] }
+export async function listFriends() {
+  const uid = await userId();
+  const { data: rows, error } = await sb.from('friendships').select('*');
+  if (error) fail(error);
+  const otherId = (r) => (r.requester === uid ? r.addressee : r.requester);
+  const ids = [...new Set(rows.map(otherId))];
+  const people = new Map();
+  if (ids.length) {
+    const { data: ps } = await sb.from('profiles').select('*').in('id', ids);
+    for (const p of ps ?? []) people.set(p.id, toProfile(p));
+  }
+
+  // 접속 상태 (동네 대기 목록과 같은 presence)
+  const online = new Map();
+  try {
+    const me = await getProfile();
+    if (me) await joinLobby(me, lobbyState.visible);
+    for (const metas of Object.values(lobby?.presenceState() ?? {})) {
+      const p = metas[metas.length - 1];
+      if (p) online.set(p.id, p.status);
+    }
+  } catch { /* 접속 상태 없이 진행 */ }
+
+  // 상대 전적 (끝난 경기)
+  const record = new Map(ids.map((id) => [id, { w: 0, l: 0, d: 0 }]));
+  if (ids.length) {
+    const { data: ms } = await sb.from('matches').select('player_a,player_b,winner,draw')
+      .eq('status', 'finished').order('finished_at', { ascending: false }).limit(500);
+    for (const m of ms ?? []) {
+      const opp = m.player_a === uid ? m.player_b : m.player_a;
+      const r = record.get(opp);
+      if (!r) continue;
+      if (m.draw) r.d++; else if (m.winner === uid) r.w++; else r.l++;
+    }
+  }
+
+  const view = (r) => {
+    const p = people.get(otherId(r));
+    return p && { ...p, online: online.has(p.id), status: online.get(p.id) ?? 'offline', record: record.get(p.id) };
+  };
+  const friends = rows.filter((r) => r.status === 'accepted').map(view).filter(Boolean)
+    .sort((a, b) => Number(b.online) - Number(a.online) || b.elo - a.elo);
+  const incoming = rows.filter((r) => r.status === 'pending' && r.addressee === uid).map(view).filter(Boolean);
+  const outgoing = rows.filter((r) => r.status === 'pending' && r.requester === uid).map(view).filter(Boolean);
+  return { friends, incoming, outgoing };
+}
+
+export async function requestFriend(nickname) {
+  const status = await rpc('request_friend', { p_nickname: nickname });
+  const { data: target } = await sb.from('profiles').select('id').ilike('nickname', nickname.trim()).maybeSingle();
+  if (target) poke(`user:${target.id}`, 'friend').catch(() => {});
+  return status;
+}
+
+export async function respondFriend(requesterId, accept) {
+  await rpc('respond_friend', { p_requester: requesterId, p_accept: accept });
+  poke(`user:${requesterId}`, 'friend').catch(() => {});
+}
+
+export async function removeFriend(otherId) {
+  await rpc('remove_friend', { p_other: otherId });
+}
+
+// 받은 친구 신청 수 (홈 배지)
+export async function countFriendRequests() {
+  const uid = await userId();
+  const { count } = await sb.from('friendships').select('*', { count: 'exact', head: true })
+    .eq('addressee', uid).eq('status', 'pending');
+  return count ?? 0;
+}
+
+// ── 내 정보
+// 내 순위: { all, region } (프로필이 없으면 null)
+export async function getMyRanks() {
+  const me = await getProfile();
+  if (!me) return null;
+  const higher = async (region) => {
+    let q = sb.from('profiles').select('id', { count: 'exact', head: true }).gt('elo', me.elo);
+    if (region) q = q.eq('region', region);
+    const { count } = await q;
+    return (count ?? 0) + 1;
+  };
+  const [all, region] = await Promise.all([higher(null), me.region ? higher(me.region) : null]);
+  return { all, region };
+}
+
+// 최근 온라인 경기
+export async function getMyMatches(limit = 20) {
+  const uid = await userId();
+  const { data, error } = await sb.from('matches').select('*').eq('status', 'finished')
+    .order('finished_at', { ascending: false }).limit(limit);
+  if (error) fail(error);
+  const oppIds = [...new Set(data.map((m) => (m.player_a === uid ? m.player_b : m.player_a)))];
+  const names = new Map();
+  if (oppIds.length) {
+    const { data: ps } = await sb.from('profiles').select('id,nickname').in('id', oppIds);
+    for (const p of ps ?? []) names.set(p.id, p.nickname);
+  }
+  return data.map((m) => {
+    const isA = m.player_a === uid;
+    const opp = isA ? m.player_b : m.player_a;
+    return {
+      at: m.finished_at,
+      opponent: names.get(opp) ?? '(탈퇴)',
+      outcome: m.draw ? 'draw' : m.winner === uid ? 'win' : 'loss',
+      friendly: m.friendly,
+      forfeit: Boolean(m.forfeit_by),
+      eloDiff: (isA ? m.elo_a_after - m.elo_a_before : m.elo_b_after - m.elo_b_before) || 0,
+    };
+  });
+}
+
+// 친구 관련 신호(신청·수락)가 오면 콜백
+let friendListener = null;
+export function onFriendSignal(cb) { friendListener = cb; }

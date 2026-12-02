@@ -23,6 +23,7 @@
             <span id="home-tier" class="home-tier"></span>
             <span class="tier-bar"><span id="home-tier-fill"></span></span>
             <span id="home-tier-next" class="home-tier-next"></span>
+            <span id="home-rank" class="home-rank"></span>
           </span>
         </button>
         <button class="icon-btn" data-screen="screen-settings" aria-label="설정">⚙️</button>
@@ -51,14 +52,62 @@
       <p class="play-sub">온라인 빠른 매칭</p>
 
       <div class="mode-grid">
-        <button class="mode-tile" data-mode="duel"><span>👥</span>친구랑<small>폰 한 대</small></button>
-        <button class="mode-tile" data-screen="screen-online"><span>🌐</span>온라인<small>근처 · 방 코드</small></button>
+        <button class="mode-tile" data-screen="screen-friends"><span>🤝</span>친선전<small>친구와 · 랭킹 미반영</small></button>
+        <button class="mode-tile" data-screen="screen-online"><span>🌐</span>온라인<small>동네 · 방 코드</small></button>
+        <button class="mode-tile" data-mode="duel"><span>📱</span>폰 한 대<small>둘이 번갈아</small></button>
         <button class="mode-tile" data-mode="solo"><span>🎯</span>혼자 도전<small>10번 던지기</small></button>
-        <button class="mode-tile" data-screen="screen-leaderboard"><span>🏆</span>랭킹<small>티어 · 지역</small></button>
       </div>
 
       <button id="home-champion" class="champion-strip" data-screen="screen-leaderboard" hidden></button>
       <p id="model-status" class="hint"></p>
+
+      <nav class="bottom-nav" aria-label="메뉴">
+        <button data-screen="screen-friends"><span class="nav-icon">👫<b id="nav-friend-badge" class="badge" hidden></b></span>친구</button>
+        <button data-screen="screen-leaderboard"><span class="nav-icon">🏆</span>랭킹</button>
+        <button data-screen="screen-me"><span class="nav-icon">👤</span>내 정보</button>
+        <button data-screen="screen-settings"><span class="nav-icon">⚙️</span>설정</button>
+      </nav>
+    </section>
+
+    <!-- 친구 -->
+    <section id="screen-friends" class="screen">
+      <h1>👫 친구</h1>
+      <p class="preview-banner" data-mock>🧪 미리보기 · 가상 친구 목록입니다</p>
+      <p id="friends-need-profile" class="notice guide" hidden>친구 기능은 온라인 닉네임이 필요해요. <button class="link-btn" data-screen="screen-online">닉네임 정하러 가기 →</button></p>
+      <form id="friend-add-form" class="join-form">
+        <input name="nickname" maxlength="24" placeholder="친구 닉네임" required autocomplete="off">
+        <button class="btn btn-primary btn-inline">친구 신청</button>
+      </form>
+      <p id="friend-msg" class="hint" role="status"></p>
+
+      <div id="friend-incoming-box" class="screen-buttons" hidden>
+        <h2 class="section-title">받은 신청</h2>
+        <div id="friend-incoming" class="player-list"></div>
+      </div>
+
+      <h2 class="section-title">친구 <span id="friend-count" class="hint"></span></h2>
+      <p class="hint">접속 중인 친구에게 🤝 친선전을 신청할 수 있어요. 친선전은 랭킹 점수에 반영되지 않아요.</p>
+      <div id="friend-list" class="player-list"></div>
+
+      <div id="friend-outgoing-box" class="screen-buttons" hidden>
+        <h2 class="section-title">보낸 신청</h2>
+        <div id="friend-outgoing" class="player-list"></div>
+      </div>
+
+      <button id="btn-friends-refresh" class="btn btn-secondary btn-small">새로고침</button>
+      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
+    </section>
+
+    <!-- 내 정보 -->
+    <section id="screen-me" class="screen">
+      <h1>👤 내 정보</h1>
+      <div id="me-card" class="me-card"></div>
+      <div id="me-stats" class="me-stats"></div>
+      <h2 class="section-title">최근 온라인 경기</h2>
+      <ul id="me-matches" class="me-matches"></ul>
+      <button class="btn btn-secondary" data-screen="screen-online">닉네임 · 동네 바꾸기</button>
+      <button class="btn btn-secondary btn-small" data-screen="screen-records">폰 한 대 · 혼자 도전 기록</button>
+      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
     </section>
 
     <!-- 랭킹 -->

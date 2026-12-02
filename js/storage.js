@@ -53,8 +53,8 @@ export async function listAttempts() {
   return read().attempts;
 }
 
-export async function saveAttempt({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore }) {
+export async function saveAttempt({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore, reason = '' }) {
   const records = read();
-  records.attempts.push({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore });
+  records.attempts.push({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore, reason });
   write(records);
 }

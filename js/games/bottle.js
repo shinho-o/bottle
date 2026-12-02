@@ -19,19 +19,34 @@ export const verdictLabel = (v) => (v === SUCCESS ? '성공' : '실패');
 // ─────────────────────────────────────────────
 // 한 번의 던지기 판정
 //
-// 1) 던지기 전에도 병은 서 있으므로, 시작 후 병이 사라지거나 '서 있음'이 아닌 프레임을
-//    한 번 거쳐야(left) 한다.
-// 2) 그 뒤 '서 있음'이 STANDING_HOLD_MS 동안 연속 유지되면 성공 후보.
+// 1) 던지기 전에도 병은 서 있으므로, 시작 후 병이 사라지거나 '서 있음'이 아닌 상태가
+//    LEAVE_MIN_MS 이상 이어져야 "던졌다(left)"로 본다. (한 프레임 깜빡임으로 오인하지 않게)
+// 2) 그 뒤 '서 있음'이 STANDING_HOLD_MS 동안 이어지면 성공 후보.
+//    - 병이 DROPOUT_GRACE_MS 이하로 잠깐 안 잡히는 건 끊지 않는다. (AI가 한두 프레임 놓치는 경우)
+//    - 그동안 병 아래쪽 위치·크기가 거의 그대로여야 한다. (손에 들고 있거나 아직 움직이는 병 제외)
 // 3) THROW_WINDOW_MS 안에 못 채우면 실패 후보.
 //
 // update(frame, now): frame = { bottle, maxBottleScore }, now = 프레임 캡처 시각(ms)
+// 결과에는 reason(판정 근거)이 붙는다: REASON_TEXT 참고
 // ─────────────────────────────────────────────
+export const REASON_TEXT = {
+  stood: '병이 1초 동안 가만히 서 있었어요',
+  'never-left': '병이 처음부터 계속 서 있어서 던진 걸 못 봤어요',
+  'no-standing': '던진 뒤 서 있는 병을 찾지 못했어요',
+  short: '서긴 했지만 1초를 못 채웠어요',
+  unstable: '병이 계속 움직여서(손에 든 것 같아서) 인정하지 않았어요',
+};
+
 export function createJudge(cfg = CONFIG) {
   let startedAt = null;
   let left = false;
-  let streakStart = null;
+  let awaySince = null;   // 사라짐/누움이 시작된 시각 (던졌는지 판단용)
+  let streak = null;      // 서 있음 구간 { start, lastSeen, minB, maxB, minH, maxH }
+  let longestMs = 0;
+  let unstableHits = 0;
   let bestScore = 0;
   let verdict = null;
+  let reason = null;
   let elapsed = 0;
   let lastNow = 0;
 
@@ -40,11 +55,17 @@ export function createJudge(cfg = CONFIG) {
       phase: verdict ? 'done' : left ? 'tracking' : 'waiting-leave',
       elapsedMs: elapsed,
       remainingMs: Math.max(0, cfg.THROW_WINDOW_MS - elapsed),
-      standingMs: streakStart === null || verdict === FAIL ? 0 : Math.min(cfg.STANDING_HOLD_MS, lastNow - streakStart),
+      standingMs: !streak || verdict === FAIL ? 0 : Math.min(cfg.STANDING_HOLD_MS, lastNow - streak.start),
       verdict,
+      reason,
       done: verdict !== null,
       bestScore,
     };
+  }
+
+  function newStreak(now, b) {
+    const bottom = b.bbox.y + b.bbox.h;
+    return { start: now, lastSeen: now, minB: bottom, maxB: bottom, minH: b.bbox.h, maxH: b.bbox.h };
   }
 
   return {
@@ -54,18 +75,51 @@ export function createJudge(cfg = CONFIG) {
       lastNow = now;
       elapsed = now - startedAt;
       bestScore = Math.max(bestScore, frame.maxBottleScore || 0);
-      const standing = Boolean(frame.bottle?.standing);
+      const b = frame.bottle;
+      const standing = Boolean(b?.standing);
 
       if (!left) {
-        if (!standing) left = true;
+        if (standing) awaySince = null;
+        else {
+          if (awaySince === null) awaySince = now;
+          if (now - awaySince >= cfg.LEAVE_MIN_MS) left = true;
+        }
       } else if (standing) {
-        if (streakStart === null) streakStart = now;
-        if (now - streakStart >= cfg.STANDING_HOLD_MS) verdict = SUCCESS;
+        if (!streak) streak = newStreak(now, b);
+        else {
+          const bottom = b.bbox.y + b.bbox.h;
+          streak.lastSeen = now;
+          streak.minB = Math.min(streak.minB, bottom);
+          streak.maxB = Math.max(streak.maxB, bottom);
+          streak.minH = Math.min(streak.minH, b.bbox.h);
+          streak.maxH = Math.max(streak.maxH, b.bbox.h);
+          const shift = (streak.maxB - streak.minB) / streak.maxH;
+          const resize = (streak.maxH - streak.minH) / streak.maxH;
+          if (shift > cfg.STILL_MAX_SHIFT || resize > cfg.STILL_MAX_RESIZE) {
+            // 움직이는 중: 이 프레임부터 다시 센다
+            unstableHits++;
+            streak = newStreak(now, b);
+          }
+        }
+        longestMs = Math.max(longestMs, now - streak.start);
+        if (now - streak.start >= cfg.STANDING_HOLD_MS) {
+          verdict = SUCCESS;
+          reason = 'stood';
+        }
+      } else if (!b) {
+        // 잠깐 놓친 것은 봐준다
+        if (streak && now - streak.lastSeen > cfg.DROPOUT_GRACE_MS) streak = null;
       } else {
-        streakStart = null;
+        streak = null; // 누워 있음
       }
 
-      if (!verdict && elapsed >= cfg.THROW_WINDOW_MS) verdict = FAIL;
+      if (!verdict && elapsed >= cfg.THROW_WINDOW_MS) {
+        verdict = FAIL;
+        reason = !left ? 'never-left'
+          : longestMs >= cfg.STANDING_HOLD_MS * 0.3 ? (unstableHits >= 3 ? 'unstable' : 'short')
+          : unstableHits >= 3 ? 'unstable'
+          : 'no-standing';
+      }
       return snapshot();
     },
     snapshot,

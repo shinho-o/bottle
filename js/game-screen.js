@@ -3,7 +3,7 @@ import { CameraError } from './camera.js';
 import { isDetectorReady } from './detector.js';
 import { saveAttempt } from './storage.js';
 import { buildMatchRecord, commitMatch } from './ranking.js';
-import { BottleMatch, createJudge, verdictLabel, SUCCESS, FAIL } from './games/bottle.js';
+import { BottleMatch, createJudge, verdictLabel, SUCCESS, FAIL, REASON_TEXT } from './games/bottle.js';
 
 export function createGameScreen({ $, showScreen, showError, cameraView }) {
   let setup = null;        // { mode, nicknames } — 다시 하기용
@@ -147,7 +147,8 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
     if (!judge) return;
     const s = judge.update(frame, capturedAt);
     if (s.done) {
-      pending = { verdict: s.verdict, bestScore: s.bestScore };
+      pending = { verdict: s.verdict, bestScore: s.bestScore, reason: s.reason };
+      $('ai-reason').textContent = REASON_TEXT[s.reason] ?? '';
       judge = null;
       $('ai-verdict').textContent = s.verdict === SUCCESS ? '✅ 성공' : '❌ 실패';
       $('ai-verdict').className = s.verdict === SUCCESS ? 'ok' : 'bad';
@@ -179,6 +180,7 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
         aiVerdict: ai,
         confirmedVerdict: confirmed,
         bestScore: Number(pending.bestScore.toFixed(3)),
+        reason: pending.reason,
       });
     } catch (err) {
       console.error('시도 로그 저장 실패', err);

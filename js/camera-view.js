@@ -105,7 +105,7 @@ export class CameraView {
     ctx.textBaseline = 'top';
 
     // 다른 물체 (디버그용, 흐리게)
-    for (const o of others) {
+    for (const o of CONFIG.SHOW_OTHER_OBJECTS ? others : []) {
       this.drawBox(o.bbox, 'rgba(200,200,200,0.7)', lw, `${o.cls} ${o.score.toFixed(2)}`, fontSize, [6, 6]);
     }
     // 병: 초록 = 서 있음, 주황 = 누움

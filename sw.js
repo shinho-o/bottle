@@ -1,5 +1,5 @@
 // 배포에 포함되는 앱 파일을 수정할 때마다 버전을 올린다.
-const VERSION = '8';
+const VERSION = '9';
 const PREFIX = `bottle:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const appPaths = [

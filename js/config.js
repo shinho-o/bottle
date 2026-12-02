@@ -20,7 +20,19 @@ export const CONFIG = {
   // 던지기 시작 후 감지하는 시간 (ms)
   THROW_WINDOW_MS: 8000,
 
-  // 디버그 표시용: bottle 외 물체도 이 score 이상이면 흐리게 표시
+  // 시작 후 병이 사라지거나 누운 상태가 이 시간(ms) 이어져야 "던졌다"로 본다
+  LEAVE_MIN_MS: 250,
+
+  // 서 있는 동안 AI가 병을 이 시간(ms) 이하로 놓치는 건 연속으로 친다
+  DROPOUT_GRACE_MS: 350,
+
+  // 서 있는 1초 동안 병 아래쪽이 움직인 거리 / 병 높이 가 이보다 크면 '움직이는 중'
+  STILL_MAX_SHIFT: 0.15,
+  // 서 있는 1초 동안 병 높이 변화 비율이 이보다 크면 '움직이는 중' (손에 가려짐 등)
+  STILL_MAX_RESIZE: 0.25,
+
+  // 디버그 표시용: bottle 외 물체 상자 표시 (false면 병만 표시)
+  SHOW_OTHER_OBJECTS: false,
   DEBUG_OTHER_MIN_SCORE: 0.4,
 
   // 랭킹 점수 (Elo)

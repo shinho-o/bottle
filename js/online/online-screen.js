@@ -5,7 +5,7 @@
 import * as online from './service.js';
 import { CameraError } from '../camera.js';
 import { isDetectorReady } from '../detector.js';
-import { BottleMatch, createJudge, SUCCESS } from '../games/bottle.js';
+import { BottleMatch, createJudge, SUCCESS, REASON_TEXT } from '../games/bottle.js';
 import { tierOf } from '../tiers.js';
 
 export function createOnlineScreen({ $, showScreen, showError, cameraView, openIntro }) {
@@ -441,7 +441,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const s = judge.update(frame, capturedAt);
     if (s.done) {
       judge = null;
-      pending = { verdict: s.verdict, bestScore: s.bestScore };
+      pending = { verdict: s.verdict, bestScore: s.bestScore, reason: s.reason };
       online.notifyState(matchInfo, 'judging').catch(() => {});
       showVerdict();
       return;
@@ -456,6 +456,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const ok = pending.verdict === SUCCESS;
     $('oai-verdict').textContent = ok ? '✅ 성공' : '❌ 실패';
     $('oai-verdict').className = ok ? 'ok' : 'bad';
+    $('oai-reason').textContent = REASON_TEXT[pending.reason] ?? '';
     $('overdict-hint').textContent = ok
       ? '실제로는 실패였다면 솔직하게 바꿔 주세요.'
       : '온라인 대결은 AI가 실패로 본 시도를 성공으로 바꿀 수 없어요.';

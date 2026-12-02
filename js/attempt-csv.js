@@ -7,6 +7,7 @@ const columns = [
   ['AI 판정', 'aiVerdict'],
   ['사람 확정값', 'confirmedVerdict'],
   ['최고 score', 'bestScore'],
+  ['판정 근거', 'reason'],
 ];
 
 function cell(value) {

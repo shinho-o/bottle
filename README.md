@@ -114,3 +114,13 @@ PC에 웹캠이 있으면 그 카메라로 열립니다(후면 카메라가 없�
    - Branch: **main**, 폴더 **/ (root)** → Save
 3. 1~2분 뒤 `https://<계정>.github.io/<저장소>/` 로 접속합니다. (HTTPS라 폰 카메라가 열립니다)
 4. 이후에는 `main`에 push 할 때마다 자동으로 다시 배포됩니다. 앱 파일을 바꿀 때는 `sw.js`의 `VERSION`도 올립니다. 브라우저에서 새 버전 설치가 끝나면 기존 앱 탭을 모두 닫고 다시 열 때 활성화됩니다.
+
+
+## 온라인 (Supabase)
+
+- 설정값: `js/config.js`의 `SUPABASE_URL`, `SUPABASE_KEY`(publishable 키. 공개되어도 되는 값). `service_role`/`secret` 키는 절대 넣지 않는다.
+- 처음 한 번: Supabase SQL Editor에서 `supabase/schema.sql` 실행, Authentication에서 **Allow anonymous sign-ins** 켜기.
+- 스키마를 고치면 `schema.sql`을 다시 실행하면 된다(여러 번 실행해도 안전).
+- 점수(Elo·승패)와 경기 결과는 서버 함수가 계산한다. 앱은 던지기 결과만 보낸다.
+- 서버 없이 화면만 보려면 `js/online/service.js`를 `mock-service.js`로 바꾼다.
+- Supabase 무료 프로젝트는 일주일 동안 사용이 없으면 일시정지된다. 대시보드에서 다시 켜면 된다.

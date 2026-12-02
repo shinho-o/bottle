@@ -133,28 +133,40 @@ async function toMatchInfo(row, me) {
 }
 
 // 대기 중인 경기가 시작(playing)되거나 취소(aborted)될 때까지 기다린다.
+// 실시간 알림은 놓칠 수 있으므로(모바일 네트워크 등) DB를 주기적으로 확인하는 것을 기본으로 하고,
+// 상대가 보낸 브로드캐스트 신호를 받으면 바로 다시 확인한다.
+const POLL_MS = 2500;
+
+// 경기 채널 신호: 상태가 바뀌었으니 DB를 다시 보라는 뜻 (내용은 DB가 기준)
+function poke(topic, event, payload = {}) {
+  // 이미 열어 둔 같은 채널이 있으면 그걸로 보낸다 (같은 이름 채널을 새로 만들었다 지우면 기존 구독이 끊길 수 있음)
+  const existing = sb.getChannels().find((c) => c.topic === `realtime:${topic}`);
+  if (existing) return existing.send({ type: 'broadcast', event, payload });
+  // 구독하지 않은 채널은 HTTP로 보낸다
+  const ch = sb.channel(topic);
+  return ch.httpSend(event, payload).finally(() => sb.removeChannel(ch));
+}
+
 function watchMatch(matchId, { onPlaying, onAborted }) {
   let done = false;
-  const ch = sb.channel(`wait:${matchId}`)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: `id=eq.${matchId}` }, ({ new: row }) => {
-      if (done) return;
-      if (row.status === 'playing') { done = true; onPlaying(row); stop(); }
-      if (row.status === 'aborted') { done = true; onAborted?.(row); stop(); }
-    })
-    .subscribe(async (status) => {
-      // 구독 전에 이미 바뀌었을 수 있으니 한 번 확인
-      if (status !== 'SUBSCRIBED' || done) return;
-      const { data } = await sb.from('matches').select('*').eq('id', matchId).maybeSingle();
-      if (!data || done) return;
-      if (data.status === 'playing') { done = true; onPlaying(data); stop(); }
-      if (data.status === 'aborted') { done = true; onAborted?.(data); stop(); }
-    });
-  function stop() { sb.removeChannel(ch); }
+  async function check() {
+    if (done) return;
+    const { data } = await sb.from('matches').select('*').eq('id', matchId).maybeSingle();
+    if (!data || done) return;
+    if (data.status === 'playing') { done = true; stop(); onPlaying(data); }
+    else if (data.status === 'aborted') { done = true; stop(); onAborted?.(data); }
+  }
+  const ch = sb.channel(`match:${matchId}`)
+    .on('broadcast', { event: 'changed' }, check)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: `id=eq.${matchId}` }, check)
+    .subscribe((s) => { if (s === 'SUBSCRIBED') check(); });
+  const timer = setInterval(check, POLL_MS);
+  function stop() { clearInterval(timer); sb.removeChannel(ch); }
   return () => { done = true; stop(); };
 }
 
 // 각 매칭 함수는 취소 함수를 돌려준다.
-function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError }) {
+function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError, afterStart }) {
   let cancelled = false;
   let matchId = null;
   let unwatch = null;
@@ -164,9 +176,14 @@ function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError }) {
       if (cancelled) { if (row.status === 'waiting') rpc('cancel_match', { p_match: row.id }); return; }
       matchId = row.id;
       onRow?.(row);
-      if (row.status === 'playing') return onMatched(await toMatchInfo(row, me));
+      if (row.status === 'playing') {
+        matchId = null; // 이미 시작됨: 취소하지 않는다
+        poke(`match:${row.id}`, 'changed').catch(() => {}); // 기다리던 상대에게 알림
+        return onMatched(await toMatchInfo(row, me));
+      }
+      afterStart?.(row);
       unwatch = watchMatch(row.id, {
-        onPlaying: async (r) => { if (!cancelled) onMatched(await toMatchInfo(r, me)); },
+        onPlaying: async (r) => { matchId = null; if (!cancelled) onMatched(await toMatchInfo(r, me)); },
         onAborted: () => { if (!cancelled) onAborted?.(); },
       });
     } catch (err) {
@@ -176,7 +193,10 @@ function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError }) {
   return () => {
     cancelled = true;
     unwatch?.();
-    if (matchId) rpc('cancel_match', { p_match: matchId }).catch(() => {});
+    if (matchId) {
+      const id = matchId;
+      rpc('cancel_match', { p_match: id }).then(() => poke(`match:${id}`, 'changed')).catch(() => {});
+    }
   };
 }
 
@@ -191,29 +211,46 @@ export function createRoom(me, { onCode, ...handlers }) {
 export async function joinRoom(me, code) {
   if (!/^\d{4}$/.test(code)) throw new Error('방 코드는 숫자 4자리예요.');
   const row = await rpc('join_room', { p_code: code });
+  poke(`match:${row.id}`, 'changed').catch(() => {});
   return toMatchInfo(row, me);
 }
 
 export function challenge(me, player, { onMatched, onDeclined, onError }) {
-  return waitFor(() => rpc('challenge', { p_target: player.id }), me, { onMatched, onAborted: onDeclined, onError });
+  return waitFor(() => rpc('challenge', { p_target: player.id }), me, {
+    onMatched, onAborted: onDeclined, onError,
+    afterStart: () => poke(`user:${player.id}`, 'invite').catch(() => {}), // 상대 폰에 바로 알림
+  });
 }
 
 // ── 받은 대결 신청
 let inviteChannel = null;
+let inviteTimer = null;
+const seenInvites = new Set();
 export async function listenInvites(onInvite) {
   const uid = await userId();
-  if (inviteChannel) sb.removeChannel(inviteChannel);
-  inviteChannel = sb.channel(`invites:${uid}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matches', filter: `player_b=eq.${uid}` }, async ({ new: row }) => {
-      if (row.kind !== 'invite' || row.status !== 'waiting') return;
+  async function check() {
+    if (document.hidden) return;
+    const since = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data } = await sb.from('matches').select('*')
+      .eq('player_b', uid).eq('kind', 'invite').eq('status', 'waiting').gt('created_at', since);
+    for (const row of data ?? []) {
+      if (seenInvites.has(row.id)) continue;
+      seenInvites.add(row.id);
       const from = await profileById(row.player_a);
       if (from) onInvite({ matchId: row.id, from });
-    })
-    .subscribe();
+    }
+  }
+  if (inviteChannel) sb.removeChannel(inviteChannel);
+  clearInterval(inviteTimer);
+  inviteChannel = sb.channel(`user:${uid}`)
+    .on('broadcast', { event: 'invite' }, check)
+    .subscribe((s) => { if (s === 'SUBSCRIBED') check(); });
+  inviteTimer = setInterval(check, 5000);
 }
 
 export async function respondInvite(me, matchId, accept) {
   const row = await rpc('respond_invite', { p_match: matchId, p_accept: accept });
+  poke(`match:${matchId}`, 'changed').catch(() => {});
   return accept ? toMatchInfo(row, me) : null;
 }
 
@@ -284,20 +321,36 @@ function openLive(info) {
     else if (st.finishedRow) { const w = st.waiter; st.waiter = null; w.reject(Object.assign(new Error('MATCH_FINISHED'), { code: 'MATCH_FINISHED', row: st.finishedRow })); }
   };
   st.flush = flush;
+
+  // DB에서 새 던지기와 경기 상태를 읽는다 (기준은 항상 DB)
+  let syncing = false;
+  async function sync() {
+    if (syncing) return;
+    syncing = true;
+    try {
+      const maxSeq = Math.max(0, ...st.seen);
+      const { data: throws } = await sb.from('throws').select('*').eq('match_id', info.id).gt('seq', maxSeq).order('seq');
+      for (const t of throws ?? []) {
+        if (t.player_id === info.me.id) st.seen.add(t.seq);
+        else push(t);
+      }
+      const { data: row } = await sb.from('matches').select('*').eq('id', info.id).maybeSingle();
+      if (row?.status === 'finished') { st.finishedRow = row; flush(); }
+    } finally {
+      syncing = false;
+    }
+  }
+  st.sync = sync;
+
   st.channel = sb.channel(`match:${info.id}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'throws', filter: `match_id=eq.${info.id}` }, ({ new: t }) => push(t))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: `id=eq.${info.id}` }, ({ new: row }) => {
-      if (row.status === 'finished') { st.finishedRow = row; flush(); }
-    })
+    .on('broadcast', { event: 'changed' }, () => sync())
     .on('broadcast', { event: 'state' }, ({ payload }) => {
       if (payload?.from !== info.me.id) st.onState?.(payload.state);
     })
-    .subscribe(async (s) => {
-      if (s !== 'SUBSCRIBED') return;
-      // 구독 전에 들어온 던지기 따라잡기
-      const { data } = await sb.from('throws').select('*').eq('match_id', info.id).order('seq');
-      for (const t of data ?? []) push(t);
-    });
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'throws', filter: `match_id=eq.${info.id}` }, () => sync())
+    .subscribe((s) => { if (s === 'SUBSCRIBED') sync(); });
+  // 상대를 기다리는 동안에는 주기적으로 확인 (신호를 놓쳐도 진행되게)
+  st.timer = setInterval(() => { if (st.waiter) sync(); }, POLL_MS);
   live.set(info.id, st);
   return st;
 }
@@ -305,6 +358,7 @@ function openLive(info) {
 function closeLive(matchId) {
   const st = live.get(matchId);
   if (!st) return;
+  clearInterval(st.timer);
   sb.removeChannel(st.channel);
   live.delete(matchId);
 }
@@ -334,10 +388,12 @@ export function waitOpponentThrow(info, { onProgress, signal }) {
 }
 
 export async function sendThrow(info, { success, aiVerdict, bestScore }) {
-  openLive(info);
-  await rpc('record_throw', {
+  const st = openLive(info);
+  const seq = await rpc('record_throw', {
     p_match: info.id, p_success: success, p_ai: aiVerdict, p_score: Number(bestScore.toFixed(3)),
   });
+  st.seen.add(seq);
+  st.channel.send({ type: 'broadcast', event: 'changed', payload: {} }); // 상대에게 바로 알림
 }
 
 // 경기 끝: 서버가 결과·Elo를 계산한다.
@@ -350,6 +406,7 @@ export async function reportResult(info) {
 
 export async function forfeit(info) {
   const row = await rpc('forfeit_match', { p_match: info.id });
+  await poke(`match:${info.id}`, 'changed').catch(() => {});
   closeLive(info.id);
   return resultFromRow(info, row);
 }

@@ -239,3 +239,75 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
   .accept-row:has(.btn) { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
   .accept-row:has(.btn) .accept-name { grid-column: 1 / -1; }
 }
+
+/* ── 온라인 */
+.btn-online { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+.preview-banner {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #3b2f0b;
+  color: #fde68a;
+  font-size: .9rem;
+  text-align: center;
+}
+.profile-card { background: var(--panel); border-radius: 14px; padding: 14px 16px; }
+.profile-view { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.profile-view p { margin: 0; }
+.profile-name { font-size: 1.4rem; font-weight: 800; overflow-wrap: anywhere; }
+.link-btn {
+  background: none; border: 0; color: #93c5fd; font: inherit; font-weight: 700;
+  padding: 12px 4px; cursor: pointer; touch-action: manipulation;
+}
+.join-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.join-form input {
+  min-height: 56px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--muted);
+  background: var(--panel); color: var(--text); font: inherit; font-size: 1.4rem; letter-spacing: .3em;
+}
+
+.toggle { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.toggle input { width: 22px; height: 22px; }
+.player-list { display: grid; gap: 8px; }
+.player-list .error, .player-list .hint { margin: 0; }
+.player-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--panel); border-radius: 12px; padding: 10px 12px;
+}
+.player-card > div { display: grid; gap: 2px; min-width: 0; }
+.player-card strong { font-size: 1.15rem; overflow-wrap: anywhere; }
+
+.matching-wait { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 24px; }
+.matching-wait p { margin: 0; }
+.matching-wait .btn { margin-top: 12px; }
+.spinner {
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 6px solid #374151; border-top-color: var(--primary);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 4s; } }
+.room-code {
+  font-size: 3.4rem; font-weight: 900; letter-spacing: .25em;
+  background: var(--panel); border-radius: 16px; padding: 8px 20px 8px 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-card { display: grid; gap: 12px; text-align: center; }
+.match-card p { margin: 0; }
+.versus {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  background: var(--panel); border-radius: 16px; padding: 20px 12px;
+}
+.vs-side { display: grid; gap: 4px; }
+.vs-side strong { font-size: 1.3rem; overflow-wrap: anywhere; }
+.vs { font-size: 1.6rem; font-weight: 900; color: var(--warn); }
+.vs-first { font-size: 1.2rem; font-weight: 800; }
+
+.screen-turn > .stage-wrap { flex: 1 0 112px; display: flex; position: relative; }
+.stage-wrap > .stage-slot { flex: 1; display: flex; }
+.opp-overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(17, 24, 39, .78); border-radius: 14px; padding: 16px; text-align: center;
+}
+.opp-overlay p { margin: 0; font-size: 1.3rem; font-weight: 800; }
+.screen-turn:has(:is(#overdict, #osudden-notice):not([hidden])) #oturn-status { display: none; }

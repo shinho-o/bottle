@@ -6,10 +6,11 @@ import { CameraView } from './camera-view.js';
 import { ensurePlayers, listMatches, listPlayers } from './storage.js';
 import { downloadAttemptCsv } from './attempt-csv.js';
 import { createGameScreen } from './game-screen.js';
+import { createOnlineScreen } from './online/online-screen.js';
 
 const $ = (id) => document.getElementById(id);
 
-const CAMERA_SCREENS = new Set(['screen-camera', 'screen-turn']);
+const CAMERA_SCREENS = new Set(['screen-camera', 'screen-turn', 'screen-online-turn']);
 
 const cameraView = new CameraView({
   stage: $('stage'),
@@ -19,16 +20,20 @@ const cameraView = new CameraView({
 });
 
 let mode = 'duel';
-let introNext = null; // { kind: 'check' } | { kind: 'game', mode, nicknames }
+let introNext = null; // { kind: 'check' } | { kind: 'game', mode, nicknames } | { kind: 'run', title, run }
 let introReturn = 'screen-home';
 let bestScore = 0; // 카메라 점검 화면의 최고 score
 
+let onlineScreen = null;
+
 function showScreen(id) {
+  onlineScreen?.onLeave(id);
   if (!CAMERA_SCREENS.has(id)) cameraView.stop();
   const screen = $(id);
   if (CAMERA_SCREENS.has(id)) cameraView.attachTo(screen);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s === screen));
   if (id === 'screen-records') renderRecords();
+  if (id === 'screen-online') onlineScreen?.showLobby();
   window.scrollTo(0, 0);
 }
 
@@ -39,6 +44,7 @@ function showError(id, msg) {
 }
 
 const game = createGameScreen({ $, showScreen, showError, cameraView });
+onlineScreen = createOnlineScreen({ $, showScreen, showError, cameraView, openIntro });
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
@@ -69,7 +75,7 @@ for (const button of document.querySelectorAll('[data-camera-check]')) {
 function openIntro(next, returnTo) {
   introNext = next;
   introReturn = returnTo;
-  $('intro-title').textContent = next.kind === 'game' ? '카메라 준비' : '카메라 점검';
+  $('intro-title').textContent = next.title ?? (next.kind === 'game' ? '카메라 준비' : '카메라 점검');
   showError('intro-error', '');
   showScreen('screen-intro');
 }
@@ -110,6 +116,10 @@ namesForm.addEventListener('submit', async (event) => {
 $('btn-start').addEventListener('click', async () => {
   if (introNext?.kind === 'game') {
     game.begin(introNext);
+    return;
+  }
+  if (introNext?.kind === 'run') {
+    introNext.run();
     return;
   }
   // 카메라 점검

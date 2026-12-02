@@ -16,7 +16,8 @@
 
     <section id="screen-home" class="screen active">
       <h1>병 세우기 대결</h1>
-      <button class="btn btn-primary" data-mode="duel">두 사람 대결</button>
+      <button class="btn btn-primary" data-mode="duel">두 사람 대결 (폰 한 대)</button>
+      <button class="btn btn-primary btn-online" data-screen="screen-online">🌐 온라인 대결</button>
       <button class="btn btn-secondary" data-mode="solo">혼자 도전</button>
       <button class="btn btn-secondary" data-screen="screen-records">전적 · 랭킹</button>
       <button class="btn btn-secondary" data-screen="screen-settings">설정</button>
@@ -153,6 +154,126 @@
       <p class="hint" id="hint-thresholds"></p>
 
       <button id="btn-stop" class="btn btn-secondary">카메라 끄기</button>
+    </section>
+
+    <!-- ── 온라인: 로비 -->
+    <section id="screen-online" class="screen">
+      <h1>온라인 대결</h1>
+      <p class="preview-banner" data-mock>🧪 미리보기 · 서버 연결 전이라 가상 상대와 연결됩니다</p>
+
+      <form id="online-profile-form" class="profile-card">
+        <div id="profile-view" class="profile-view">
+          <div>
+            <p id="profile-name" class="profile-name"></p>
+            <p id="profile-meta" class="hint"></p>
+          </div>
+          <button type="button" id="btn-edit-name" class="link-btn">변경</button>
+        </div>
+        <div id="profile-edit" class="screen-form" hidden>
+          <label>온라인에서 쓸 닉네임 <input name="nickname" maxlength="24" required></label>
+          <button class="btn btn-primary">시작하기</button>
+        </div>
+      </form>
+
+      <div id="online-menu" class="screen-buttons">
+        <button id="btn-quick" class="btn btn-primary btn-big">⚡ 빠른 매칭</button>
+        <button id="btn-nearby" class="btn btn-secondary">📍 근처에서 찾기</button>
+        <div class="btn-row">
+          <button id="btn-room" class="btn btn-secondary">🔑 방 만들기</button>
+          <button id="btn-join-open" class="btn btn-secondary">코드로 참가</button>
+        </div>
+        <form id="join-form" class="join-form" hidden>
+          <input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="방 코드 4자리" required>
+          <button class="btn btn-primary btn-inline">참가</button>
+        </form>
+        <p id="online-error" class="error" role="alert" hidden></p>
+        <p class="hint">온라인 대결은 각자 자기 폰으로 던지고, AI 판정을 기준으로 기록합니다.</p>
+      </div>
+      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
+    </section>
+
+    <!-- ── 온라인: 근처에서 찾기 -->
+    <section id="screen-nearby" class="screen">
+      <h1>근처에서 찾기</h1>
+      <p class="preview-banner" data-mock>🧪 미리보기 · 가상 대기자 목록입니다</p>
+      <div id="nearby-consent" class="notice guide">
+        <p><strong>📍 대략적인 위치만 사용합니다</strong></p>
+        <p>거리는 500m · 1km · 2km 단위로만 보여주고, 정확한 위치는 저장하거나 다른 사람에게 보내지 않습니다.</p>
+        <button id="btn-nearby-allow" class="btn btn-primary">위치 사용하고 찾기</button>
+      </div>
+      <div id="nearby-body" class="screen-buttons" hidden>
+        <label class="toggle"><input type="checkbox" id="nearby-visible" checked> 나도 근처 대기 목록에 보이기</label>
+        <div id="nearby-list" class="player-list"></div>
+        <button id="btn-nearby-refresh" class="btn btn-secondary btn-small">새로고침</button>
+      </div>
+      <button class="btn btn-secondary btn-small" data-screen="screen-online">뒤로</button>
+    </section>
+
+    <!-- ── 온라인: 상대 찾는 중 / 찾음 -->
+    <section id="screen-matching" class="screen">
+      <h1 id="matching-title">상대 찾는 중</h1>
+      <div id="matching-wait" class="matching-wait">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="room-code" class="room-code" hidden></p>
+        <p id="matching-text"></p>
+        <p id="matching-elapsed" class="hint"></p>
+        <button id="btn-matching-cancel" class="btn btn-secondary">취소</button>
+      </div>
+      <div id="matching-found" class="match-card" hidden>
+        <p class="hint">상대를 찾았어요!</p>
+        <div class="versus">
+          <div class="vs-side"><strong id="vs-me"></strong><span id="vs-me-elo" class="hint"></span></div>
+          <span class="vs">VS</span>
+          <div class="vs-side"><strong id="vs-opp"></strong><span id="vs-opp-elo" class="hint"></span></div>
+        </div>
+        <p id="vs-meta" class="hint"></p>
+        <p id="vs-first" class="vs-first"></p>
+        <button id="btn-online-start" class="btn btn-primary btn-big">대결 시작</button>
+        <button id="btn-online-decline" class="btn btn-secondary btn-small">나가기</button>
+      </div>
+    </section>
+
+    <!-- ── 온라인: 턴 -->
+    <section id="screen-online-turn" class="screen screen-turn">
+      <div class="turn-head">
+        <p id="oturn-phase" class="turn-phase"></p>
+        <h1 id="oturn-player" class="turn-player"></h1>
+      </div>
+      <div id="oscoreboard" class="scoreboard"></div>
+      <div class="stage-wrap">
+        <div class="stage-slot"></div>
+        <div id="opp-overlay" class="opp-overlay" hidden><p id="opp-text"></p></div>
+      </div>
+      <div id="oturn-status" class="status status-none"></div>
+
+      <div id="osudden-notice" class="notice sudden" hidden>
+        <p><strong>서든데스</strong></p>
+        <p>💧 물을 조금 버리세요.</p>
+        <button id="btn-osudden-ready" class="btn btn-primary">준비됐어요</button>
+      </div>
+
+      <button id="btn-othrow" class="btn btn-primary btn-big">던지기 시작</button>
+
+      <div id="overdict" class="verdict" hidden>
+        <p class="verdict-ai">AI 판정: <strong id="oai-verdict"></strong></p>
+        <p id="overdict-hint" class="hint"></p>
+        <div id="overdict-buttons" class="btn-row"></div>
+      </div>
+
+      <p id="oturn-error" class="error" hidden></p>
+      <button id="btn-oquit" class="btn btn-secondary btn-small">기권하기</button>
+    </section>
+
+    <!-- ── 온라인: 결과 -->
+    <section id="screen-online-result" class="screen">
+      <h1>경기 결과</h1>
+      <div id="oresult-summary" class="result-summary"></div>
+      <p id="oresult-elo" class="status status-none"></p>
+      <p class="hint">온라인 경기는 AI 판정 기준으로 자동 기록됩니다.</p>
+      <div class="screen-buttons">
+        <button id="btn-orematch" class="btn btn-primary">다시 대결 신청</button>
+        <button class="btn btn-secondary" data-screen="screen-online">로비로</button>
+      </div>
     </section>
 
   </main>

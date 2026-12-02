@@ -250,3 +250,8 @@ export async function getMyRanks() {
 }
 export async function getMyMatches() { return []; }
 export function onFriendSignal() {}
+
+// 영상 연결 (가짜: 지원 안 함)
+export const VIDEO_SUPPORTED = false;
+export function rtcSend() {}
+export function onRtc() {}

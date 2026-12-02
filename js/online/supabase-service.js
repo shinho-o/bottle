@@ -351,6 +351,9 @@ function openLive(info) {
     .on('broadcast', { event: 'state' }, ({ payload }) => {
       if (payload?.from !== info.me.id) st.onState?.(payload.state);
     })
+    .on('broadcast', { event: 'rtc' }, ({ payload }) => {
+      if (payload?.from !== info.me.id) st.onRtc?.(payload.msg);
+    })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'throws', filter: `match_id=eq.${info.id}` }, () => sync())
     .subscribe((s) => { if (s === 'SUBSCRIBED') sync(); });
   // 상대를 기다리는 동안에는 주기적으로 확인 (신호를 놓쳐도 진행되게)
@@ -548,3 +551,13 @@ export async function getMyMatches(limit = 20) {
 // 친구 관련 신호(신청·수락)가 오면 콜백
 let friendListener = null;
 export function onFriendSignal(cb) { friendListener = cb; }
+
+// ── 영상 연결 신호 (WebRTC offer/answer/ice). 영상 자체는 폰끼리 직접 주고받는다.
+export const VIDEO_SUPPORTED = typeof RTCPeerConnection !== 'undefined';
+export function rtcSend(info, msg) {
+  const st = openLive(info);
+  st.channel.send({ type: 'broadcast', event: 'rtc', payload: { from: info.me.id, msg } });
+}
+export function onRtc(info, cb) {
+  openLive(info).onRtc = cb;
+}

@@ -88,6 +88,8 @@ function openIntro(next, returnTo) {
   introNext = next;
   introReturn = returnTo;
   $('intro-title').textContent = next.title ?? (next.kind === 'game' ? '카메라 준비' : '카메라 점검');
+  $('intro-privacy').hidden = Boolean(next.video);
+  $('intro-video').hidden = !next.video;
   showError('intro-error', '');
   showScreen('screen-intro');
 }

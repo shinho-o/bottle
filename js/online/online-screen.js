@@ -7,6 +7,9 @@ import { CameraError } from '../camera.js';
 import { isDetectorReady } from '../detector.js';
 import { BottleMatch, createJudge, SUCCESS, REASON_TEXT } from '../games/bottle.js';
 import { tierOf } from '../tiers.js';
+import { VideoLink } from './video-link.js';
+
+const SHARE_KEY = 'bottle-flip.share-video';
 
 export function createOnlineScreen({ $, showScreen, showError, cameraView, openIntro }) {
   let profile = null;
@@ -24,6 +27,15 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   let afterProfile = null; // 프로필을 만든 뒤 이어서 할 일
   let invitesOn = false;
   let pendingInvite = null;
+  let link = null;           // 상대와 영상 연결
+  let videoNoticeSeen = false;
+
+  const sharePref = () => localStorage.getItem(SHARE_KEY) !== '0';
+  $('share-video').checked = sharePref();
+  $('share-video').addEventListener('change', (e) => localStorage.setItem(SHARE_KEY, e.target.checked ? '1' : '0'));
+
+  // 아이들도 쓰므로 아는 사이(친선전=친구, 방 코드)에서만 영상을 주고받는다
+  const videoAllowed = () => online.VIDEO_SUPPORTED && Boolean(matchInfo?.friendly || matchInfo?.roomCode);
 
   const D = online.DISTANCE_LABEL;
 
@@ -292,9 +304,43 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   });
 
   $('btn-online-start').addEventListener('click', () => {
-    if (noticeSeen) return beginMatch();
-    openIntro({ kind: 'run', title: '카메라 준비', run: () => { noticeSeen = true; beginMatch(); } }, 'screen-matching');
+    const video = videoAllowed() && sharePref();
+    if (video ? videoNoticeSeen : noticeSeen) return beginMatch();
+    openIntro({
+      kind: 'run', title: '카메라 준비', video,
+      run: () => { if (video) videoNoticeSeen = true; else noticeSeen = true; beginMatch(); },
+    }, 'screen-matching');
   });
+
+  // ── 상대 영상
+  function startVideo() {
+    stopVideo();
+    if (!videoAllowed()) return;
+    const info = matchInfo;
+    link = new VideoLink({
+      myId: info.me.id,
+      peerId: info.opponent.id,
+      send: (msg) => online.rtcSend(info, msg),
+      onRemote: showRemote,
+      onState: (s) => { if (s === 'failed') showRemote(null); },
+    });
+    online.onRtc(info, (msg) => link?.handle(msg));
+    link.start($('video').srcObject, sharePref());
+  }
+
+  function stopVideo() {
+    link?.close();
+    link = null;
+    showRemote(null);
+  }
+
+  function showRemote(stream) {
+    const v = $('opp-video');
+    v.srcObject = stream;
+    v.hidden = !stream;
+    $('opp-overlay').classList.toggle('with-video', Boolean(stream));
+    if (stream) v.play().catch(() => {});
+  }
 
   // ── 경기
   async function beginMatch() {
@@ -310,6 +356,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     showScreen('screen-online-turn');
     renderTurn();
     await ensureCamera();
+    startVideo();
   }
 
   async function ensureCamera() {
@@ -325,6 +372,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     if (cameraView.running) return true;
     try {
       await cameraView.start();
+      link?.replaceStream($('video').srcObject); // 카메라가 다시 켜졌으면 보내는 영상도 교체
       return true;
     } catch (err) {
       showError('oturn-error', err instanceof CameraError ? err.message : `오류: ${err.message}`);
@@ -354,6 +402,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const needNotice = mine && turn.phase === 'sudden' && suddenAcked < turn.round;
     $('osudden-notice').hidden = !needNotice;
     $('opp-overlay').hidden = mine;
+    $('opp-video').classList.toggle('big', !mine); // 상대 차례엔 상대 영상을 크게
 
     if (mine) {
       if (!pending && !judge) setStatus('병을 세워 들고 "던지기 시작"을 누르세요');
@@ -520,6 +569,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const myScore = match ? match.scoreOf(me.nickname) : 0;
     const oppScore = match ? match.scoreOf(opponent.nickname) : 0;
     const local = match?.isOver() ? match.result() : null;
+    stopVideo();
     match = null;
     judge = null;
     pending = null;
@@ -596,6 +646,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       match = null;
       judge = null;
       pending = null;
+      stopVideo();
       online.forfeit(info).catch(() => {});
       online.setLobbyStatus('waiting').catch(() => {});
     }

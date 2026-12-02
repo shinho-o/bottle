@@ -522,3 +522,15 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 #friend-add-form input { letter-spacing: normal; font-size: 1.1rem; }
 .verdict-reason { margin: 0; font-size: .85rem; color: #cbd5e1; }
 .verdict-reason:empty { display: none; }
+
+/* ── 상대 카메라 영상 */
+.opp-video {
+  position: absolute; right: 8px; bottom: 8px; z-index: 3;
+  width: 32%; aspect-ratio: 3 / 4; object-fit: cover; background: #000;
+  border: 2px solid #f8fafc; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+}
+.opp-video.big { inset: 0; right: 0; bottom: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; border: 0; border-radius: 14px; box-shadow: none; }
+.opp-overlay { z-index: 4; }
+.opp-overlay.with-video { background: transparent; place-items: end center; padding-bottom: 12px; }
+.opp-overlay.with-video p { background: rgba(17,24,39,.8); padding: 8px 14px; border-radius: 999px; font-size: 1.05rem; }
+.video-notice { border-left: 4px solid var(--warn); }

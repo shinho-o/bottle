@@ -16,6 +16,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   let profile = null;
   let cancelSearch = null;
   let searchTimer = null;
+  let quickRequest = null;
   let matchInfo = null;
   let match = null;       // BottleMatch (players = 닉네임, 선공 먼저)
   let judge = null;
@@ -105,12 +106,65 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   });
   $('btn-edit-name').addEventListener('click', () => renderProfile(true));
 
+  const matchingSpinner = $('matching-wait').querySelector('.spinner');
+  const rangeProgress = document.createElement('progress');
+  rangeProgress.max = CONFIG.QUICK_MATCH_UNLIMITED_MS;
+  rangeProgress.setAttribute('aria-label', '실력 범위 확대 진행');
+  rangeProgress.style.cssText = 'width:min(100%, 220px); height:8px; accent-color:var(--primary)';
+  $('matching-elapsed').before(rangeProgress);
+
+  const searchOptions = document.createElement('div');
+  searchOptions.style.width = 'min(100%, 320px)';
+  const optionsHeading = textEl('p', '기다리는 동안', 'hint');
+  const roomOption = button('친구에게 방 코드 보내기', 'btn btn-secondary', async () => {
+    stopSearch();
+    // 방을 만든 뒤 늦게 도착한 빠른 매칭 RPC가 방을 닫는 순서를 피한다.
+    roomOption.disabled = true;
+    await quickRequest;
+    roomOption.disabled = false;
+    if (!cancelSearch && !searchOptions.hidden && $('screen-matching').classList.contains('active')) {
+      $('btn-room').click();
+    }
+  });
+  const soloOption = button('혼자 도전하러 가기', 'btn btn-secondary', () => {
+    document.querySelector('[data-mode="solo"]').click();
+  });
+  const retryOption = button('다시 찾기', 'btn btn-secondary', quickMatch);
+  for (const action of [roomOption, soloOption, retryOption]) {
+    action.style.cssText = 'min-height:48px; font-size:1rem';
+  }
+  searchOptions.append(optionsHeading, retryOption, roomOption, soloOption);
+  $('btn-matching-cancel').before(searchOptions);
+
   function quickMatch() {
-    startSearch('빠른 매칭', '비슷한 실력 상대를 찾는 중…', searchQuick, (elapsed) => {
-      if (elapsed >= CONFIG.QUICK_MATCH_WIDEN_MS) {
-        $('matching-text').textContent = '비슷한 실력 상대를 찾는 중 · 실력 범위를 넓히는 중…';
-      }
+    const elo = profile.elo;
+    startSearch('빠른 매칭', '', searchQuick, (elapsed) => {
+      const unlimited = elapsed >= CONFIG.QUICK_MATCH_UNLIMITED_MS;
+      const gap = CONFIG.QUICK_MATCH_INITIAL_GAP +
+        CONFIG.QUICK_MATCH_GAP_STEP * Math.floor(elapsed / CONFIG.QUICK_MATCH_WIDEN_MS);
+      const range = unlimited ? '누구와든 찾는 중' : `±${gap}점 안에서 찾는 중`;
+      const text = `내 점수 ${elo} · ${range}`;
+      const message = $('matching-text');
+      if (message.textContent !== text) message.textContent = text;
+      rangeProgress.hidden = false;
+      rangeProgress.value = Math.min(elapsed, CONFIG.QUICK_MATCH_UNLIMITED_MS);
+      searchOptions.hidden = elapsed < CONFIG.QUICK_MATCH_ALTERNATIVES_MS;
     });
+  }
+
+  function showQuickTimeout() {
+    stopSearch();
+    $('matching-title').textContent = '빠른 매칭 종료';
+    $('matching-text').textContent = '지금은 접속한 사람이 적어요';
+    matchingSpinner.hidden = true;
+    $('matching-elapsed').hidden = true;
+    rangeProgress.hidden = true;
+    searchOptions.hidden = false;
+    optionsHeading.hidden = true;
+    soloOption.hidden = true;
+    retryOption.hidden = false;
+    roomOption.textContent = '방 만들기';
+    $('btn-matching-cancel').textContent = '로비로';
   }
 
   function searchQuick({ onMatched, onError }) {
@@ -127,13 +181,19 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       clearTimeout(timeout);
       waiting?.cancel();
     };
-    const timeout = setTimeout(() => {
-      onError(new Error('대결 상대를 찾지 못했어요. 다시 시도해 주세요.'));
-    }, CONFIG.QUICK_MATCH_TIMEOUT_MS);
+    const timeout = setTimeout(showQuickTimeout, CONFIG.QUICK_MATCH_TIMEOUT_MS);
 
     function attempt() {
+      let settleRequest;
+      const request = new Promise((resolve) => { settleRequest = resolve; });
+      if (!online.IS_MOCK) quickRequest = request;
+      const settle = () => {
+        if (quickRequest === request) quickRequest = null;
+        settleRequest();
+      };
       const cancel = online.quickMatch(me, {
         onRow(row) {
+          settle();
           if (row.status !== 'waiting') return;
           if (stopped) {
             cancel();
@@ -152,9 +212,10 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
             return;
           }
           stop();
-          onMatched(info);
+          onMatched(info, true);
         },
         onError(err) {
+          settle();
           if (!stopped && err !== alreadyWatching) onError(err);
         },
       });
@@ -301,6 +362,15 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   // ── 상대 찾는 중
   function startSearch(title, text, start, onTick) {
     stopSearch();
+    matchingSpinner.hidden = false;
+    rangeProgress.hidden = true;
+    searchOptions.hidden = true;
+    optionsHeading.hidden = false;
+    soloOption.hidden = false;
+    retryOption.hidden = true;
+    roomOption.textContent = '친구에게 방 코드 보내기';
+    $('matching-elapsed').hidden = false;
+    $('btn-matching-cancel').textContent = '취소';
     showError('online-error', '');
     $('matching-title').textContent = title;
     $('matching-text').textContent = text;
@@ -337,7 +407,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     showScreen('screen-online');
   });
 
-  function showFound(info) {
+  function showFound(info, quick = false) {
     stopSearch(); // 매칭 완료 행은 서버 취소 대상에서 제외된다.
     matchInfo = info;
     const { me, opponent } = info;
@@ -348,7 +418,8 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('vs-me-elo').textContent = `${tierOf(me.elo).icon} ${me.elo}`;
     $('vs-opp').textContent = opponent.nickname;
     $('vs-opp-elo').textContent = `${tierOf(opponent.elo).icon} ${opponent.elo}`;
-    $('vs-meta').textContent = [info.friendly && '🤝 친선전 · 랭킹 미반영', info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
+    $('vs-meta').textContent = [quick && `점수 차 ${Math.abs(me.elo - opponent.elo)}점`,
+      info.friendly && '🤝 친선전 · 랭킹 미반영', info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
       .filter(Boolean).join(' · ');
     const firstName = info.firstId === me.id ? me.nickname : opponent.nickname;
     $('vs-first').textContent = `선공: ${firstName} (무작위)`;

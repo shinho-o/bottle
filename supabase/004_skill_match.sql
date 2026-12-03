@@ -15,16 +15,19 @@ declare
   own_match matches;
   candidate matches;
 begin
-  -- 빠른 매칭끼리 한 번에 처리해 두 호출이 같은 사용자를 동시에 배정하지 않는다.
+  -- 같은 사용자가 동시에 두 경기에 배정되지 않게 짧은 DB 작업만 직렬화한다.
+  -- 현재 소규모 대기열과 5초 재호출에 맞춘 방식이다. 동시 호출 N개는
+  -- 한 번에 하나씩 처리되므로 마지막 호출은 앞선 N-1개가 끝날 때까지 기다린다.
   perform pg_advisory_xact_lock(hashtextextended('public.quick_match', 0));
   checked_at := clock_timestamp();
   select elo into my_elo from profiles where id = uid;
 
-  -- 구독이 상대의 배정을 아직 받지 못했으면 재호출에도 같은 경기를 돌려준다.
+  -- 내가 만든 대기 행이 다른 검색에 선택되고 첫 시도 전인 경우에만 복구한다.
   select m.* into candidate from matches m
    where m.kind = 'quick' and m.status = 'playing'
-     and uid in (m.player_a, m.player_b)
+     and m.player_a = uid
      and m.started_at > checked_at - recent_match_window
+     and not exists (select 1 from throws t where t.match_id = m.id)
    order by m.started_at desc, m.id limit 1;
   if found then return candidate; end if;
 

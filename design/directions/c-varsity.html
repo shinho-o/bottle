@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시안 C · 응원전</title>
+<!-- 글꼴: Pretendard(OFL 1.1), Hahmlet(OFL 1.1), Graduate(OFL 1.1) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Hahmlet:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/frame.css">
+<style>
+  :root {
+    --green: #123D2F;     /* 운동장 초록 바탕 */
+    --green-2: #1B4E3D;
+    --green-3: #0B2B21;
+    --cream: #F3EAD3;     /* 본문 글자 (대비 10.1:1) */
+    --mute: #B8C6B3;      /* 보조 글자 (대비 6.8:1) */
+    --gold: #E9B23B;      /* 초록 글자 대비 7.9:1 */
+    --maroon: #8E2233;    /* 상대 학교, 크림 글자 대비 7.2:1 */
+    --lamp: #FFE08A;
+    --display: "Hahmlet", "Pretendard Variable", serif;
+    --num: "Graduate", "Hahmlet", serif;
+    --body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  }
+  .phone { background: var(--green); color: var(--cream); font-family: var(--body); }
+  .phone::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.025) 46px 92px); }
+  .i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: butt; stroke-linejoin: round; flex: none; }
+
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 4px; position: relative; }
+  .crest { width: 40px; height: 46px; flex: none; }
+  .word { font: 900 21px/1 var(--display); letter-spacing: -0.5px; }
+  .word small { display: block; font: 11px var(--num); letter-spacing: 2px; color: var(--gold); margin-top: 3px; }
+  .icon-btn { margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; color: var(--cream); border: 2px solid rgba(243,234,211,.35); border-radius: 50%; }
+
+  /* 홈: 유니폼 */
+  .locker { position: relative; margin: 10px 16px 0; display: grid; grid-template-columns: 172px 1fr; gap: 14px; align-items: center; }
+  .jersey { width: 172px; height: 178px; position: relative; }
+  .jersey svg { position: absolute; inset: 0; }
+  .jersey .nm { position: absolute; left: 0; right: 0; top: 44px; text-align: center; font: 800 13px var(--display); color: var(--cream); letter-spacing: 1px; }
+  .jersey .no { position: absolute; left: 0; right: 0; top: 68px; text-align: center; font: 50px/1 var(--num); color: var(--gold); -webkit-text-stroke: 2px var(--cream); paint-order: stroke fill; letter-spacing: -2px; }
+  .jersey .cap { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 700 11px var(--body); color: var(--cream); opacity: .85; }
+  .locker .tier { display: flex; align-items: center; gap: 8px; }
+  .chev { display: flex; flex-direction: column; gap: 2px; }
+  .chev i { width: 26px; height: 9px; background: var(--gold); clip-path: polygon(0 100%, 50% 0, 100% 100%, 82% 100%, 50% 36%, 18% 100%); }
+  .chev i.off { background: rgba(243,234,211,.25); }
+  .locker .tier b { font: 800 22px var(--display); }
+  .locker .school { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; font: 800 15px var(--display); background: var(--cream); color: var(--green); padding: 4px 10px 4px 8px; }
+  .locker .school .i { width: 18px; height: 18px; }
+  .locker dl { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .locker dt { color: var(--mute); }
+  .locker dd { margin: 0; font: 15px var(--num); text-align: right; }
+  .patchbar { margin: 12px 16px 0; }
+  .patchbar .track { height: 10px; background: var(--green-3); border: 1.5px solid rgba(243,234,211,.3); position: relative; }
+  .patchbar .track i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(-45deg, var(--gold) 0 6px, #D9A12E 6px 12px); }
+  .patchbar p { display: flex; justify-content: space-between; font-size: 12px; color: var(--mute); margin-top: 6px; }
+
+  .ticket { margin: 18px 16px 0; display: grid; grid-template-columns: 1fr 78px; background: var(--gold); color: var(--green-3); text-decoration: none; min-height: 88px; position: relative;
+    -webkit-mask: radial-gradient(circle 9px at calc(100% - 78px) 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at calc(100% - 78px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+            mask: radial-gradient(circle 9px at calc(100% - 78px) 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at calc(100% - 78px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
+  .ticket .main { padding: 12px 16px; border-right: 2px dashed rgba(11,43,33,.45); }
+  .ticket .main small { font: 11px var(--num); letter-spacing: 2px; }
+  .ticket .main b { display: block; font: 900 30px/1.1 var(--display); }
+  .ticket .main span { font-size: 13px; font-weight: 600; }
+  .ticket .stub { display: flex; flex-direction: column; align-items: center; justify-content: center; font: 900 15px var(--display); gap: 2px; }
+  .ticket .stub .i { width: 28px; height: 28px; stroke-width: 2.4; }
+
+  .patches { margin: 16px 16px 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1.5px solid rgba(243,234,211,.25); }
+  .patches a { min-height: 64px; padding: 10px 4px; display: flex; align-items: center; gap: 10px; color: var(--cream); text-decoration: none; border-bottom: 1.5px solid rgba(243,234,211,.25); }
+  .patches a:nth-child(odd) { border-right: 1.5px solid rgba(243,234,211,.25); }
+  .patches a:nth-child(even) { padding-left: 14px; }
+  .patches .badge { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--cream); color: var(--green); flex: none; box-shadow: 0 0 0 2px var(--green), 0 0 0 3.5px var(--cream); }
+  .patches .badge .i { width: 20px; height: 20px; }
+  .patches b { font: 800 15px var(--display); display: block; }
+  .patches span { font-size: 12px; color: var(--mute); }
+
+  .rope { margin: 18px 16px 18px; }
+  .rope h3 { font: 800 15px var(--display); display: flex; justify-content: space-between; }
+  .rope h3 span { font: 600 12px var(--body); color: var(--mute); }
+  .rope .teams { display: flex; justify-content: space-between; margin-top: 8px; font-weight: 800; }
+  .rope .teams b { font: 22px var(--num); display: block; }
+  .rope .teams div:last-child { text-align: right; }
+  .rope .line { position: relative; height: 12px; margin-top: 8px; display: flex; }
+  .rope .line i { height: 100%; }
+  .rope .knot { position: absolute; top: -6px; width: 6px; height: 24px; background: var(--cream); left: 49.7%; animation: tug 1.6s ease-in-out infinite alternate; }
+  @keyframes tug { from { transform: translateX(-6px); } to { transform: translateX(4px); } }
+  .tabbar { display: flex; background: var(--green-3); position: relative; }
+  .tabbar a { flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--mute); text-decoration: none; font-size: 12px; font-weight: 700; }
+  .tabbar a.on { color: var(--gold); }
+  .tabbar a.on::before { content: ""; position: absolute; top: 0; width: 34px; height: 4px; background: var(--gold); }
+  .tabbar a { position: relative; }
+
+  /* 턴: 경기장 수동 점수판 */
+  .board { margin: 10px 12px 0; background: var(--green-3); border: 3px solid var(--cream); padding: 8px; position: relative; }
+  .board table { width: 100%; border-collapse: separate; border-spacing: 3px; }
+  .board th { font: 10px var(--num); color: var(--mute); letter-spacing: 1px; }
+  .board td { background: var(--green-2); height: 34px; text-align: center; font: 18px var(--num); }
+  .board td.nm { text-align: left; padding: 0 8px; font: 800 15px var(--display); width: 30%; }
+  .board td.nm.now { background: var(--gold); color: var(--green-3); }
+  .board td.tot { background: var(--cream); color: var(--green-3); font-size: 24px; width: 46px; }
+  .board td .o { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--cream); border-radius: 50%; vertical-align: middle; }
+  .board td.x { color: #E38A97; }
+  .board td.cur { box-shadow: inset 0 0 0 2px var(--gold); }
+  .field { margin: 10px 12px 0; position: relative; flex: 1; min-height: 260px; background: linear-gradient(#24433A, #0F2A21); overflow: hidden; border: 3px solid var(--cream); }
+  .field .lbl { position: absolute; left: 8px; top: 8px; font-size: 12px; color: var(--mute); display: flex; gap: 6px; align-items: center; }
+  .field .lbl .i { width: 16px; height: 16px; }
+  .field .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #5B4A36; }
+  .field .bottle { position: absolute; left: 50%; bottom: 22%; width: 58px; transform: translateX(-50%); }
+  .field .box { position: absolute; left: 50%; bottom: calc(22% - 5px); width: 82px; height: 164px; transform: translateX(-50%); outline: 2px solid var(--gold); outline-offset: 0; }
+  .flip { position: absolute; left: 0; right: 0; top: 28px; display: flex; flex-direction: column; align-items: center; }
+  .flip .state { font: 900 18px var(--display); background: var(--gold); color: var(--green-3); padding: 2px 12px; }
+  .tiles { display: flex; gap: 4px; margin-top: 8px; align-items: flex-end; }
+  .tile { width: 64px; height: 86px; background: var(--cream); color: var(--green-3); font: 70px/86px var(--num); text-align: center; position: relative; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(11,43,33,.35); }
+  .tile.live { animation: flipT .5s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+  @keyframes flipT { 0%, 80% { transform: rotateX(0); } 100% { transform: rotateX(25deg); } }
+  .tiles .dot { font: 60px var(--num); color: var(--cream); line-height: 1; }
+  .tiles .unit { font: 900 22px var(--display); padding-bottom: 4px; }
+  .lamps { position: absolute; left: 14px; right: 14px; bottom: 12px; }
+  .lamps .row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+  .lamps i { aspect-ratio: 1; border-radius: 50%; background: #2C4A40; border: 2px solid #0B2B21; }
+  .lamps i.on { background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+  .lamps p { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-top: 6px; color: var(--cream); }
+  .callout { margin: 10px 12px 0; display: flex; align-items: center; gap: 10px; font: 800 16px var(--display); }
+  .callout .meg { width: 40px; height: 40px; flex: none; color: var(--gold); }
+  .quit { text-align: center; padding: 2px 0 10px; }
+  .quit a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mute); font-size: 14px; }
+
+  /* 결과 */
+  .pennant-wrap { position: relative; height: 190px; margin-top: 4px; overflow: hidden; }
+  .pole { position: absolute; left: 22px; top: 8px; bottom: 6px; width: 6px; background: var(--cream); }
+  .pennant { position: absolute; left: 28px; top: 16px; width: 330px; height: 150px; transform-origin: 0 50%; animation: wave .8s .1s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes wave { from { transform: scaleX(0) skewY(-10deg); } 70% { transform: scaleX(1.03) skewY(2deg); } to { transform: none; } }
+  .pennant .txt { position: absolute; left: 22px; top: 22px; color: var(--cream); }
+  .pennant .txt small { font: 12px var(--num); letter-spacing: 3px; color: var(--gold); }
+  .pennant .txt b { display: block; font: 900 44px/1 var(--display); margin-top: 2px; }
+  .pennant .txt span { font: 30px var(--num); display: block; margin-top: 6px; }
+  .final { margin: 0 16px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 10px; padding-bottom: 12px; border-bottom: 1.5px solid rgba(243,234,211,.25); }
+  .final .lbl { font-size: 13px; color: var(--mute); grid-column: 1 / -1; }
+  .final .elo { font: 60px/1 var(--num); letter-spacing: -1px; }
+  .final .elo s { font-size: 24px; color: var(--mute); text-decoration-thickness: 2px; margin-right: 8px; }
+  .ribbon { background: var(--gold); color: var(--green-3); font: 30px var(--num); padding: 6px 18px 6px 12px; clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); animation: rise .5s .6s cubic-bezier(.2,1.5,.4,1) both; margin-bottom: 6px; }
+  @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+  .final .patchbar { grid-column: 1 / -1; margin: 10px 0 0; }
+  .final .patchbar .track i { animation: fill 1s .7s ease-out both; }
+  @keyframes fill { from { width: 30% !important; } }
+  .sign { margin: 14px 16px 0; }
+  .sign h3 { font: 800 15px var(--display); }
+  .sign p.s { font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .sign .r { display: flex; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1.5px dashed rgba(243,234,211,.3); }
+  .sign .r b { font: 800 17px var(--display); }
+  .sign .r .done { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 800; font-size: 14px; }
+  .btn { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 900 17px var(--display); text-decoration: none; padding: 0 18px; border: 0; }
+  .btn-gold { background: var(--gold); color: var(--green-3); }
+  .btn-cream { background: var(--cream); color: var(--green-3); }
+  .btn-line { color: var(--cream); box-shadow: inset 0 0 0 2px rgba(243,234,211,.5); }
+  .sign .r .btn { margin-left: auto; min-height: 44px; }
+  .acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 16px 16px 18px; }
+
+  /* 랭킹 */
+  .rk-head { margin: 8px 16px 0; }
+  .rk-head small { font: 11px var(--num); letter-spacing: 3px; color: var(--gold); }
+  .rk-head h2 { font: 900 32px/1.15 var(--display); }
+  .rk-head p { font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .seg { display: flex; gap: 6px; margin: 14px 16px 0; overflow-x: auto; }
+  .seg a { min-height: 44px; padding: 0 14px; display: flex; align-items: center; color: var(--cream); text-decoration: none; font: 800 15px var(--display); box-shadow: inset 0 0 0 1.5px rgba(243,234,211,.35); white-space: nowrap; }
+  .seg a.on { background: var(--cream); color: var(--green-3); box-shadow: none; }
+  .flags { margin: 16px 0 16px; padding-right: 16px; }
+  .fl { display: grid; grid-template-columns: 40px 1fr; align-items: center; min-height: 52px; margin-bottom: 6px; }
+  .fl .n { text-align: center; font: 22px var(--num); color: var(--mute); }
+  .fl:nth-child(-n+3) .n { color: var(--gold); }
+  .fl .pen { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px 0 12px; clip-path: polygon(0 0, 100% 50%, 0 100%); clip-path: polygon(0 0, calc(100% - 6px) 44%, 100% 50%, calc(100% - 6px) 56%, 0 100%); color: var(--cream); animation: unfurl .6s cubic-bezier(.2,1.2,.4,1) both; transform-origin: left; }
+  .fl:nth-child(2) .pen { animation-delay: .05s; } .fl:nth-child(3) .pen { animation-delay: .1s; } .fl:nth-child(4) .pen { animation-delay: .15s; } .fl:nth-child(5) .pen { animation-delay: .2s; } .fl:nth-child(6) .pen { animation-delay: .25s; } .fl:nth-child(7) .pen { animation-delay: .3s; }
+  @keyframes unfurl { from { transform: scaleX(.2); } }
+  .fl .pen b { font: 800 16px var(--display); white-space: nowrap; }
+  .fl .pen span { font: 15px var(--num); margin-right: 26%; }
+  .fl.me { background: rgba(233,178,59,.14); box-shadow: inset 4px 0 0 var(--gold); animation: climb .7s .5s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes climb { from { transform: translateY(116px); } }
+  .fl.me .n { color: var(--gold); }
+  .fl .up { font: 800 12px var(--body); color: var(--gold); display: block; text-align: center; }
+  .contrib { margin: 0 16px 16px; display: flex; align-items: center; gap: 12px; background: var(--cream); color: var(--green-3); padding: 10px 14px; }
+  .contrib b { font: 30px var(--num); }
+  .contrib span { font-size: 13px; font-weight: 700; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M4 21V3M4 4h14l-3.5 4.5L18 13H4"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.9 3 2.9 3 5.6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h10M17 6h4M3 12h3M10 12h11M3 18h12M19 18h2"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 3 7 21M17 3l-2 18M4 8h17M3 16h17"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-4 7 4v11M10 21v-5h4v5M12 6V2l4 1.5-4 1.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
+  <symbol id="i-meg" viewBox="0 0 40 40"><path d="M6 16h6l16-8v24l-16-8H6z" fill="currentColor"/><path d="M10 24l3 9h5l-2-9" fill="currentColor"/><path d="M32 14q4 6 0 12" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+  <!-- 엠블럼: 방패 안의 병 + 월계 -->
+  <symbol id="crest" viewBox="0 0 40 46">
+    <path d="M20 1 38 6v16c0 12-8 19-18 23C10 41 2 34 2 22V6z" fill="#F3EAD3"/>
+    <path d="M20 4.5 35 8.6V22c0 10-6.5 16-15 19.6C11.5 38 5 32 5 22V8.6z" fill="#123D2F"/>
+    <path d="M17.5 9h5v3c0 1.4 4.5 2.6 4.5 7.5V33a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 13 33V19.5c0-4.9 4.5-6.1 4.5-7.5z" fill="#E9B23B"/>
+    <rect x="13" y="22" width="14" height="5" fill="#8E2233"/>
+    <path d="M8 30q2 5 7 7M32 30q-2 5-7 7" fill="none" stroke="#F3EAD3" stroke-width="1.6"/>
+  </symbol>
+</svg>
+
+<header class="g-head">
+  <h1>C. 응원전 <small>대학 응원기, 유니폼 등번호, 경기장 수동 점수판, 입장권</small></h1>
+  <nav><a href="#home">홈</a><a href="#turn">턴</a><a href="#result">결과</a><a href="#rank">랭킹</a><a href="#">전체</a></nav>
+</header>
+
+<div class="phones">
+
+<!-- ══ 홈 -->
+<section class="phone" id="home" aria-label="홈">
+  <div class="scroll">
+    <div class="topbar">
+      <svg class="crest" aria-hidden="true"><use href="#crest"/></svg>
+      <div class="word">병세우기 리그<small>SEASON 26 WINTER</small></div>
+      <a class="icon-btn" href="#" aria-label="설정"><svg class="i"><use href="#i-sliders"/></svg></a>
+    </div>
+
+    <div class="locker">
+      <div class="jersey" role="img" aria-label="유니폼. 등번호는 내 점수 1248">
+        <svg viewBox="0 0 172 178" aria-hidden="true">
+          <path d="M56 6 32 12 4 48l24 18 14-14v120h88V52l14 14 24-18-28-36-24-6c-4 12-16 18-30 18S60 18 56 6z" fill="#8E2233" stroke="#F3EAD3" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M56 6c4 12 16 18 30 18s26-6 30-18" fill="none" stroke="#E9B23B" stroke-width="5"/>
+          <path d="M12 38l20 15M160 38l-20 15" stroke="#E9B23B" stroke-width="4"/>
+          <path d="M8 44l20 15M164 44l-20 15" stroke="#F3EAD3" stroke-width="2.5"/>
+        </svg>
+        <div class="nm">병세우기장인</div>
+        <div class="no">1248</div>
+        <div class="cap">등번호 = 내 점수</div>
+      </div>
+      <div>
+        <div class="tier"><span class="chev" aria-hidden="true"><i></i><i></i><i class="off"></i></span><b>골드 II</b></div>
+        <span class="school"><svg class="i"><use href="#i-school"/></svg>한빛대학교</span>
+        <dl>
+          <dt>전국</dt><dd>214위</dd>
+          <dt>교내</dt><dd>7위</dd>
+          <dt>전적</dt><dd>38-22</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="patchbar">
+      <div class="track"><i style="width:74%"></i></div>
+      <p><span>플래티넘 패치까지 52점</span><span>1300</span></p>
+    </div>
+
+    <a class="ticket" href="#turn">
+      <div class="main"><small>ADMIT ONE</small><b>출전하기</b><span>비슷한 실력의 상대와 바로 한 판</span></div>
+      <div class="stub"><svg class="i"><use href="#i-ticket"/></svg>입장</div>
+    </a>
+
+    <nav class="patches" aria-label="대결 방식">
+      <a href="#"><span class="badge"><svg class="i"><use href="#i-phone"/></svg></span><div><b>폰 한 대</b><span>둘이 번갈아</span></div></a>
+      <a href="#"><span class="badge"><svg class="i"><use href="#i-friends"/></svg></span><div><b>친선전</b><span>점수 그대로</span></div></a>
+      <a href="#"><span class="badge"><svg class="i"><use href="#i-hash"/></svg></span><div><b>방 코드</b><span>네 자리 숫자</span></div></a>
+      <a href="#"><span class="badge"><svg class="i"><use href="#i-target"/></svg></span><div><b>혼자 도전</b><span>최고 7번</span></div></a>
+    </nav>
+
+    <div class="rope">
+      <h3>이번 주 줄다리기<span>12일 남음</span></h3>
+      <div class="teams"><div>한빛대<b>3,380</b></div><div>새솔대<b>3,412</b></div></div>
+      <div class="line"><i style="flex:3380;background:var(--gold)"></i><i style="flex:3412;background:var(--maroon)"></i><span class="knot"></span></div>
+    </div>
+  </div>
+  <nav class="tabbar" aria-label="메뉴">
+    <a class="on" href="#home"><svg class="i"><use href="#i-home"/></svg>홈</a>
+    <a href="#rank"><svg class="i"><use href="#i-rank"/></svg>대항전</a>
+    <a href="#"><svg class="i"><use href="#i-friends"/></svg>친구</a>
+    <a href="#"><svg class="i"><use href="#i-user"/></svg>내 정보</a>
+  </nav>
+</section>
+
+<!-- ══ 턴 -->
+<section class="phone" id="turn" aria-label="던지는 턴">
+  <div class="topbar">
+    <svg class="crest" aria-hidden="true"><use href="#crest"/></svg>
+    <div class="word">폰 한 대 대결<small>ROUND 3 OF 5</small></div>
+  </div>
+  <div class="board">
+    <table>
+      <thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>R</th></tr></thead>
+      <tbody>
+        <tr><td class="nm now">민준</td><td><i class="o" aria-label="성공"></i></td><td class="x" aria-label="실패">X</td><td class="cur"></td><td></td><td></td><td class="tot">1</td></tr>
+        <tr><td class="nm">서연</td><td><i class="o" aria-label="성공"></i></td><td class="x" aria-label="실패">X</td><td></td><td></td><td></td><td class="tot">1</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="field" role="img" aria-label="카메라 화면 자리. 서 있음 0.6초째">
+    <span class="lbl"><svg class="i"><use href="#i-camera"/></svg>카메라</span>
+    <div class="desk"></div>
+    <svg class="bottle" viewBox="0 0 40 110" aria-hidden="true"><path d="M15 2h10v10c0 3 11 7 11 20v68a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8V32c0-13 11-17 11-20z" fill="#DCE9E0" opacity=".85"/><rect x="4" y="48" width="32" height="20" fill="#8E2233"/><path d="M4 76h32v24a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8z" fill="#9FD3C0" opacity=".7"/></svg>
+    <div class="box"></div>
+    <div class="flip">
+      <span class="state">서 있음</span>
+      <div class="tiles"><span class="tile">0</span><span class="dot">.</span><span class="tile live">6</span><span class="unit">초</span></div>
+    </div>
+    <div class="lamps">
+      <div class="row" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      <p><span>불 10개 다 켜지면 성공</span><span>0.4초 남음</span></p>
+    </div>
+  </div>
+  <div class="callout"><svg class="meg" aria-hidden="true"><use href="#i-meg"/></svg>민준, 한 점만 더 내면 앞서요</div>
+  <div class="quit"><a href="#">경기 그만두기</a></div>
+</section>
+
+<!-- ══ 결과 -->
+<section class="phone" id="result" aria-label="결과">
+  <div class="scroll">
+    <div class="pennant-wrap">
+      <span class="pole"></span>
+      <div class="pennant">
+        <svg viewBox="0 0 330 150" width="330" height="150" aria-hidden="true" style="position:absolute;inset:0">
+          <path d="M0 0 330 75 0 150z" fill="#8E2233"/>
+          <path d="M0 10 300 75 0 140" fill="none" stroke="#E9B23B" stroke-width="3"/>
+        </svg>
+        <div class="txt"><small>FINAL</small><b>민준 승리</b><span>3 - 2</span></div>
+      </div>
+    </div>
+
+    <div class="final">
+      <span class="lbl">내 점수</span>
+      <span class="elo"><s>1232</s>1248</span>
+      <span class="ribbon">+16</span>
+      <div class="patchbar">
+        <div class="track"><i style="width:74%"></i></div>
+        <p><span>골드 II</span><span>플래티넘 패치까지 52점</span></p>
+      </div>
+    </div>
+
+    <div class="sign">
+      <h3>결과 서명</h3>
+      <p class="s">두 사람 다 서명해야 전적에 남아요</p>
+      <div class="r"><b>민준</b><span class="done"><svg class="i"><use href="#i-check"/></svg>서명함</span></div>
+      <div class="r"><b>서연</b><a class="btn btn-cream" href="#">결과 인정</a></div>
+    </div>
+
+    <div class="acts">
+      <a class="btn btn-gold" href="#turn"><svg class="i"><use href="#i-redo"/></svg>한 판 더</a>
+      <a class="btn btn-line" href="#home">홈</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 랭킹 -->
+<section class="phone" id="rank" aria-label="랭킹">
+  <div class="scroll">
+    <div class="topbar">
+      <svg class="crest" aria-hidden="true"><use href="#crest"/></svg>
+      <div class="word">병세우기 리그<small>SEASON 26 WINTER</small></div>
+    </div>
+    <div class="rk-head">
+      <small>COLLEGE CUP</small>
+      <h2>대학 대항전</h2>
+      <p>12일 남음. 학생들이 딴 점수를 학교별로 모아요.</p>
+    </div>
+    <nav class="seg" aria-label="랭킹 종류"><a href="#">개인</a><a class="on" href="#">대학</a><a href="#">고등학교</a><a href="#">우리 동네</a></nav>
+    <div class="flags">
+      <div class="fl"><span class="n">1</span><div class="pen" style="width:100%;background:#2F5D9E"><b>새솔대</b><span>3412</span></div></div>
+      <div class="fl"><span class="n">2</span><div class="pen" style="width:98.6%;background:#5B3F8C"><b>가람대</b><span>3390</span></div></div>
+      <div class="fl me"><span class="n">3<small class="up">▲2</small></span><div class="pen" style="width:97.9%;background:#8E2233"><b>한빛대 (우리)</b><span>3380</span></div></div>
+      <div class="fl"><span class="n">4</span><div class="pen" style="width:86.4%;background:#2D6B4F;box-shadow:inset 0 0 0 2px #F3EAD3"><b>누리대</b><span>3205</span></div></div>
+      <div class="fl"><span class="n">5</span><div class="pen" style="width:80.7%;background:#9A4E1C"><b>온새미대</b><span>3118</span></div></div>
+      <div class="fl"><span class="n">6</span><div class="pen" style="width:64.7%;background:#3B4F63"><b>다솜대</b><span>2876</span></div></div>
+      <div class="fl"><span class="n">7</span><div class="pen" style="width:55.9%;background:#7A2E5C"><b>마루대</b><span>2741</span></div></div>
+    </div>
+    <div class="contrib"><b>+48</b><span>이번 주 내가 한빛대에 보탠 점수, 교내 7위</span></div>
+  </div>
+  <nav class="tabbar" aria-label="메뉴">
+    <a href="#home"><svg class="i"><use href="#i-home"/></svg>홈</a>
+    <a class="on" href="#rank"><svg class="i"><use href="#i-rank"/></svg>대항전</a>
+    <a href="#"><svg class="i"><use href="#i-friends"/></svg>친구</a>
+    <a href="#"><svg class="i"><use href="#i-user"/></svg>내 정보</a>
+  </nav>
+</section>
+
+</div>
+<script src="shared/frame.js"></script>
+</body>
+</html>

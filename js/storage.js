@@ -53,6 +53,26 @@ export async function listAttempts() {
   return read().attempts;
 }
 
+// ── 판정 자동 보정 상태 (js/detect/adapt.js). 기기 안에만, 숫자만 저장한다. 영상·이미지 없음.
+const ADAPT_KEY = 'bottle-flip.judge-adapt';
+
+export async function loadJudgeAdapt() {
+  try {
+    const saved = localStorage.getItem(ADAPT_KEY);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveJudgeAdapt(state) {
+  localStorage.setItem(ADAPT_KEY, JSON.stringify(state));
+}
+
+export async function resetJudgeAdapt() {
+  localStorage.removeItem(ADAPT_KEY);
+}
+
 export async function saveAttempt({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore, reason = '' }) {
   const records = read();
   records.attempts.push({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore, reason });

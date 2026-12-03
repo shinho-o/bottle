@@ -1,7 +1,7 @@
 // 화면 이동, 전적·설정, 카메라 점검
 import { CONFIG } from './config.js';
 import { CameraError } from './camera.js';
-import { loadDetector, detectorStatus, backendName } from './detector.js';
+import { loadDetector, detectorStatus, backendName, isDetectorReady } from './detector.js';
 import { CameraView } from './camera-view.js';
 import { ensurePlayers, listMatches, listPlayers } from './storage.js';
 import { downloadAttemptCsv } from './attempt-csv.js';
@@ -9,6 +9,11 @@ import { createGameScreen } from './game-screen.js';
 import { createOnlineScreen } from './online/online-screen.js';
 import { createHome } from './home.js';
 import { createFriendsScreen } from './online/friends-screen.js';
+import { createJudge, REASON_TEXT, SUCCESS, FAIL, verdictLabel } from './games/bottle.js';
+import { downloadJson } from './detect/trace.js';
+import { setAdaptState, getAdaptState, applyFeedback, judgeLog } from './detect/adapt.js';
+import { getPose, orientationPermission } from './detect/orientation.js';
+import { loadJudgeAdapt, saveJudgeAdapt, resetJudgeAdapt } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +38,7 @@ let friendsScreen = null;
 function showScreen(id) {
   onlineScreen?.onLeave(id);
   if (!CAMERA_SCREENS.has(id)) cameraView.stop();
+  cameraView.showRoi = id === 'screen-camera';
   const screen = $(id);
   if (CAMERA_SCREENS.has(id)) cameraView.attachTo(screen);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s === screen));
@@ -142,7 +148,8 @@ $('btn-start').addEventListener('click', async () => {
   btn.disabled = true;
   bestScore = 0;
   cameraView.onFrame = renderCheck;
-  cameraView.onStop = null;
+  cameraView.onStop = () => checkUi.stopPractice();
+  checkUi.refresh();
   showScreen('screen-camera');
   try {
     await cameraView.start();
@@ -164,9 +171,11 @@ document.addEventListener('visibilitychange', () => {
 
 // ── 카메라 점검 화면 표시
 $('hint-thresholds').textContent =
-  `기준: score ≥ ${CONFIG.MIN_SCORE}, 높이/너비 ≥ ${CONFIG.STANDING_RATIO} 이면 '서 있음' · ${CONFIG.DETECT_INTERVAL_MS}ms마다 감지`;
+  `기준: score ≥ ${CONFIG.MIN_SCORE}, 높이/너비 ≥ ${CONFIG.STANDING_RATIO} 이면 '서 있음' · ${CONFIG.DETECT_INTERVAL_MS}ms마다 감지` +
+  (CONFIG.CALIBRATE_ENABLED ? ` · 경기·연습에선 시작 때 세워 든 병 비율 × ${CONFIG.CALIB_RATIO_FACTOR}을 기준으로 씀` : '');
 
-function renderCheck({ bottle }, _capturedAt, ms) {
+function renderCheck(frame, capturedAt, ms) {
+  const { bottle } = frame;
   const status = $('status');
   if (!bottle) {
     status.textContent = '병 없음';
@@ -184,7 +193,213 @@ function renderCheck({ bottle }, _capturedAt, ms) {
   $('stat-best').textContent = bestScore ? bestScore.toFixed(2) : '-';
   $('stat-ms').textContent = `${Math.round(ms)}ms`;
   $('stat-res').textContent = `${$('video').videoWidth}×${$('video').videoHeight}`;
+  checkUi.renderPerf();
+  return checkUi.practiceFrame(frame, capturedAt); // 연습 중이면 판정 상태를 트레이스에 남긴다
 }
+
+// ── 카메라 점검: 성능 표시 · 연습 던지기 · 감지 기록(트레이스) 내려받기
+// 화면 요소는 index.html을 건드리지 않고 여기서 만든다.
+function createCheckUi() {
+  const screen = $('screen-camera');
+  const stats = screen.querySelector('.stats');
+  const addStat = (label) => {
+    const div = document.createElement('div');
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent = label;
+    dd.textContent = '-';
+    div.append(dt, dd);
+    stats.append(div);
+    return dd;
+  };
+  const el = {
+    avg: addStat('평균 감지'),
+    fps: addStat('FPS'),
+    interval: addStat('감지 간격'),
+    roi: addStat('확대 감지'),
+    warmup: addStat('예열'),
+    pose: addStat('폰 기울기'),
+  };
+
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const practiceBtn = make('button', 'btn btn-primary', '연습 던지기 (AI 판정 시험)');
+  const practiceStatus = make('p', 'hint');
+  const labelBox = make('div');
+  const labelQ = make('p', 'hint', '실제로는 어땠나요? (기록에 정답으로 남아요)');
+  const labelRow = make('div', 'btn-row');
+  const okBtn = make('button', 'btn btn-ok', '실제 성공');
+  const badBtn = make('button', 'btn btn-danger', '실제 실패');
+  labelRow.append(okBtn, badBtn);
+  labelBox.append(labelQ, labelRow);
+  labelBox.hidden = true;
+  const downloadBtn = make('button', 'btn btn-secondary', '감지 기록 내려받기 (숫자만 · 영상 없음)');
+  const clearBtn = make('button', 'btn btn-secondary', '감지 기록 비우기');
+  const traceInfo = make('p', 'hint');
+  $('btn-stop').before(practiceBtn, practiceStatus, labelBox, downloadBtn, clearBtn, traceInfo);
+
+  let judge = null;
+  let throwRec = null;     // 트레이스에 남긴 이번 연습 던지기
+  let labelTarget = null;  // 정답을 기다리는 던지기
+  let labelSummary = null; // 그 던지기의 판정 요약 (자동 보정용)
+
+  function refresh() {
+    const t = cameraView.trace;
+    traceInfo.textContent = `감지 기록 ${t.frameCount}프레임 · 연습 던지기 ${t.throwCount}번 (이 기기 안에만 있음)`;
+    practiceBtn.disabled = Boolean(judge);
+    practiceBtn.textContent = judge ? '판정 중…' : '연습 던지기 (AI 판정 시험)';
+  }
+
+  function stopPractice() {
+    if (judge) practiceStatus.textContent = '카메라가 꺼져서 연습 던지기를 취소했어요.';
+    judge = null;
+    throwRec = null;
+    refresh();
+  }
+
+  practiceBtn.addEventListener('click', () => {
+    if (!cameraView.running || !isDetectorReady()) {
+      practiceStatus.textContent = '카메라와 AI가 준비된 뒤에 눌러 주세요.';
+      return;
+    }
+    judge = createJudge();
+    throwRec = null;
+    labelTarget = null;
+    labelBox.hidden = true;
+    practiceStatus.textContent = '병을 세워 든 채로 시작했어요. 던지세요!';
+    refresh();
+  });
+
+  function label(expected) {
+    if (labelTarget) labelTarget.expected = expected;
+    learnFromConfirm(labelSummary, expected);
+    labelSummary = null;
+    labelBox.hidden = true;
+    practiceStatus.textContent += ` · 정답 "${verdictLabel(expected)}" 기록함`;
+    labelTarget = null;
+  }
+  okBtn.addEventListener('click', () => label(SUCCESS));
+  badBtn.addEventListener('click', () => label(FAIL));
+
+  downloadBtn.addEventListener('click', () => {
+    const t = cameraView.trace;
+    if (!t.frameCount) {
+      traceInfo.textContent = '아직 기록이 없어요. 카메라를 켜고 병을 비춰 주세요.';
+      return;
+    }
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    downloadJson(t.toJSON({
+      name: `camera-check-${stamp}`,
+      perf: { backend: backendName(), avgMs: Math.round(cameraView.perf.avgMs), warmupMs: cameraView.perf.warmupMs },
+    }), `bottle-trace-${stamp}.json`);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    cameraView.trace.clear();
+    refresh();
+  });
+
+  return {
+    refresh,
+    stopPractice,
+    renderPerf() {
+      const p = cameraView.perf;
+      el.avg.textContent = `${Math.round(p.avgMs)}ms`;
+      el.fps.textContent = p.fps ? p.fps.toFixed(1) : '-';
+      el.interval.textContent = `${p.interval()}ms`;
+      el.roi.textContent = p.avgRoiMs ? `${Math.round(p.roiShare * 100)}% · ${Math.round(p.avgRoiMs)}ms` : '안 함';
+      el.warmup.textContent = p.warmupMs != null ? `${Math.round(p.warmupMs)}ms` : '-';
+      const pose = getPose();
+      el.pose.textContent = pose
+        ? `위 ${Math.round(pose.pitch)}° · 옆 ${Math.round(pose.roll)}°`
+        : orientationPermission() === 'denied' ? '권한 없음' : '모름';
+      refresh();
+    },
+    // 연습 던지기 중이면 판정기에 프레임을 넣고 판정 상태를 돌려준다
+    practiceFrame(frame, capturedAt) {
+      if (!judge) return null;
+      if (!throwRec) throwRec = cameraView.trace.markThrow(capturedAt);
+      const s = judge.update(frame, capturedAt);
+      const base = `서 있음 기준 ${s.threshold.toFixed(2)}${s.calibRatio ? ` (내 병 ${s.calibRatio.toFixed(2)})` : ''}`;
+      if (s.done) {
+        throwRec.live = { verdict: s.verdict, reason: s.reason };
+        practiceStatus.textContent = `AI 판정: ${verdictLabel(s.verdict)} — ${REASON_TEXT[s.reason] ?? ''} · ${base}`;
+        labelTarget = throwRec;
+        labelSummary = s.summary;
+        labelBox.hidden = false;
+        judge = null;
+        throwRec = null;
+        refresh();
+        return 'done';
+      }
+      const left = (s.remainingMs / 1000).toFixed(1);
+      const state = s.phase === 'waiting-leave' ? '던지세요!'
+        : s.standingMs > 0 ? `서 있음 ${(s.standingMs / 1000).toFixed(1)}초…` : '지켜보는 중';
+      practiceStatus.textContent = `${state} · ${left}초 · ${base}`;
+      return s.phase;
+    },
+  };
+}
+const checkUi = createCheckUi();
+
+// ── 판정 자동 보정: 사람이 확정한 결과(숫자 요약만)로 이 기기·각도의 서 있음 기준을 조금씩 맞춘다
+loadJudgeAdapt().then(setAdaptState).catch(() => {});
+
+async function learnFromConfirm(summary, humanVerdict) {
+  if (!summary) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const { state, changed } = applyFeedback(getAdaptState(), summary, humanVerdict, CONFIG, day);
+  setAdaptState(state);
+  try {
+    await saveJudgeAdapt(state);
+  } catch (err) {
+    console.warn('자동 보정 저장 실패', err);
+  }
+  return changed;
+}
+
+// 턴 화면의 "맞음/아님" (판정 확정). 판정기는 끝날 때 judgeLog.last에 요약을 남긴다.
+// TODO(Claude): game-screen.js 수정이 풀리면 confirm() 안에서 직접 부르도록 옮긴다.
+for (const [id, agree] of [['btn-agree', true], ['btn-disagree', false]]) {
+  $(id)?.addEventListener('click', () => {
+    const last = judgeLog.last;
+    if (!last || Date.now() - last.at > CONFIG.THROW_WINDOW_MS * 10) return;
+    judgeLog.last = null; // 한 번만 반영
+    const human = agree ? last.verdict : last.verdict === SUCCESS ? FAIL : SUCCESS;
+    learnFromConfirm(last, human);
+  });
+}
+
+// 설정 화면: 자동 보정 상태와 초기화
+(function createAdaptSettings() {
+  const screen = $('screen-settings');
+  const home = screen.querySelector('[data-screen="screen-home"]');
+  const info = document.createElement('p');
+  info.className = 'hint';
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-secondary';
+  btn.textContent = '판정 자동 보정 초기화';
+  const render = () => {
+    const b = Object.entries(getAdaptState().buckets);
+    btn.hidden = !CONFIG.ADAPT_ENABLED && !b.length;
+    info.hidden = btn.hidden;
+    info.textContent = b.length
+      ? `판정 자동 보정 (이 기기, 숫자만 저장): ${b.map(([k, v]) => `${k === 'none' ? '각도 모름' : `피치 ${k.slice(1)}°~`} ${v.k >= 0 ? '+' : ''}${Math.round((Math.exp(v.k) - 1) * 100)}%`).join(' · ')}`
+      : '판정 자동 보정: 아직 없음 (판정 확정이 쌓이면 이 기기에 맞춰 조금씩 바뀌어요, 최대 ±20%)';
+  };
+  btn.addEventListener('click', async () => {
+    await resetJudgeAdapt();
+    setAdaptState(null);
+    render();
+  });
+  home.before(btn, info);
+  render();
+  for (const b of document.querySelectorAll('[data-screen="screen-settings"]')) b.addEventListener('click', render);
+})();
 
 // ── 전적 · 랭킹
 function renderSoloRecords(table, matches) {

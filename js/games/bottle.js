@@ -2,6 +2,9 @@
 // 판정(createJudge)과 경기 규칙(BottleMatch)은 화면·저장과 분리된 순수 로직이다.
 // 다른 종목을 추가할 때는 같은 모양의 파일을 js/games/에 만든다.
 import { CONFIG } from '../config.js';
+import { createBottlePipeline } from '../detect/pipeline.js';
+import { iou } from '../detect/geometry.js';
+import { adaptValue, getAdaptState, judgeLog } from '../detect/adapt.js';
 
 export const GAME_ID = 'bottle';
 export const GAME_NAME = '병 세우기';
@@ -26,7 +29,9 @@ export const verdictLabel = (v) => (v === SUCCESS ? '성공' : '실패');
 //    - 그동안 병 아래쪽 위치·크기가 거의 그대로여야 한다. (손에 들고 있거나 아직 움직이는 병 제외)
 // 3) THROW_WINDOW_MS 안에 못 채우면 실패 후보.
 //
-// update(frame, now): frame = { bottle, maxBottleScore }, now = 프레임 캡처 시각(ms)
+// update(frame, now): frame = { bottle, bottles, others, maxBottleScore }, now = 프레임 캡처 시각(ms)
+//   어떤 병을 판정할지, 서 있는지는 js/detect/pipeline.js가 정한다.
+//   (던지기 시작 때 잡은 병 추적 · 그 병 비율로 서 있음 기준 보정 · 최근 프레임 중앙값으로 안정화)
 // 결과에는 reason(판정 근거)이 붙는다: REASON_TEXT 참고
 // ─────────────────────────────────────────────
 export const REASON_TEXT = {
@@ -35,20 +40,71 @@ export const REASON_TEXT = {
   'no-standing': '던진 뒤 서 있는 병을 찾지 못했어요',
   short: '서긴 했지만 1초를 못 채웠어요',
   unstable: '병이 계속 움직여서(손에 든 것 같아서) 인정하지 않았어요',
+  hand: '병이 세워 든 자리 그대로 있어서(손에 든 것 같아서) 인정하지 않았어요',
+  angle: '촬영 각도 때문에 서 있는지 구분하기 어려웠어요 (폰을 더 세워 병 옆쪽에서 찍어 주세요)',
 };
 
-export function createJudge(cfg = CONFIG) {
+// opts.adaptFn(보정 자세) → 기준 배율 k. 생략하면 기기에 쌓인 자동 보정(adapt.js) 사용
+// 끝나면 summary(자동 보정용 숫자 요약)를 snapshot에 붙이고 judgeLog.last에 남긴다.
+export function createJudge(cfg = CONFIG, opts = {}) {
   let startedAt = null;
   let left = false;
   let awaySince = null;   // 사라짐/누움이 시작된 시각 (던졌는지 판단용)
   let streak = null;      // 서 있음 구간 { start, lastSeen, minB, maxB, minH, maxH }
   let longestMs = 0;
   let unstableHits = 0;
+  let handHits = 0;       // 던진 뒤 세워 든 자리·크기 그대로 서 있던 프레임 수
+  let hold = false;       // 판정 보류 (병이 잘 안 잡히는 각도): 사람이 확정
   let bestScore = 0;
   let verdict = null;
   let reason = null;
   let elapsed = 0;
   let lastNow = 0;
+  let judged = null;      // 이번 프레임에 판정한 병 (화면·트레이스용)
+  const adaptFn = opts.adaptFn ?? ((pose) => adaptValue(getAdaptState(), pose, cfg));
+  const pipeline = createBottlePipeline(cfg, adaptFn);
+  const gaps = [];        // 최근 프레임 간격 (ms)
+  const recent = [];      // 던진 뒤 판정한 병 비율 { t, r } (1초 창)
+  let best1s = 0;         // 던진 뒤 1초 동안 계속 유지된 비율의 최댓값 (자동 보정 근거)
+  let streakRatios = [];  // 지금 서 있음 구간의 비율들
+  let summary = null;
+
+  // 1초 창 안의 최소 비율 중 가장 큰 값 (창이 거의 차 있을 때만)
+  function noteRatio(now, r) {
+    recent.push({ t: now, r });
+    while (recent.length && recent[0].t < now - cfg.STANDING_HOLD_MS) recent.shift();
+    if (recent[0].t <= now - cfg.STANDING_HOLD_MS * 0.8) {
+      best1s = Math.max(best1s, Math.min(...recent.map((x) => x.r)));
+    }
+  }
+
+  function finish(v, why) {
+    verdict = v;
+    reason = why;
+    const d = pipeline.calib.detail(pipeline.pose);
+    const sorted = [...streakRatios].sort((a, b) => a - b);
+    summary = {
+      verdict: v,
+      reason: why,
+      poseCal: pipeline.calib.pose,
+      calibValid: pipeline.calib.valid,
+      calibRatio: pipeline.calib.ratio,
+      threshold0: d.threshold0 ?? null,
+      threshold: d.threshold,
+      ambiguous: d.ambiguous,
+      hold,
+      streakRatio: v === SUCCESS && sorted.length ? sorted[sorted.length >> 1] : null,
+      best1s: best1s || null,
+    };
+    judgeLog.last = { ...summary, at: Date.now() };
+  }
+
+  // 놓침 허용 시간: 기본 DROPOUT_GRACE_MS, 프레임 간격이 길면 (간격 중앙값 × DROPOUT_GRACE_FRAMES)
+  function grace() {
+    if (!gaps.length) return cfg.DROPOUT_GRACE_MS;
+    const s = [...gaps].sort((a, b) => a - b);
+    return Math.max(cfg.DROPOUT_GRACE_MS, s[s.length >> 1] * cfg.DROPOUT_GRACE_FRAMES);
+  }
 
   function snapshot() {
     return {
@@ -60,7 +116,18 @@ export function createJudge(cfg = CONFIG) {
       reason,
       done: verdict !== null,
       bestScore,
+      bottle: judged,
+      threshold: judged?.threshold ?? pipeline.calib.threshold(pipeline.pose),
+      ambiguous: Boolean(judged?.ambiguous),
+      calibRatio: pipeline.calib.ratio,
+      summary,
+      hold,
     };
+  }
+
+  function inHand(b) {
+    const box = pipeline.calib.box;
+    return Boolean(cfg.HAND_SAME_IOU && box && iou(b.bbox, box) >= cfg.HAND_SAME_IOU);
   }
 
   function newStreak(now, b) {
@@ -72,21 +139,37 @@ export function createJudge(cfg = CONFIG) {
     update(frame, now) {
       if (verdict) return snapshot();
       if (startedAt === null) startedAt = now;
+      else {
+        gaps.push(now - lastNow);
+        if (gaps.length > 8) gaps.shift();
+      }
       lastNow = now;
       elapsed = now - startedAt;
       bestScore = Math.max(bestScore, frame.maxBottleScore || 0);
-      const b = frame.bottle;
+      const b = pipeline.step(frame, now, left);
+      judged = b;
       const standing = Boolean(b?.standing);
+      if (left && b) noteRatio(now, b.smoothRatio);
 
+      if (!left && b?.moved) {
+        // 잠깐 사라졌다가 다른 자리에서 다시 잡힘: 빨리 던진 것 (추적기를 켰을 때만)
+        left = true;
+      }
       if (!left) {
         if (standing) awaySince = null;
         else {
           if (awaySince === null) awaySince = now;
           if (now - awaySince >= cfg.LEAVE_MIN_MS) left = true;
         }
+      } else if (standing && inHand(b)) {
+        // 기울였다가(또는 던지는 척) 다시 손에 든 채 세운 병: 1초에 넣지 않는다
+        handHits++;
+        streak = null;
       } else if (standing) {
-        if (!streak) streak = newStreak(now, b);
-        else {
+        if (!streak) {
+          streak = newStreak(now, b);
+          streakRatios = [];
+        } else {
           const bottom = b.bbox.y + b.bbox.h;
           streak.lastSeen = now;
           streak.minB = Math.min(streak.minB, bottom);
@@ -99,26 +182,30 @@ export function createJudge(cfg = CONFIG) {
             // 움직이는 중: 이 프레임부터 다시 센다
             unstableHits++;
             streak = newStreak(now, b);
+            streakRatios = [];
           }
         }
+        streakRatios.push(b.smoothRatio);
         longestMs = Math.max(longestMs, now - streak.start);
-        if (now - streak.start >= cfg.STANDING_HOLD_MS) {
-          verdict = SUCCESS;
-          reason = 'stood';
-        }
+        if (now - streak.start >= cfg.STANDING_HOLD_MS) finish(SUCCESS, 'stood');
       } else if (!b) {
-        // 잠깐 놓친 것은 봐준다
-        if (streak && now - streak.lastSeen > cfg.DROPOUT_GRACE_MS) streak = null;
+        // 잠깐 놓친 것은 봐준다. 느린 기기에서 감지 간격이 늘면 그만큼 늘려 준다.
+        if (streak && now - streak.lastSeen > grace()) streak = null;
       } else {
         streak = null; // 누워 있음
       }
 
       if (!verdict && elapsed >= cfg.THROW_WINDOW_MS) {
-        verdict = FAIL;
-        reason = !left ? 'never-left'
+        const why = !left ? 'never-left'
           : longestMs >= cfg.STANDING_HOLD_MS * 0.3 ? (unstableHits >= 3 ? 'unstable' : 'short')
           : unstableHits >= 3 ? 'unstable'
+          : handHits >= 3 ? 'hand'
           : 'no-standing';
+        // 이 각도에선 서 있음/누움을 상자로 구분하기 어려웠다면 그 이유를 먼저 알린다
+        const pose = pipeline.pose ?? pipeline.calib.pose;
+        hold = Boolean(cfg.ANGLE_ENABLED && pose && Math.abs(pose.pitch) >= cfg.ANGLE_HOLD_PITCH && why !== 'hand');
+        const angleIssue = hold || (left && pipeline.calib.detail(pipeline.pose).ambiguous && why !== 'unstable');
+        finish(FAIL, angleIssue ? 'angle' : why);
       }
       return snapshot();
     },

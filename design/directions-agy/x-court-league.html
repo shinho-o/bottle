@@ -1,0 +1,2149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>시안 X — 코트 리그 (COURT LEAGUE) | 병 세우기 대결</title>
+  <!--
+    Fonts (All free for commercial use, SIL OFL 1.1):
+    - Black Han Sans (Google Fonts, SIL OFL 1.1)
+    - Barlow Condensed (Google Fonts, SIL OFL 1.1)
+    - SUIT Variable (jsDelivr / sun-typeface, SIL OFL 1.1)
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Black+Han+Sans&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
+  <style>
+    :root {
+      /* Custom Gymnasium Court & Scorecard Palette (Zero Tailwind defaults) */
+      --paper: #F4EFE6;
+      --surface: #FFFDF8;
+      --paper-tint: #EAE2D3;
+      --forest: #0E2A1F;
+      --forest-mid: #173D2E;
+      --forest-cam: #091711;
+      --ink: #10251C;
+      --ink-soft: #44594E;
+      --line: #C8BFA9;
+      --line-dark: #254D3C;
+      --signal: #C93814;
+      --signal-deep: #96260B;
+      --stand: #0B7A4B;
+      --stand-bright: #19B875;
+      --gold: #F2C14E;
+      --gold-ink: #764F00;
+      --white: #FFFFFF;
+
+      --font-display: 'Black Han Sans', sans-serif;
+      --font-num: 'Barlow Condensed', sans-serif;
+      --font-body: 'SUIT Variable', 'SUIT', 'Apple SD Gothic Neo', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--signal);
+      outline-offset: 2px;
+    }
+
+    /* Desktop preview frame & floating switcher (hidden on mobile viewports <= 480px) */
+    .preview-bar {
+      display: none;
+    }
+
+    @media (min-width: 481px) {
+      body {
+        background: #1C2420;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 16px 40px;
+        gap: 16px;
+      }
+      .preview-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--forest);
+        border: 1px solid var(--line-dark);
+        padding: 8px 12px;
+        color: var(--paper);
+      }
+      .preview-bar span {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--gold);
+        margin-right: 6px;
+      }
+      .preview-btn {
+        min-height: 36px;
+        padding: 6px 12px;
+        border: 1px solid var(--line-dark);
+        background: transparent;
+        color: var(--paper);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .preview-btn.active {
+        background: var(--signal);
+        border-color: var(--signal);
+        color: var(--white);
+      }
+      .phone-shell {
+        width: 390px;
+        min-height: 844px;
+        background: var(--paper);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+        border: 2px solid var(--forest);
+        position: relative;
+        overflow: hidden;
+      }
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--paper);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 481px) {
+      .phone-shell {
+        min-height: 844px;
+        height: 844px;
+      }
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-bottom: 72px;
+    }
+    .screen.active {
+      display: flex;
+    }
+    .screen.no-nav {
+      padding-bottom: 16px;
+    }
+
+    /* Typography helpers */
+    .num {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .disp {
+      font-family: var(--font-display);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+
+    /* ─────────────────────────────
+       SHARED TOP MASTHEAD
+    ───────────────────────────── */
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 10px;
+      border-bottom: 2px solid var(--ink);
+      background: var(--paper);
+      gap: 8px;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+    .brand-title strong {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .brand-title span {
+      font-family: var(--font-num);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+    .univ-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .univ-dot {
+      width: 8px;
+      height: 8px;
+      background: #143D8C;
+      display: inline-block;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 1: HOME
+    ───────────────────────────── */
+    .scoreboard-slab {
+      background: var(--forest);
+      color: var(--paper);
+      padding: 14px 16px 14px;
+      border-bottom: 3px solid var(--signal);
+    }
+    .slab-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .player-meta {
+      min-width: 0;
+    }
+    .tier-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .player-name-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .player-name {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--white);
+      line-height: 1.15;
+    }
+    .player-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: #B8CEC2;
+      margin-top: 4px;
+    }
+    .elo-display {
+      text-align: right;
+      flex: none;
+    }
+    .elo-caption {
+      display: block;
+      font-family: var(--font-num);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #B8CEC2;
+    }
+    .elo-big {
+      display: block;
+      font-family: var(--font-num);
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 0.88;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .tier-meter {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line-dark);
+    }
+    .tier-meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #D2E3DA;
+      margin-bottom: 6px;
+    }
+    .tier-meter-head strong {
+      color: var(--gold);
+    }
+    .court-ticks {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 3px;
+      height: 8px;
+    }
+    .court-ticks span {
+      background: #224637;
+    }
+    .court-ticks span.filled {
+      background: var(--gold);
+    }
+    .court-ticks span.edge {
+      background: var(--signal);
+    }
+
+    /* Editorial Asymmetric Hero */
+    .court-hero {
+      display: grid;
+      grid-template-columns: 1fr 122px;
+      align-items: center;
+      gap: 8px;
+      padding: 18px 16px 14px;
+      border-bottom: 1.5px solid var(--line);
+      position: relative;
+      background:
+        linear-gradient(to right, transparent 66%, rgba(16, 37, 28, 0.04) 66%);
+    }
+    .hero-kicker {
+      display: inline-block;
+      font-family: var(--font-num);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--signal);
+      margin-bottom: 6px;
+    }
+    .hero-headline {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(27px, 7.6vw, 31px);
+      line-height: 1.12;
+      color: var(--ink);
+      word-break: keep-all;
+    }
+    .hero-desc {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      font-weight: 600;
+      word-break: keep-all;
+    }
+    .hero-art {
+      width: 122px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .bottle-flip-anim {
+      transform-origin: 62px 62px;
+      animation: courtFlip 3.4s cubic-bezier(.38, 0, .2, 1) infinite;
+    }
+    .impact-rings {
+      animation: impactFlash 3.4s ease-out infinite;
+    }
+    @keyframes courtFlip {
+      0%, 28% { transform: translateY(0) rotate(0deg); }
+      52% { transform: translateY(-20px) rotate(195deg); }
+      74% { transform: translateY(0) rotate(360deg); }
+      80% { transform: translateY(1px) rotate(355deg) scaleY(0.95); }
+      86%, 100% { transform: translateY(0) rotate(360deg); }
+    }
+    @keyframes impactFlash {
+      0%, 66%, 90%, 100% { opacity: 0; transform: scaleX(0.6); }
+      72% { opacity: 1; transform: scaleX(1.1); }
+    }
+
+    /* Main Match CTA */
+    .cta-wrap {
+      padding: 14px 16px 12px;
+    }
+    .btn-match-start {
+      width: 100%;
+      min-height: 62px;
+      border: 2px solid var(--ink);
+      background: var(--signal);
+      color: var(--white);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-match-start:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .btn-match-left {
+      text-align: left;
+    }
+    .btn-match-title {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+    .btn-match-sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFE4DC;
+      margin-top: 3px;
+    }
+    .btn-match-arrow {
+      width: 40px;
+      height: 40px;
+      border: 1.5px solid rgba(255,255,255,0.45);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    /* Architectural 3-Column Mode Strip (No rounded gray cards!) */
+    .mode-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 0 16px;
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+    }
+    .mode-cell {
+      min-height: 82px;
+      padding: 12px 8px;
+      border: 0;
+      border-right: 1.5px solid var(--ink);
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      text-align: left;
+      gap: 8px;
+    }
+    .mode-cell:last-child {
+      border-right: 0;
+    }
+    .mode-cell:active {
+      background: var(--paper-tint);
+    }
+    .mode-cell strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .mode-cell small {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    /* University Live Ticker Band */
+    .rivalry-band {
+      margin: 14px 16px 0;
+      border: 1.5px solid var(--ink);
+      background: var(--paper-tint);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      width: calc(100% - 32px);
+      min-height: 60px;
+    }
+    .rivalry-tag {
+      display: inline-block;
+      background: var(--forest);
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      margin-bottom: 4px;
+    }
+    .rivalry-text {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .rivalry-diff {
+      font-family: var(--font-num);
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--signal);
+      line-height: 1;
+      text-align: right;
+      flex: none;
+    }
+    .rivalry-diff small {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 2: TURN (LIVE CAMERA & JUDGE)
+    ───────────────────────────── */
+    .broadcast-head {
+      background: var(--forest);
+      color: var(--paper);
+      padding: 10px 14px 12px;
+      border-bottom: 2px solid var(--gold);
+    }
+    .broadcast-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #B8CEC2;
+      margin-bottom: 8px;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--gold);
+      font-family: var(--font-num);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--signal);
+      border-radius: 50%;
+      animation: livePulse 1.3s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .versus-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .v-side {
+      background: var(--forest-mid);
+      padding: 8px 10px;
+      border-left: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .v-side.active-turn {
+      border-left-color: var(--signal);
+      background: #1D4B38;
+    }
+    .v-side.right {
+      border-left: 0;
+      border-right: 3px solid transparent;
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+    .v-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v-dots {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .v-side.right .v-dots {
+      justify-content: flex-end;
+    }
+    .p-dot {
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid #6E9180;
+    }
+    .p-dot.ok {
+      background: var(--stand-bright);
+      border-color: var(--stand-bright);
+    }
+    .p-dot.fail {
+      background: transparent;
+      border-color: var(--signal);
+      position: relative;
+    }
+    .p-dot.fail::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      background: var(--signal);
+    }
+    .p-dot.now {
+      border-color: var(--gold);
+      background: rgba(242, 193, 78, 0.28);
+    }
+    .v-score {
+      font-family: var(--font-num);
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 0.9;
+      color: var(--gold);
+      flex: none;
+    }
+    .v-sep {
+      display: flex;
+      align-items: center;
+      font-family: var(--font-num);
+      font-size: 16px;
+      font-weight: 800;
+      color: #88A898;
+    }
+
+    /* Camera Stage Area */
+    .cam-stage {
+      flex: 1 1 320px;
+      min-height: 310px;
+      margin: 12px 14px 10px;
+      background:
+        radial-gradient(circle at 50% 62%, #193026 0%, #091711 72%);
+      border: 2px solid var(--ink);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+    /* Simulated floor court perspective lines */
+    .cam-stage::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34%;
+      background:
+        linear-gradient(to bottom, rgba(244, 239, 230, 0.08), rgba(244, 239, 230, 0.02)),
+        repeating-linear-gradient(90deg, rgba(244,239,230,0.06) 0 1px, transparent 1px 44px);
+      border-top: 1.5px dashed rgba(242, 193, 78, 0.45);
+      pointer-events: none;
+    }
+    .cam-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: rgba(244, 239, 230, 0.7);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .cam-corner.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+    .cam-corner.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+    .cam-corner.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+    .cam-corner.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+    .cam-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      position: relative;
+      z-index: 2;
+      gap: 8px;
+    }
+    .cam-chip {
+      background: rgba(9, 23, 17, 0.85);
+      border: 1px solid #3A6B56;
+      color: var(--paper);
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .cam-chip strong {
+      font-family: var(--font-num);
+      color: var(--gold);
+      font-size: 13px;
+      margin-left: 4px;
+    }
+    .demo-toggle {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1.5px solid var(--gold);
+      background: rgba(14, 42, 31, 0.9);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* AI Bounding Box & Standing Bottle */
+    .cam-bottle-wrap {
+      position: relative;
+      z-index: 2;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .ai-box {
+      border: 2px solid var(--stand-bright);
+      padding: 14px 24px 8px;
+      position: relative;
+      background: rgba(25, 184, 117, 0.08);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .cam-stage.is-landed .ai-box {
+      border-color: var(--gold);
+      background: rgba(242, 193, 78, 0.14);
+      box-shadow: 0 0 0 6px rgba(242, 193, 78, 0.2);
+    }
+    .ai-tag {
+      position: absolute;
+      top: -22px;
+      left: -2px;
+      background: var(--stand-bright);
+      color: #062116;
+      font-family: var(--font-num);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+    }
+    .cam-stage.is-landed .ai-tag {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    /* Success Stamp Overlay (CSS motion) */
+    .land-stamp {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 4;
+    }
+    .cam-stage.is-landed .land-stamp {
+      animation: courtStamp 0.45s cubic-bezier(.16, 1.24, .32, 1) forwards;
+    }
+    .land-stamp-box {
+      border: 4px solid var(--gold);
+      background: rgba(14, 42, 31, 0.92);
+      color: var(--gold);
+      padding: 8px 20px;
+      font-family: var(--font-display);
+      font-size: 34px;
+      letter-spacing: 0.04em;
+      transform: rotate(-7deg);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    @keyframes courtStamp {
+      0% { opacity: 0; transform: scale(1.75) rotate(-14deg); }
+      70% { opacity: 1; transform: scale(0.95) rotate(-6deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-7deg); }
+    }
+
+    .cam-baseline-label {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #C7D9CF;
+    }
+
+    /* High-Tension Judge Panel */
+    .judge-deck {
+      margin: 0 14px;
+      border: 2px solid var(--ink);
+      background: var(--surface);
+      padding: 12px 14px;
+    }
+    .judge-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .judge-state {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .judge-badge {
+      background: var(--stand);
+      color: var(--white);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+    }
+    .judge-deck.landed .judge-badge {
+      background: var(--signal);
+    }
+    .judge-main {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .judge-timer {
+      font-family: var(--font-num);
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 0.9;
+      color: var(--stand);
+    }
+    .judge-timer span {
+      font-size: 18px;
+      color: var(--ink-soft);
+    }
+    .led-bar {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+      height: 12px;
+    }
+    .led-bar i {
+      display: block;
+      background: var(--paper-tint);
+      border: 1px solid var(--line);
+    }
+    .led-bar i.on {
+      background: var(--stand);
+      border-color: var(--stand);
+    }
+    .judge-deck.landed .led-bar i.on {
+      background: var(--signal);
+      border-color: var(--signal);
+    }
+    .judge-hint {
+      margin: 8px 0 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .turn-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 10px 14px 0;
+    }
+    .btn-primary-flat {
+      min-height: 52px;
+      border: 2px solid var(--ink);
+      background: var(--signal);
+      color: var(--white);
+      font-size: 16px;
+      font-weight: 900;
+      padding: 0 16px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .btn-primary-flat:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    .btn-ghost-flat {
+      min-height: 52px;
+      min-width: 78px;
+      border: 1.5px solid var(--ink);
+      background: var(--paper-tint);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 0 14px;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 3: RESULT
+    ───────────────────────────── */
+    .result-banner {
+      background: var(--forest);
+      color: var(--paper);
+      padding: 20px 16px 18px;
+      border-bottom: 3px solid var(--gold);
+      position: relative;
+      overflow: hidden;
+    }
+    .result-kicker {
+      font-family: var(--font-num);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #B8CEC2;
+      display: flex;
+      justify-content: space-between;
+    }
+    .result-hero-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      gap: 10px;
+    }
+    .result-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 38px;
+      line-height: 1;
+      color: var(--white);
+    }
+    .result-sub {
+      margin: 6px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #C7DDD2;
+    }
+    .win-stamp {
+      border: 3px solid var(--gold);
+      color: var(--gold);
+      padding: 6px 12px;
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      transform: rotate(-6deg);
+      flex: none;
+      animation: stampPop 0.5s cubic-bezier(.16, 1.24, .32, 1) both;
+    }
+    @keyframes stampPop {
+      0% { opacity: 0; transform: scale(1.6) rotate(-14deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+    }
+    .final-score-strip {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line-dark);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    .fs-player strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--white);
+    }
+    .fs-player span {
+      display: block;
+      font-size: 11px;
+      color: #A5C2B4;
+      margin-top: 2px;
+    }
+    .fs-player.right {
+      text-align: right;
+    }
+    .fs-nums {
+      font-family: var(--font-num);
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 0.9;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fs-nums small {
+      color: #6E9180;
+      font-size: 32px;
+    }
+
+    /* Elo Hero Ledger */
+    .elo-ledger {
+      margin: 14px 16px 0;
+      border: 2px solid var(--ink);
+      background: var(--surface);
+    }
+    .elo-ledger-main {
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid var(--line);
+    }
+    .elo-transition {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .elo-old {
+      font-family: var(--font-num);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      text-decoration: line-through;
+    }
+    .elo-new {
+      font-family: var(--font-num);
+      font-size: 54px;
+      font-weight: 800;
+      line-height: 0.88;
+      color: var(--ink);
+    }
+    .elo-delta-pill {
+      background: var(--stand);
+      color: var(--white);
+      font-family: var(--font-num);
+      font-size: 28px;
+      font-weight: 800;
+      padding: 6px 12px;
+      line-height: 1;
+    }
+    .rank-lift-bar {
+      padding: 10px 14px;
+      background: var(--paper-tint);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .rank-up-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--stand);
+      font-weight: 900;
+      animation: rankLift 1.8s ease-in-out infinite;
+    }
+    @keyframes rankLift {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .univ-contrib {
+      padding: 10px 14px;
+      border-top: 1.5px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+    }
+    .univ-contrib strong {
+      color: var(--ink);
+    }
+
+    /* Official Verification Table */
+    .verify-section {
+      margin: 14px 16px 0;
+    }
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .verify-table {
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+    }
+    .verify-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      min-height: 54px;
+      border-bottom: 1px solid var(--line);
+      gap: 8px;
+    }
+    .verify-row:last-child { border-bottom: 0; }
+    .verify-name {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .verify-status-ok {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--stand);
+      border: 1.5px solid var(--stand);
+      padding: 4px 8px;
+    }
+    .verify-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-mini-ok {
+      min-height: 44px;
+      min-width: 56px;
+      padding: 0 12px;
+      border: 1.5px solid var(--ink);
+      background: var(--stand);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .btn-mini-no {
+      min-height: 44px;
+      min-width: 56px;
+      padding: 0 12px;
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+      color: var(--signal);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .result-actions {
+      padding: 14px 16px 0;
+      display: grid;
+      gap: 8px;
+    }
+    .result-sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 4: RANKING (UNIVERSITY + PERSONAL)
+    ───────────────────────────── */
+    .rank-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 2px solid var(--ink);
+      background: var(--surface);
+    }
+    .rank-tab {
+      min-height: 46px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      position: relative;
+    }
+    .rank-tab:last-child { border-right: 0; }
+    .rank-tab.active {
+      background: var(--forest);
+      color: var(--gold);
+    }
+
+    .rank-banner-strip {
+      padding: 10px 16px;
+      background: var(--paper-tint);
+      border-bottom: 1.5px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .rank-banner-strip span {
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    /* Athletic Pennant Top 3 (Not gradient rectangles!) */
+    .pennant-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.14fr 1fr;
+      align-items: end;
+      gap: 8px;
+      padding: 14px 14px 12px;
+      border-bottom: 2px solid var(--ink);
+      background: var(--paper);
+    }
+    .pennant {
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+      padding: 10px 8px 12px;
+      text-align: left;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .pennant.first {
+      background: var(--forest);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      padding-top: 14px;
+      box-shadow: 3px 3px 0 var(--signal);
+    }
+    .pennant-rank {
+      font-family: var(--font-num);
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 0.9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pennant.first .pennant-rank {
+      color: var(--gold);
+      font-size: 34px;
+    }
+    .pennant-stripe {
+      height: 4px;
+      width: 100%;
+      margin: 2px 0 4px;
+    }
+    .pennant-name {
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pennant.first .pennant-name {
+      font-size: 15px;
+      color: var(--white);
+    }
+    .pennant-pts {
+      font-family: var(--font-num);
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .pennant.first .pennant-pts {
+      color: var(--gold);
+      font-size: 26px;
+    }
+    .pennant-meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pennant.first .pennant-meta {
+      color: #B8CEC2;
+    }
+
+    /* Crisp Ledger Ranking Rows */
+    .ledger-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background: var(--surface);
+    }
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .ledger-row.is-me {
+      background: #EBF4EE;
+      border-left: 4px solid var(--stand);
+      padding-left: 12px;
+    }
+    .ledger-pos {
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      line-height: 1;
+    }
+    .ledger-info {
+      min-width: 0;
+    }
+    .ledger-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ledger-name {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .delta-up {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-family: var(--font-num);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--stand);
+      background: #DDF3E8;
+      padding: 1px 5px;
+      animation: rankLift 2s ease-in-out infinite;
+    }
+    .ledger-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+    .ledger-score {
+      text-align: right;
+    }
+    .ledger-score strong {
+      display: block;
+      font-family: var(--font-num);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 0.95;
+      color: var(--ink);
+    }
+    .ledger-score small {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .my-rank-sticky {
+      margin-top: auto;
+      background: var(--forest);
+      color: var(--paper);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 2px solid var(--gold);
+    }
+    .my-rank-sticky strong {
+      font-size: 13px;
+      color: var(--white);
+      display: block;
+    }
+    .my-rank-sticky div span {
+      font-size: 11px;
+      color: #B8CEC2;
+    }
+    .my-rank-num {
+      font-family: var(--font-num);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1;
+    }
+    .ai-ready-foot {
+      margin: 12px 16px 0;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .ai-ready-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: var(--stand);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* ─────────────────────────────
+       BOTTOM NAVIGATION BAR
+    ───────────────────────────── */
+    .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: var(--surface);
+      border-top: 2px solid var(--ink);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 20;
+    }
+    .nav-btn {
+      min-height: 44px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      position: relative;
+    }
+    .nav-btn:last-child { border-right: 0; }
+    .nav-btn.active {
+      background: var(--forest);
+      color: var(--gold);
+    }
+    .nav-btn.active svg {
+      stroke: var(--gold);
+    }
+
+    @media (max-width: 365px), (max-height: 760px) {
+      .masthead { padding: 8px 12px; }
+      .scoreboard-slab { padding: 10px 12px; }
+      .tier-meter { margin-top: 8px; padding-top: 8px; }
+      .court-hero {
+        grid-template-columns: 1fr 100px;
+        padding: 12px 12px 10px;
+      }
+      .hero-art {
+        width: 100px;
+        height: 108px;
+      }
+      .elo-big { font-size: 44px; }
+      .cta-wrap { padding: 10px 12px 8px; }
+      .btn-match-start { min-height: 54px; padding: 8px 14px; }
+      .mode-strip { margin: 0 12px; }
+      .mode-cell { min-height: 72px; padding: 8px; }
+      .rivalry-band { margin: 10px 12px 0; padding: 10px 12px; width: calc(100% - 24px); min-height: 54px; }
+      .ai-ready-foot { margin: 8px 12px 0; padding-top: 6px; }
+      .pennant-grid { gap: 6px; padding: 12px 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bottle-flip-anim, .impact-rings, .live-dot, .rank-up-chip, .delta-up, .win-stamp {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Desktop Preview Switcher (hidden on mobile <= 480px) -->
+  <div class="preview-bar" role="navigation" aria-label="시안 X 화면 전환">
+    <span>시안 X · 코트 리그</span>
+    <button class="preview-btn active" data-jump="home">1. 홈</button>
+    <button class="preview-btn" data-jump="turn">2. 던지는 턴</button>
+    <button class="preview-btn" data-jump="result">3. 결과</button>
+    <button class="preview-btn" data-jump="ranking">4. 랭킹(대학)</button>
+  </div>
+
+  <div class="phone-shell">
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 1: HOME
+    ═══════════════════════════════════════ -->
+    <section id="screen-home" class="screen active" aria-label="홈 화면">
+      <header class="masthead">
+        <div class="brand-lockup">
+          <!-- Bespoke Bottle Flip League Emblem SVG -->
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="34" height="34" fill="#0E2A1F" stroke="#10251C" stroke-width="2"/>
+            <path d="M9 28H27" stroke="#F2C14E" stroke-width="2"/>
+            <path d="M15 8H21V11.5L23.5 14.5V26H12.5V14.5L15 11.5V8Z" fill="#F4EFE6"/>
+            <rect x="14.5" y="5.5" width="7" height="2.8" fill="#C93814"/>
+            <rect x="13.5" y="20" width="9" height="5" fill="#19B875"/>
+            <path d="M26 11C28.5 13.5 29 17.5 27.2 21" stroke="#F2C14E" stroke-width="1.8" stroke-dasharray="2.5 2"/>
+          </svg>
+          <div class="brand-title">
+            <strong>세워! 리그</strong>
+            <span>COURT FLIP 99</span>
+          </div>
+        </div>
+        <button class="univ-chip" data-jump="ranking" type="button">
+          <span class="univ-dot" aria-hidden="true"></span>연세대학교
+        </button>
+      </header>
+
+      <!-- Full-bleed Scoreboard Profile Slab -->
+      <div class="scoreboard-slab">
+        <div class="slab-top">
+          <div class="player-meta">
+            <div class="tier-label">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.5L14 5V11L8 14.5L2 11V5L8 1.5Z" stroke="#F2C14E" stroke-width="1.8"/>
+                <path d="M5.5 8L7.2 9.8L10.8 6.2" stroke="#F2C14E" stroke-width="1.8"/>
+              </svg>
+              골드 II 디비전
+            </div>
+            <div class="player-name-row">
+              <h1 class="player-name">김민수</h1>
+            </div>
+            <div class="player-sub">전국 13위 / 교내 2위 / 14승 6패</div>
+          </div>
+          <div class="elo-display">
+            <span class="elo-caption">ELO RATING</span>
+            <span class="elo-big">1124</span>
+          </div>
+        </div>
+
+        <div class="tier-meter">
+          <div class="tier-meter-head">
+            <span>플래티넘 승급전까지 <strong>26점</strong></span>
+            <span class="num">1124 / 1150</span>
+          </div>
+          <div class="court-ticks" aria-hidden="true">
+            <span class="filled"></span><span class="filled"></span><span class="filled"></span>
+            <span class="filled"></span><span class="filled"></span><span class="filled"></span>
+            <span class="filled"></span><span class="filled"></span><span class="filled"></span>
+            <span class="edge"></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Asymmetric Editorial Hero with Custom Bottle Motion SVG -->
+      <div class="court-hero">
+        <div>
+          <span class="hero-kicker">SEASON 04 LIVE</span>
+          <h2 class="hero-headline">한 병 세우고<br>학교 순위 올리기</h2>
+          <p class="hero-desc">후면 카메라가 1초 정지를 바로 판정합니다. 지금 던져서 연세대 1위를 지키세요.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg width="120" height="130" viewBox="0 0 120 130" fill="none">
+            <!-- Court key arc & floor line -->
+            <path d="M12 112H108" stroke="#10251C" stroke-width="2.5"/>
+            <path d="M24 112C24 94 40 82 60 82C80 82 96 94 96 112" stroke="#C8BFA9" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <!-- Trajectory orbit -->
+            <circle cx="60" cy="58" r="40" stroke="#C93814" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.55"/>
+            <!-- Impact ticks -->
+            <g class="impact-rings">
+              <path d="M36 106L26 100M84 106L94 100M32 112H20M88 112H100" stroke="#C93814" stroke-width="2.2"/>
+            </g>
+            <!-- Animated Bottle -->
+            <g class="bottle-flip-anim">
+              <rect x="52" y="18" width="16" height="8" fill="#C93814" stroke="#10251C" stroke-width="2"/>
+              <path d="M54 26H66V34L76 44V104C76 107.3 73.3 110 70 110H50C46.7 110 44 107.3 44 104V44L54 34V26Z" fill="#FFFDF8" stroke="#10251C" stroke-width="2.4"/>
+              <!-- Water inside (1/3 full) -->
+              <path d="M46 80C52 77 56 83 62 80C68 77 71 81 74 80V104C74 106.2 72.2 108 70 108H50C47.8 108 46 106.2 46 104V80Z" fill="#0B7A4B"/>
+              <!-- Label band -->
+              <rect x="46" y="54" width="28" height="16" fill="#0E2A1F"/>
+              <text x="60" y="66" text-anchor="middle" fill="#F2C14E" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="11" letter-spacing="1">FLIP</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Primary Match CTA -->
+      <div class="cta-wrap">
+        <button class="btn-match-start" data-jump="turn" type="button">
+          <span class="btn-match-left">
+            <span class="btn-match-title">빠른 온라인 대결</span>
+            <span class="btn-match-sub">지금 42명 대기 중 / 승리 시 학교 점수 합산</span>
+          </span>
+          <span class="btn-match-arrow" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="square">
+              <path d="M5 12H19M13 6L19 12L13 18"/>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- 3-Column Hairline Mode Selector -->
+      <div class="mode-strip" role="group" aria-label="대결 모드 선택">
+        <button class="mode-cell" data-jump="turn" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10251C" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M16 11C17.66 11 19 9.66 19 8C19 6.34 17.66 5 16 5"/>
+            <path d="M9 11C10.66 11 12 9.66 12 8C12 6.34 10.66 5 9 5C7.34 5 6 6.34 6 8C6 9.66 7.34 11 9 11Z"/>
+            <path d="M3 19V17C3 14.8 4.8 13 7 13H11C13.2 13 15 14.8 15 17V19"/>
+            <path d="M16 13.5C18.5 13.5 21 15 21 17.5V19"/>
+          </svg>
+          <div>
+            <strong>친구 친선전</strong>
+            <small>방 코드 대결</small>
+          </div>
+        </button>
+        <button class="mode-cell" data-jump="turn" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10251C" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <rect x="6" y="3" width="12" height="18"/>
+            <path d="M6 12H18M10 7H14M10 17H14"/>
+          </svg>
+          <div>
+            <strong>폰 한 대</strong>
+            <small>옆에서 교대</small>
+          </div>
+        </button>
+        <button class="mode-cell" data-jump="turn" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10251C" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2V5M12 19V22M2 12H5M19 12H22"/>
+          </svg>
+          <div>
+            <strong>혼자 10회</strong>
+            <small>최고 기록 도전</small>
+          </div>
+        </button>
+      </div>
+
+      <!-- Live University Rivalry Strip -->
+      <button class="rivalry-band" data-jump="ranking" type="button">
+        <div>
+          <span class="rivalry-tag">대학 대항전 속보</span>
+          <div class="rivalry-text">1위 연세대 vs 2위 고려대<br>지금 초접전 진행 중</div>
+        </div>
+        <div class="rivalry-diff">
+          +14<small>점 차 리드</small>
+        </div>
+      </button>
+
+      <div class="ai-ready-foot">
+        <span><i class="ai-ready-dot" aria-hidden="true"></i>AI 병 인식 준비 완료</span>
+        <span class="num">CAM READY</span>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 2: TURN (THROW & JUDGE)
+    ═══════════════════════════════════════ -->
+    <section id="screen-turn" class="screen no-nav" aria-label="던지는 턴 화면">
+      <header class="broadcast-head">
+        <div class="broadcast-meta">
+          <span class="live-badge"><i class="live-dot" aria-hidden="true"></i> 2ROUND LIVE</span>
+          <span>본 경기 3회 교대</span>
+        </div>
+        <div class="versus-bar">
+          <div class="v-side active-turn">
+            <div style="min-width:0">
+              <div class="v-name">김민수 (연세)</div>
+              <div class="v-dots" aria-label="1차 성공, 2차 진행 중">
+                <span class="p-dot ok"></span>
+                <span class="p-dot now"></span>
+                <span class="p-dot"></span>
+              </div>
+            </div>
+            <span class="v-score">1</span>
+          </div>
+          <span class="v-sep">VS</span>
+          <div class="v-side right">
+            <div style="min-width:0">
+              <div class="v-name">안암스핀 (고려)</div>
+              <div class="v-dots" aria-label="1차 성공, 2차 실패">
+                <span class="p-dot ok"></span>
+                <span class="p-dot fail"></span>
+                <span class="p-dot"></span>
+              </div>
+            </div>
+            <span class="v-score">1</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Camera Viewfinder Stage -->
+      <div id="court-stage" class="cam-stage">
+        <span class="cam-corner tl" aria-hidden="true"></span>
+        <span class="cam-corner tr" aria-hidden="true"></span>
+        <span class="cam-corner bl" aria-hidden="true"></span>
+        <span class="cam-corner br" aria-hidden="true"></span>
+
+        <div class="cam-top-row">
+          <div class="cam-chip">내 차례<strong>김민수</strong></div>
+          <button id="btn-court-sim" class="demo-toggle" type="button">성공 순간 보기</button>
+        </div>
+
+        <div class="cam-bottle-wrap">
+          <div class="ai-box">
+            <span id="court-ai-tag" class="ai-tag">BOTTLE 0.96  비율 2.4x  정지 확인</span>
+            <!-- Bottle inside live camera detector -->
+            <svg width="78" height="152" viewBox="0 0 78 152" fill="none" aria-label="인식된 생수병">
+              <rect x="29" y="6" width="20" height="10" fill="#C93814" stroke="#F4EFE6" stroke-width="2"/>
+              <path d="M31 16H47V26L61 40V138C61 142.4 57.4 146 53 146H25C20.6 146 17 142.4 17 138V40L31 26V16Z" fill="rgba(244,239,230,0.16)" stroke="#F4EFE6" stroke-width="2.4"/>
+              <path d="M19 102C28 99 35 105 44 102C52 99 56 103 59 102V138C59 141.3 56.3 144 53 144H25C21.7 144 19 141.3 19 138V102Z" fill="#19B875" opacity="0.82"/>
+              <rect x="19" y="62" width="40" height="22" fill="rgba(14,42,31,0.85)" stroke="#F4EFE6" stroke-width="1.2"/>
+              <line x1="25" y1="73" x2="53" y2="73" stroke="#F2C14E" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="land-stamp" aria-hidden="true">
+          <div class="land-stamp-box">착지 인정!</div>
+        </div>
+
+        <div class="cam-baseline-label">
+          <span>착지 기준선 정렬 양호</span>
+          <span class="num">89.4° · 42ms</span>
+        </div>
+      </div>
+
+      <!-- Judge Status Telemetry Deck -->
+      <div id="court-judge" class="judge-deck">
+        <div class="judge-top">
+          <div class="judge-state">
+            <span id="court-badge" class="judge-badge">판정 유지 중</span>
+            <span id="court-state-text" class="judge-main">서 있음</span>
+          </div>
+          <div id="court-timer" class="judge-timer">0.6<span> / 1.0초</span></div>
+        </div>
+        <div id="court-leds" class="led-bar" aria-label="1초 유지 진행률 60퍼센트">
+          <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+          <i class="on"></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p class="judge-hint">
+          <span id="court-hint-left">흔들림 없음 · 0.4초만 더 버티면 성공</span>
+          <span class="num">남은 시간 4.2s</span>
+        </p>
+      </div>
+
+      <div class="turn-actions">
+        <button class="btn-primary-flat" data-jump="result" type="button">경기 결과 보기</button>
+        <button class="btn-ghost-flat" data-jump="home" type="button">기권</button>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 3: RESULT
+    ═══════════════════════════════════════ -->
+    <section id="screen-result" class="screen" aria-label="경기 결과 화면">
+      <div class="result-banner">
+        <div class="result-kicker">
+          <span>OFFICIAL MATCH SHEET</span>
+          <span>#KR-4092</span>
+        </div>
+        <div class="result-hero-row">
+          <div>
+            <h1 class="result-title">김민수 승리</h1>
+            <p class="result-sub">마지막 3차 시도 완벽 착지</p>
+          </div>
+          <div class="win-stamp">WIN</div>
+        </div>
+
+        <div class="final-score-strip">
+          <div class="fs-player">
+            <strong>김민수</strong>
+            <span>연세대학교</span>
+          </div>
+          <div class="fs-nums">
+            2 <small>:</small> 1
+          </div>
+          <div class="fs-player right">
+            <strong>안암스핀</strong>
+            <span>고려대학교</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Elo Change Block -->
+      <div class="elo-ledger">
+        <div class="elo-ledger-main">
+          <div>
+            <span style="display:block;font-size:11px;font-weight:800;color:var(--ink-soft);letter-spacing:0.06em;">ELO RATING 변화</span>
+            <div class="elo-transition">
+              <span class="elo-old">1124</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10251C" stroke-width="2.5" aria-hidden="true">
+                <path d="M5 12H19M13 6L19 12L13 18"/>
+              </svg>
+              <span class="elo-new">1142</span>
+            </div>
+          </div>
+          <div class="elo-delta-pill">+18</div>
+        </div>
+
+        <div class="rank-lift-bar">
+          <span class="rank-up-chip">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#0B7A4B" stroke-width="2.5" aria-hidden="true">
+              <path d="M8 13V3M3.5 7.5L8 3L12.5 7.5"/>
+            </svg>
+            3계단 상승
+          </span>
+          <span>전국 10위 진입 · 플래티넘까지 8점</span>
+        </div>
+
+        <div class="univ-contrib">
+          <span>대학 대항전 합산 점수</span>
+          <strong>연세대학교 +18점 반영</strong>
+        </div>
+      </div>
+
+      <!-- Verification Ledger -->
+      <div class="verify-section">
+        <p class="section-eyebrow">
+          <span>결과 인정 확인</span>
+          <span>양쪽 확인 후 공식 기록 저장</span>
+        </p>
+        <div class="verify-table">
+          <div class="verify-row">
+            <span class="verify-name">김민수 (본인)</span>
+            <span class="verify-status-ok">인정 완료</span>
+          </div>
+          <div class="verify-row">
+            <span class="verify-name">안암스핀</span>
+            <div class="verify-btns">
+              <button class="btn-mini-ok" type="button">인정</button>
+              <button class="btn-mini-no" type="button">이의</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn-primary-flat" data-jump="turn" type="button">같은 상대와 한 판 더</button>
+        <div class="result-sub-actions">
+          <button class="btn-ghost-flat" data-jump="ranking" type="button">대학 랭킹 확인</button>
+          <button class="btn-ghost-flat" data-jump="home" type="button">홈으로</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 4: RANKING (UNIVERSITY + SOLO)
+    ═══════════════════════════════════════ -->
+    <section id="screen-ranking" class="screen" aria-label="랭킹 화면">
+      <header class="masthead">
+        <div class="brand-lockup">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10251C" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+            <path d="M4 3V21M4 4H20L16 9.5L20 15H4"/>
+          </svg>
+          <div class="brand-title">
+            <strong>리그 순위표</strong>
+            <span>2026 FALL STANDINGS</span>
+          </div>
+        </div>
+        <span class="univ-chip">실시간 집계</span>
+      </header>
+
+      <div class="rank-tabs" role="tablist" aria-label="랭킹 구분">
+        <button class="rank-tab active" role="tab" aria-selected="true" data-rtab="univ" type="button">대학 대항전</button>
+        <button class="rank-tab" role="tab" aria-selected="false" data-rtab="all" type="button">전국 개인</button>
+        <button class="rank-tab" role="tab" aria-selected="false" data-rtab="school" type="button">우리 학교</button>
+      </div>
+
+      <div class="rank-banner-strip">
+        <strong id="rank-scope-title">전국 대학 대항전 종합 순위</strong>
+        <span id="rank-scope-sub">참여 64개교</span>
+      </div>
+
+      <!-- Top 3 Athletic Pennants -->
+      <div id="rank-pennants" class="pennant-grid">
+        <article class="pennant">
+          <div class="pennant-rank">2</div>
+          <div class="pennant-stripe" style="background:#8C1D40"></div>
+          <div class="pennant-name">고려대학교</div>
+          <div class="pennant-pts">48,906</div>
+          <div class="pennant-meta">142명 · 안암스핀</div>
+        </article>
+        <article class="pennant first">
+          <div class="pennant-rank">
+            1
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#F2C14E" aria-hidden="true">
+              <path d="M3 18H21L19 7L14.5 11L12 5L9.5 11L5 7L3 18Z"/>
+            </svg>
+          </div>
+          <div class="pennant-stripe" style="background:#3B73E0"></div>
+          <div class="pennant-name">연세대학교</div>
+          <div class="pennant-pts">48,920</div>
+          <div class="pennant-meta">158명 · 신촌물병왕</div>
+        </article>
+        <article class="pennant">
+          <div class="pennant-rank">3</div>
+          <div class="pennant-stripe" style="background:#173472"></div>
+          <div class="pennant-name">서울대학교</div>
+          <div class="pennant-pts">44,310</div>
+          <div class="pennant-meta">119명 · 관악착지</div>
+        </article>
+      </div>
+
+      <!-- 4th ~ 8th Ledger List -->
+      <ol id="rank-list" class="ledger-list">
+        <li class="ledger-row">
+          <span class="ledger-pos">4</span>
+          <div class="ledger-info">
+            <div class="ledger-name-line">
+              <span class="ledger-name">성균관대학교</span>
+              <span class="delta-up">▲2</span>
+            </div>
+            <div class="ledger-sub">참가 98명 · 대표 율전스핀</div>
+          </div>
+          <div class="ledger-score">
+            <strong>41,880</strong>
+            <small>총점</small>
+          </div>
+        </li>
+        <li class="ledger-row">
+          <span class="ledger-pos">5</span>
+          <div class="ledger-info">
+            <div class="ledger-name-line">
+              <span class="ledger-name">한양대학교</span>
+            </div>
+            <div class="ledger-sub">참가 91명 · 대표 왕십리플립</div>
+          </div>
+          <div class="ledger-score">
+            <strong>40,515</strong>
+            <small>총점</small>
+          </div>
+        </li>
+        <li class="ledger-row">
+          <span class="ledger-pos">6</span>
+          <div class="ledger-info">
+            <div class="ledger-name-line">
+              <span class="ledger-name">KAIST</span>
+              <span class="delta-up">▲1</span>
+            </div>
+            <div class="ledger-sub">참가 74명 · 대표 물역학석사</div>
+          </div>
+          <div class="ledger-score">
+            <strong>38,240</strong>
+            <small>총점</small>
+          </div>
+        </li>
+        <li class="ledger-row">
+          <span class="ledger-pos">7</span>
+          <div class="ledger-info">
+            <div class="ledger-name-line">
+              <span class="ledger-name">부산대학교</span>
+            </div>
+            <div class="ledger-sub">참가 66명 / 대표 해운대생수</div>
+          </div>
+          <div class="ledger-score">
+            <strong>35,990</strong>
+            <small>총점</small>
+          </div>
+        </li>
+        <li class="ledger-row">
+          <span class="ledger-pos">8</span>
+          <div class="ledger-info">
+            <div class="ledger-name-line">
+              <span class="ledger-name">경희대학교</span>
+              <span class="delta-up">▲3</span>
+            </div>
+            <div class="ledger-sub">참가 61명 / 대표 회기물병</div>
+          </div>
+          <div class="ledger-score">
+            <strong>34,120</strong>
+            <small>총점</small>
+          </div>
+        </li>
+      </ol>
+
+      <div class="my-rank-sticky">
+        <div>
+          <strong>내 소속: 연세대학교 1위 유지 중</strong>
+          <span>2위 고려대와 14점 차 · 내 개인 순위 전국 10위</span>
+        </div>
+        <span class="my-rank-num">1142</span>
+      </div>
+    </section>
+
+    <!-- Persistent 4-Tab Bottom Navigation -->
+    <nav id="bottom-nav" class="bottom-bar" aria-label="주요 메뉴">
+      <button class="nav-btn active" data-jump="home" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <path d="M3 10.5L12 3L21 10.5V20H14.5V14H9.5V20H3V10.5Z"/>
+        </svg>
+        <span>홈</span>
+      </button>
+      <button class="nav-btn" data-jump="turn" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>대결</span>
+      </button>
+      <button class="nav-btn" data-jump="ranking" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <path d="M4 20V11H9V20M9 20V5H15V20M15 20V8H20V20"/>
+        </svg>
+        <span>랭킹</span>
+      </button>
+      <button class="nav-btn" data-jump="result" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18"/>
+          <path d="M8 8H16M8 12H16M8 16H12"/>
+        </svg>
+        <span>기록</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const SCREENS = ['home', 'turn', 'result', 'ranking'];
+
+    function go(name) {
+      if (!SCREENS.includes(name)) name = 'home';
+      document.querySelectorAll('.screen').forEach((el) => {
+        el.classList.toggle('active', el.id === `screen-${name}`);
+      });
+      document.querySelectorAll('.preview-btn, .nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.jump === name);
+      });
+      document.getElementById('bottom-nav').hidden = (name === 'turn');
+    }
+
+    document.querySelectorAll('[data-jump]').forEach((el) => {
+      el.addEventListener('click', () => go(el.dataset.jump));
+    });
+
+    // Interactive "Success Landing Moment" Demo on Turn Screen
+    let landed = false;
+    const simBtn = document.getElementById('btn-court-sim');
+    const stage = document.getElementById('court-stage');
+    const judge = document.getElementById('court-judge');
+    const leds = document.querySelectorAll('#court-leds i');
+
+    function setTurnState(isLanded) {
+      landed = isLanded;
+      stage.classList.toggle('is-landed', landed);
+      judge.classList.toggle('landed', landed);
+      simBtn.textContent = landed ? '0.6초로 되돌리기' : '성공 순간 보기';
+      document.getElementById('court-badge').textContent = landed ? '착지 확정' : '판정 유지 중';
+      document.getElementById('court-state-text').textContent = landed ? '성공!' : '서 있음';
+      document.getElementById('court-timer').innerHTML = landed ? '1.0<span> / 1.0초</span>' : '0.6<span> / 1.0초</span>';
+      document.getElementById('court-hint-left').textContent = landed ? '1.0초 정지 완료 · 점수 +1 획득' : '흔들림 없음 · 0.4초만 더 버티면 성공';
+      document.getElementById('court-ai-tag').textContent = landed ? 'LANDED 1.00s · LOCK' : 'BOTTLE 0.96  비율 2.4x  정지 확인';
+      leds.forEach((led, idx) => led.classList.toggle('on', landed ? true : idx < 6));
+    }
+    simBtn.addEventListener('click', () => setTurnState(!landed));
+
+    // Interactive Ranking Tabs (University vs Personal)
+    const RANK_DATA = {
+      univ: {
+        title: '전국 대학 대항전 종합 순위',
+        sub: '참여 64개교',
+        top: [
+          { rank: 2, name: '고려대학교', pts: '48,906', meta: '142명 · 안암스핀', color: '#8C1D40' },
+          { rank: 1, name: '연세대학교', pts: '48,920', meta: '158명 · 신촌물병왕', color: '#3B73E0', first: true },
+          { rank: 3, name: '서울대학교', pts: '44,310', meta: '119명 · 관악착지', color: '#173472' },
+        ],
+        rows: [
+          { rank: 4, name: '성균관대학교', up: '▲2', sub: '참가 98명 · 대표 율전스핀', pts: '41,880', unit: '총점' },
+          { rank: 5, name: '한양대학교', up: '', sub: '참가 91명 · 대표 왕십리플립', pts: '40,515', unit: '총점' },
+          { rank: 6, name: 'KAIST', up: '▲1', sub: '참가 74명 · 대표 물역학석사', pts: '38,240', unit: '총점' },
+          { rank: 7, name: '부산대학교', up: '', sub: '참가 66명 / 대표 해운대생수', pts: '35,990', unit: '총점' },
+          { rank: 8, name: '경희대학교', up: '▲3', sub: '참가 61명 / 대표 회기물병', pts: '34,120', unit: '총점' },
+        ],
+      },
+      all: {
+        title: '전국 개인 Elo 랭킹',
+        sub: '시즌 04 공식',
+        top: [
+          { rank: 2, name: '안암스핀', pts: '1,421', meta: '고려대 · 마스터', color: '#8C1D40' },
+          { rank: 1, name: '신촌물병왕', pts: '1,448', meta: '연세대 · 마스터', color: '#3B73E0', first: true },
+          { rank: 3, name: '관악착지', pts: '1,386', meta: '서울대 · 다이아', color: '#173472' },
+        ],
+        rows: [
+          { rank: 8, name: '삼다수킬러', up: '▲1', sub: '한양대 · 다이아 · 32승 9패', pts: '1,218', unit: 'ELO' },
+          { rank: 9, name: '물역학석사', up: '', sub: 'KAIST · 플래티넘 · 28승 11패', pts: '1,164', unit: 'ELO' },
+          { rank: 10, name: '김민수 (나)', up: '▲3', sub: '연세대 · 골드 II · 15승 6패', pts: '1,142', unit: 'ELO', me: true },
+          { rank: 11, name: '해운대생수', up: '', sub: '부산대 · 골드 II · 19승 12패', pts: '1,130', unit: 'ELO' },
+        ],
+      },
+      school: {
+        title: '연세대학교 교내 순위',
+        sub: '158명 참여 중',
+        top: [
+          { rank: 2, name: '김민수 (나)', pts: '1,142', meta: '공학관 · 골드 II', color: '#0B7A4B' },
+          { rank: 1, name: '신촌물병왕', pts: '1,448', meta: '백양관 · 마스터', color: '#3B73E0', first: true },
+          { rank: 3, name: '송도플립', pts: '1,118', meta: '국제캠 · 골드 I', color: '#173472' },
+        ],
+        rows: [
+          { rank: 4, name: '독수리착지', up: '▲2', sub: '경영관 · 골드 I · 12승 7패', pts: '1,089', unit: 'ELO' },
+          { rank: 5, name: '무악생수', up: '', sub: '무악학사 · 실버 · 11승 9패', pts: '1,034', unit: 'ELO' },
+          { rank: 6, name: '연희스핀', up: '▲1', sub: '연희관 · 실버 · 9승 8패', pts: '1,012', unit: 'ELO' },
+          { rank: 7, name: '신촌500ml', up: '', sub: '중도 · 실버 · 7승 7패', pts: '994', unit: 'ELO' },
+        ],
+      },
+    };
+
+    function renderRankTab(key) {
+      const data = RANK_DATA[key];
+      document.getElementById('rank-scope-title').textContent = data.title;
+      document.getElementById('rank-scope-sub').textContent = data.sub;
+      document.getElementById('rank-pennants').innerHTML = data.top.map((t) => `
+        <article class="pennant ${t.first ? 'first' : ''}">
+          <div class="pennant-rank">
+            ${t.rank}
+            ${t.first ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="#F2C14E" aria-hidden="true"><path d="M3 18H21L19 7L14.5 11L12 5L9.5 11L5 7L3 18Z"/></svg>' : ''}
+          </div>
+          <div class="pennant-stripe" style="background:${t.color}"></div>
+          <div class="pennant-name">${t.name}</div>
+          <div class="pennant-pts">${t.pts}</div>
+          <div class="pennant-meta">${t.meta}</div>
+        </article>
+      `).join('');
+      document.getElementById('rank-list').innerHTML = data.rows.map((r) => `
+        <li class="ledger-row ${r.me ? 'is-me' : ''}">
+          <span class="ledger-pos">${r.rank}</span>
+          <div class="ledger-info">
+            <div class="ledger-name-line">
+              <span class="ledger-name">${r.name}</span>
+              ${r.up ? `<span class="delta-up">${r.up}</span>` : ''}
+            </div>
+            <div class="ledger-sub">${r.sub}</div>
+          </div>
+          <div class="ledger-score">
+            <strong>${r.pts}</strong>
+            <small>${r.unit}</small>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    document.querySelectorAll('.rank-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.rank-tab').forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        renderRankTab(tab.dataset.rtab);
+      });
+    });
+
+    // Support URL query ?screen=home|turn|result|ranking&landed=1
+    const params = new URLSearchParams(location.search);
+    if (params.get('screen')) go(params.get('screen'));
+    if (params.get('landed') === '1') setTurnState(true);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1986 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>시안 Y — 편의점 팝 (CONBINI POP) | 톡! 병세우기</title>
+  <!--
+    Fonts (All free for commercial use, SIL OFL 1.1):
+    - Do Hyeon (Google Fonts / Woowa Brothers, SIL OFL 1.1)
+    - Space Grotesk & JetBrains Mono (Google Fonts, SIL OFL 1.1)
+    - Pretendard Variable (jsDelivr / orioncactus, SIL OFL 1.1)
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=JetBrains+Mono:wght@700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+  <style>
+    :root {
+      /* Custom Convenience Store Drink Label & Stationery Sticker Palette (Zero Tailwind defaults) */
+      --soda: #F5F9FD;
+      --ice: #FFFFFF;
+      --sky: #E3F0FF;
+      --cobalt: #0A45D1;
+      --cobalt-deep: #073199;
+      --ink: #0C1838;
+      --ink-sub: #3F4E73;
+      --lime: #D9F91B;
+      --cherry: #C81441;
+      --mint: #087F5B;
+      --mint-bright: #22C98A;
+      --cyan: #0086C4;
+      --border: 2.5px solid #0C1838;
+      --shadow-sm: 2px 2px 0 #0C1838;
+      --shadow-md: 4px 4px 0 #0C1838;
+
+      --font-display: 'Do Hyeon', sans-serif;
+      --font-num: 'Space Grotesk', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-body: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--soda);
+      color: var(--ink);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--cherry);
+      outline-offset: 2px;
+    }
+
+    /* Desktop preview frame (hidden on mobile <= 480px) */
+    .preview-bar { display: none; }
+
+    @media (min-width: 481px) {
+      body {
+        background: #101B36;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 16px 40px;
+        gap: 16px;
+      }
+      .preview-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--ice);
+        border: var(--border);
+        border-radius: 14px;
+        padding: 8px 12px;
+        box-shadow: var(--shadow-md);
+      }
+      .preview-bar span {
+        font-family: var(--font-display);
+        font-size: 15px;
+        color: var(--cobalt);
+        margin-right: 6px;
+      }
+      .preview-btn {
+        min-height: 36px;
+        padding: 5px 12px;
+        border: 2px solid var(--ink);
+        border-radius: 999px;
+        background: var(--soda);
+        font-size: 13px;
+        font-weight: 800;
+      }
+      .preview-btn.active {
+        background: var(--lime);
+        color: var(--ink);
+        box-shadow: var(--shadow-sm);
+      }
+      .phone-shell {
+        width: 390px;
+        height: 844px;
+        border-radius: 26px;
+        border: 3px solid var(--ink);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+        overflow: hidden;
+      }
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(10, 69, 209, 0.06) 0, transparent 42%),
+        radial-gradient(circle at 90% 24%, rgba(217, 249, 27, 0.16) 0, transparent 36%),
+        var(--soda);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 481px) {
+      .phone-shell { min-height: 844px; }
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 82px;
+      gap: 12px;
+    }
+    .screen.active { display: flex; }
+    .screen.no-nav { padding-bottom: 14px; }
+
+    .num {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ─────────────────────────────
+       HEADER & STICKER CHIPS
+    ───────────────────────────── */
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pop-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pop-logo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 12px;
+      padding: 5px 10px 5px 7px;
+      box-shadow: var(--shadow-sm);
+    }
+    .pop-logo-text {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .pop-logo-text em {
+      font-style: normal;
+      color: var(--cobalt);
+    }
+    .sticker-school {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: var(--border);
+      border-radius: 999px;
+      background: var(--lime);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: var(--shadow-sm);
+      transform: rotate(-2deg);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 1: HOME (COBALT BOTTLE LABEL HERO)
+    ───────────────────────────── */
+    .label-hero {
+      background: var(--cobalt);
+      color: var(--ice);
+      border: var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      position: relative;
+    }
+    .label-spec-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--cobalt-deep);
+      border-bottom: 2px solid var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .label-spec-tag {
+      background: var(--ice);
+      color: var(--ink);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .label-body {
+      padding: 14px 14px 12px;
+      display: grid;
+      grid-template-columns: 1fr 112px;
+      align-items: center;
+      gap: 6px;
+    }
+    .player-nick {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #D7E6FF;
+    }
+    .price-elo {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .price-elo strong {
+      font-family: var(--font-num);
+      font-size: 50px;
+      font-weight: 700;
+      line-height: 0.92;
+      color: var(--lime);
+      text-shadow: 2px 2px 0 var(--ink);
+    }
+    .price-elo span {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ice);
+    }
+    .label-rank-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-sticker {
+      background: var(--ice);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .mini-sticker.lime {
+      background: var(--lime);
+    }
+    .label-progress {
+      margin-top: 10px;
+    }
+    .label-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #D7E6FF;
+      margin-bottom: 4px;
+    }
+    .soda-bar {
+      height: 10px;
+      background: var(--cobalt-deep);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .soda-bar span {
+      display: block;
+      height: 100%;
+      width: 82%;
+      background: var(--lime);
+    }
+
+    /* Animated Mascot Bottle */
+    .mascot-stage {
+      width: 112px;
+      height: 126px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .mascot-bounce {
+      transform-origin: 56px 96px;
+      animation: bottlePop 2.8s cubic-bezier(.34, 1.4, .64, 1) infinite;
+    }
+    .spark-twinkle {
+      animation: sparkPulse 2.8s ease-in-out infinite;
+    }
+    @keyframes bottlePop {
+      0%, 22% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+      32% { transform: translateY(3px) scale(1.06, 0.92); }
+      52% { transform: translateY(-18px) rotate(-14deg) scale(0.96, 1.04); }
+      68% { transform: translateY(2px) rotate(4deg) scale(1.07, 0.91); }
+      78%, 100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+    }
+    @keyframes sparkPulse {
+      0%, 60%, 100% { opacity: 0.25; transform: scale(0.85); }
+      70% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .label-cta-wrap {
+      padding: 0 12px 12px;
+    }
+    .btn-lime-pop {
+      width: 100%;
+      min-height: 58px;
+      background: var(--lime);
+      color: var(--ink);
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-lime-pop:active {
+      transform: translate(2px, 2px);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-lime-pop strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 23px;
+      line-height: 1.05;
+      text-align: left;
+    }
+    .btn-lime-pop small {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #263410;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .btn-go-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    /* 2x2 Sticker Pack Mode Grid */
+    .pack-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .pack-btn {
+      min-height: 88px;
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+    .pack-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+    .pack-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .pack-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      display: grid;
+      place-items: center;
+    }
+    .pack-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink-sub);
+    }
+    .pack-btn strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-top: 6px;
+    }
+    .pack-btn small {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-top: 2px;
+    }
+
+    /* Receipt Barcode University Rivalry Strip */
+    .barcode-strip {
+      width: 100%;
+      min-height: 64px;
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .barcode-pill {
+      display: inline-block;
+      background: var(--cherry);
+      color: var(--ice);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .barcode-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .barcode-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+    .barcode-gap {
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cobalt);
+      line-height: 1;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 2: TURN (DRINK SCANNER & STICKER JUDGE)
+    ───────────────────────────── */
+    .turn-score-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 16px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .ts-player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .ts-player.is-now {
+      background: var(--lime);
+      border: 2px solid var(--ink);
+    }
+    .ts-player.right {
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+    .ts-name {
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ts-bottles {
+      display: flex;
+      gap: 3px;
+      margin-top: 3px;
+    }
+    .ts-player.right .ts-bottles { justify-content: flex-end; }
+    .ts-num {
+      font-family: var(--font-num);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 0.9;
+      flex: none;
+    }
+    .ts-vs {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--cherry);
+    }
+
+    /* Camera Scanner Window */
+    .scanner-stage {
+      flex: 1 1 320px;
+      min-height: 310px;
+      background:
+        radial-gradient(circle at 50% 60%, #172B59 0%, #0B152E 75%);
+      border: var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .scanner-stage::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 30%;
+      background: linear-gradient(to bottom, rgba(227, 240, 255, 0.1), rgba(227, 240, 255, 0.02));
+      border-top: 2px dashed rgba(217, 249, 27, 0.55);
+      pointer-events: none;
+    }
+    .scanner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+      gap: 8px;
+    }
+    .rec-sticker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ice);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cherry);
+      animation: blinkRec 1.2s ease-in-out infinite;
+    }
+    @keyframes blinkRec {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .btn-sim-pop {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--lime);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scanner-center {
+      margin: auto;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .detect-frame {
+      border: 2.5px solid var(--mint-bright);
+      border-radius: 14px;
+      padding: 14px 24px 10px;
+      background: rgba(34, 201, 138, 0.1);
+      position: relative;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .scanner-stage.is-pop .detect-frame {
+      border-color: var(--lime);
+      background: rgba(217, 249, 27, 0.16);
+      transform: scale(1.03);
+    }
+    .detect-sticker {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      background: var(--mint-bright);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 2px 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .scanner-stage.is-pop .detect-sticker {
+      background: var(--lime);
+    }
+
+    /* Die-cut Slap Sticker Overlay (CSS motion) */
+    .slap-sticker {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 4;
+    }
+    .scanner-stage.is-pop .slap-sticker {
+      animation: stickerSlap 0.45s cubic-bezier(.18, 1.38, .36, 1) forwards;
+    }
+    .slap-badge {
+      background: var(--lime);
+      color: var(--ink);
+      border: 3.5px solid var(--ink);
+      border-radius: 18px;
+      padding: 10px 22px;
+      box-shadow: 0 0 0 4px var(--ice), 6px 6px 0 var(--ink);
+      font-family: var(--font-display);
+      font-size: 32px;
+      transform: rotate(-6deg);
+    }
+    @keyframes stickerSlap {
+      0% { opacity: 0; transform: scale(1.9) rotate(-18deg); }
+      68% { opacity: 1; transform: scale(0.94) rotate(-5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+    }
+
+    .scanner-foot {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: #D7E6FF;
+    }
+
+    /* Judge Meter Card */
+    .pop-judge-card {
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      padding: 12px 14px;
+    }
+    .pop-judge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pop-judge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--mint);
+      color: var(--ice);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .pop-judge-card.done .pop-judge-pill {
+      background: var(--cherry);
+    }
+    .pop-judge-sec {
+      font-family: var(--font-num);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 0.95;
+      color: var(--ink);
+    }
+    .pop-judge-sec small {
+      font-size: 15px;
+      color: var(--ink-sub);
+    }
+    .bubble-track {
+      margin-top: 10px;
+      height: 16px;
+      background: var(--sky);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px;
+      overflow: hidden;
+    }
+    .bubble-fill {
+      height: 100%;
+      width: 60%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--mint-bright) 0 10px,
+        #18B178 10px 20px
+      );
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .pop-judge-card.done .bubble-fill {
+      width: 100%;
+      background: var(--lime);
+    }
+    .pop-judge-sub {
+      margin: 7px 0 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .pop-turn-btns {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .btn-cobalt {
+      min-height: 52px;
+      background: var(--cobalt);
+      color: var(--ice);
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      font-size: 16px;
+      font-weight: 900;
+      padding: 0 16px;
+    }
+    .btn-cobalt:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+    .btn-ice {
+      min-height: 52px;
+      min-width: 74px;
+      background: var(--ice);
+      color: var(--ink);
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      font-size: 14px;
+      font-weight: 900;
+      padding: 0 14px;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 3: RESULT (RECEIPT & STICKER SHEET)
+    ───────────────────────────── */
+    .win-label-hero {
+      background: var(--cobalt);
+      color: var(--ice);
+      border: var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow-md);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .win-sticker-ribbon {
+      display: inline-block;
+      background: var(--lime);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 3px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      transform: rotate(-2deg);
+      box-shadow: var(--shadow-sm);
+      animation: stickerPop 0.45s cubic-bezier(.18, 1.38, .36, 1) both;
+    }
+    @keyframes stickerPop {
+      0% { opacity: 0; transform: scale(1.4) rotate(-8deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+    }
+    .win-top-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .win-headline {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 36px;
+      line-height: 1.04;
+      color: var(--ice);
+    }
+    .win-vs-sub {
+      margin: 5px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #D7E6FF;
+    }
+    .win-score-pill {
+      background: var(--ice);
+      color: var(--ink);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-num);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1;
+      flex: none;
+    }
+    .win-score-pill span {
+      color: var(--cherry);
+    }
+
+    /* Nutrition-Facts Style Elo Settlement Card */
+    .spec-receipt {
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .spec-receipt-head {
+      background: var(--ink);
+      color: var(--ice);
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .spec-receipt-head span {
+      font-family: var(--font-mono);
+      color: var(--lime);
+      font-size: 11px;
+    }
+    .spec-elo-big {
+      padding: 14px;
+      border-bottom: 2px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .spec-elo-nums {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .spec-elo-prev {
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      text-decoration: line-through;
+    }
+    .spec-elo-now {
+      font-family: var(--font-num);
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 0.9;
+      color: var(--cobalt);
+    }
+    .spec-delta-sticker {
+      background: var(--lime);
+      color: var(--ink);
+      border: var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transform: rotate(2deg);
+    }
+    .spec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1.5px dashed #B5C5DF;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .spec-row:last-child { border-bottom: 0; }
+    .spec-row small {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+    .pop-rank-up {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--sky);
+      color: var(--cobalt);
+      border: 1.5px solid var(--cobalt);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 12px;
+      font-weight: 900;
+      animation: popFloat 1.7s ease-in-out infinite;
+    }
+    @keyframes popFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    /* Match Stamp Acceptance */
+    .stamp-list {
+      display: grid;
+      gap: 8px;
+    }
+    .stamp-row {
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stamp-row strong { font-size: 14px; font-weight: 900; }
+    .stamp-ok-badge {
+      background: #DEF7EC;
+      color: var(--mint);
+      border: 2px solid var(--mint);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .stamp-btns { display: flex; gap: 6px; }
+    .btn-stamp-ok {
+      min-height: 44px;
+      min-width: 56px;
+      padding: 0 12px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--mint);
+      color: var(--ice);
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .btn-stamp-no {
+      min-height: 44px;
+      min-width: 56px;
+      padding: 0 12px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--ice);
+      color: var(--cherry);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .pop-result-actions {
+      display: grid;
+      gap: 8px;
+    }
+    .pop-result-sub {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* ─────────────────────────────
+       SCREEN 4: RANKING (FRIDGE TRAY PODIUM)
+    ───────────────────────────── */
+    .pop-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--sky);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 4px;
+    }
+    .pop-tab {
+      min-height: 44px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink-sub);
+    }
+    .pop-tab.active {
+      background: var(--cobalt);
+      color: var(--ice);
+      border-color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Cold Drink Shelf Podium */
+    .tray-podium {
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      padding: 14px 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1.14fr 1fr;
+      align-items: end;
+      gap: 8px;
+    }
+    .can-card {
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 6px 10px;
+      text-align: center;
+      background: var(--soda);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .can-card.first {
+      background: var(--cobalt);
+      color: var(--ice);
+      box-shadow: var(--shadow-sm);
+      padding-top: 12px;
+    }
+    .can-rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--ice);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-family: var(--font-num);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .can-card.first .can-rank-pill {
+      background: var(--lime);
+    }
+    .can-name {
+      font-size: 13px;
+      font-weight: 900;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .can-pts {
+      font-family: var(--font-num);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--cobalt);
+    }
+    .can-card.first .can-pts {
+      color: var(--lime);
+      font-size: 23px;
+    }
+    .can-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .can-card.first .can-sub {
+      color: #D7E6FF;
+    }
+
+    /* Ranking Sticker Rows */
+    .pop-rank-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .pop-rank-item {
+      background: var(--ice);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .pop-rank-item.is-me {
+      background: #EDF9C6;
+      border-color: var(--ink);
+    }
+    .pop-pos {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--sky);
+      border: 2px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-num);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .pop-info { min-width: 0; }
+    .pop-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pop-name {
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .up-sticker {
+      background: var(--lime);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      animation: popFloat 1.9s ease-in-out infinite;
+    }
+    .pop-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-top: 2px;
+    }
+    .pop-score {
+      text-align: right;
+    }
+    .pop-score strong {
+      display: block;
+      font-family: var(--font-num);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--cobalt);
+    }
+    .pop-score small {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .my-fridge-bar {
+      background: var(--cobalt);
+      color: var(--ice);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .my-fridge-bar strong { display: block; font-size: 13px; }
+    .my-fridge-bar div span { font-size: 11px; color: #D7E6FF; }
+    .my-fridge-pt {
+      font-family: var(--font-num);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--lime);
+      line-height: 1;
+    }
+
+    /* ─────────────────────────────
+       BOTTOM NAVIGATION DOCK
+    ───────────────────────────── */
+    .pop-dock {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      height: 60px;
+      background: var(--ice);
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 4px;
+      gap: 4px;
+      z-index: 20;
+    }
+    .dock-btn {
+      min-height: 44px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink-sub);
+    }
+    .dock-btn.active {
+      background: var(--lime);
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    @media (max-width: 365px) {
+      .screen { padding: 10px 10px 78px; gap: 10px; }
+      .label-body { grid-template-columns: 1fr 96px; padding: 12px 12px 10px; }
+      .mascot-stage { width: 96px; height: 112px; }
+      .price-elo strong { font-size: 42px; }
+      .btn-lime-pop strong { font-size: 20px; }
+      .tray-podium { gap: 6px; padding: 12px 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mascot-bounce, .spark-twinkle, .rec-dot, .pop-rank-up, .up-sticker, .win-sticker-ribbon {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Desktop Preview Switcher -->
+  <div class="preview-bar" role="navigation" aria-label="시안 Y 화면 전환">
+    <span>시안 Y · 편의점 팝</span>
+    <button class="preview-btn active" data-jump="home">1. 홈</button>
+    <button class="preview-btn" data-jump="turn">2. 던지는 턴</button>
+    <button class="preview-btn" data-jump="result">3. 결과</button>
+    <button class="preview-btn" data-jump="ranking">4. 랭킹(대학)</button>
+  </div>
+
+  <div class="phone-shell">
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 1: HOME
+    ═══════════════════════════════════════ -->
+    <section id="screen-home" class="screen active" aria-label="홈 화면">
+      <header class="pop-head">
+        <div class="pop-logo-pill">
+          <!-- Mini Bottle Mascot Mark SVG -->
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="10" y="2" width="8" height="4" rx="1.5" fill="#C81441" stroke="#0C1838" stroke-width="2"/>
+            <path d="M10.5 6H17.5V9L21 12.5V23C21 24.7 19.7 26 18 26H10C8.3 26 7 24.7 7 23V12.5L10.5 9V6Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2"/>
+            <path d="M8 18.5C11 17 14 20 20 18.5V23C20 24.1 19.1 25 18 25H10C8.9 25 8 24.1 8 23V18.5Z" fill="#0086C4"/>
+            <circle cx="12" cy="14" r="1.2" fill="#0C1838"/>
+            <circle cx="16" cy="14" r="1.2" fill="#0C1838"/>
+          </svg>
+          <span class="pop-logo-text"><em>톡!</em> 병세우기</span>
+        </div>
+        <button class="sticker-school" data-jump="ranking" type="button">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#0C1838" stroke-width="2.2" aria-hidden="true">
+            <path d="M10 2L18 6.5L10 11L2 6.5L10 2Z"/>
+            <path d="M5 8.5V14.5C5 14.5 7 16.5 10 16.5C13 16.5 15 14.5 15 14.5V8.5"/>
+          </svg>
+          연세대 1위
+        </button>
+      </header>
+
+      <!-- Cobalt PET Drink Label Hero -->
+      <div class="label-hero">
+        <div class="label-spec-bar">
+          <span>골드 티어 / 전국 13위</span>
+          <span class="label-spec-tag">500mL · SEASON 04</span>
+        </div>
+
+        <div class="label-body">
+          <div>
+            <p class="player-nick">물병킬러민수</p>
+            <div class="price-elo">
+              <strong>1,124</strong>
+              <span>PT</span>
+            </div>
+            <div class="label-rank-row">
+              <span class="mini-sticker lime">교내 2위</span>
+              <span class="mini-sticker">14승 6패</span>
+            </div>
+            <div class="label-progress">
+              <div class="label-progress-meta">
+                <span>플래티넘까지 26 PT</span>
+                <span class="mono">82%</span>
+              </div>
+              <div class="soda-bar" aria-hidden="true"><span></span></div>
+            </div>
+          </div>
+
+          <!-- Bespoke Expressive PET Bottle Character SVG -->
+          <div class="mascot-stage" aria-hidden="true">
+            <svg width="110" height="124" viewBox="0 0 110 124" fill="none">
+              <!-- Twinkle sparks -->
+              <g class="spark-twinkle">
+                <path d="M18 26L21 18L24 26L32 29L24 32L21 40L18 32L10 29L18 26Z" fill="#D9F91B" stroke="#0C1838" stroke-width="1.5"/>
+                <circle cx="94" cy="34" r="4.5" fill="#D9F91B" stroke="#0C1838" stroke-width="1.5"/>
+              </g>
+              <!-- Shadow on shelf -->
+              <ellipse cx="56" cy="112" rx="26" ry="5" fill="#073199"/>
+              <!-- Bouncing Mascot Bottle -->
+              <g class="mascot-bounce">
+                <!-- Cap -->
+                <rect x="44" y="14" width="24" height="10" rx="3" fill="#C81441" stroke="#0C1838" stroke-width="2.6"/>
+                <line x1="49" y1="16" x2="49" y2="22" stroke="#0C1838" stroke-width="1.6"/>
+                <line x1="56" y1="16" x2="56" y2="22" stroke="#0C1838" stroke-width="1.6"/>
+                <line x1="63" y1="16" x2="63" y2="22" stroke="#0C1838" stroke-width="1.6"/>
+                <!-- Bottle Body -->
+                <path d="M46 24H66V33L78 46V98C78 103.5 73.5 108 68 108H44C38.5 108 34 103.5 34 98V46L46 33V24Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2.8"/>
+                <!-- Water fill (1/3) -->
+                <path d="M36 78C43 74 49 82 56 78C63 74 69 80 76 78V98C76 102.4 72.4 106 68 106H44C39.6 106 36 102.4 36 98V78Z" fill="#0086C4"/>
+                <!-- Water highlight bubble -->
+                <circle cx="46" cy="91" r="3" fill="#E3F0FF"/>
+                <circle cx="53" cy="97" r="2" fill="#E3F0FF"/>
+                <!-- Label Band with Face -->
+                <rect x="35.5" y="49" width="41" height="24" fill="#D9F91B" stroke="#0C1838" stroke-width="2.2"/>
+                <circle cx="48" cy="59" r="2.6" fill="#0C1838"/>
+                <circle cx="64" cy="59" r="2.6" fill="#0C1838"/>
+                <path d="M51 64C53 67.5 59 67.5 61 64" stroke="#0C1838" stroke-width="2.3" stroke-linecap="round"/>
+                <!-- Highlight streak -->
+                <path d="M41 37L46 32" stroke="#0086C4" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Acid Lime Primary CTA -->
+        <div class="label-cta-wrap">
+          <button class="btn-lime-pop" data-jump="turn" type="button">
+            <span>
+              <strong>지금 바로 한 판 붙기!</strong>
+              <small>온라인 빠른 매칭 · 지금 42명 대기 중</small>
+            </span>
+            <span class="btn-go-circle" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D9F91B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12H19M13 6L19 12L13 18"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2x2 Sticker Pack Mode Grid -->
+      <div class="pack-grid" role="group" aria-label="대결 모드">
+        <button class="pack-btn" data-jump="turn" type="button">
+          <div class="pack-top">
+            <span class="pack-icon" style="background:#E3F0FF">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A45D1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21V19C17 16.8 15.2 15 13 15H5C2.8 15 1 16.8 1 19V21"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21V19C23 17.2 21.8 15.7 20 15.2"/>
+                <path d="M16 3.2C17.8 3.7 19 5.2 19 7C19 8.8 17.8 10.3 16 10.8"/>
+              </svg>
+            </span>
+            <span class="pack-tag">CODE</span>
+          </div>
+          <div>
+            <strong>친구 친선전</strong>
+            <small>방 코드로 영상 대결</small>
+          </div>
+        </button>
+
+        <button class="pack-btn" data-jump="turn" type="button">
+          <div class="pack-top">
+            <span class="pack-icon" style="background:#FFE4EA">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C81441" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="20" rx="2.5"/>
+                <line x1="6" y1="12" x2="18" y2="12"/>
+                <circle cx="12" cy="7" r="1.2" fill="#C81441"/>
+                <circle cx="12" cy="17" r="1.2" fill="#C81441"/>
+              </svg>
+            </span>
+            <span class="pack-tag">2P</span>
+          </div>
+          <div>
+            <strong>폰 한 대 대결</strong>
+            <small>옆 친구랑 번갈아</small>
+          </div>
+        </button>
+
+        <button class="pack-btn" data-jump="turn" type="button">
+          <div class="pack-top">
+            <span class="pack-icon" style="background:#F2FDB0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0C1838" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="12" cy="12" r="1.2" fill="#0C1838"/>
+              </svg>
+            </span>
+            <span class="pack-tag">10X</span>
+          </div>
+          <div>
+            <strong>혼자 10회 도전</strong>
+            <small>연속 착지 기록 깨기</small>
+          </div>
+        </button>
+
+        <button class="pack-btn" data-jump="ranking" type="button">
+          <div class="pack-top">
+            <span class="pack-icon" style="background:#DFF7EE">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#087F5B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 21C12 21 19 14.8 19 9.5C19 5.9 15.9 3 12 3C8.1 3 5 5.9 5 9.5C5 14.8 12 21 12 21Z"/>
+                <circle cx="12" cy="9.5" r="2.5"/>
+              </svg>
+            </span>
+            <span class="pack-tag">MAPO</span>
+          </div>
+          <div>
+            <strong>우리 동네</strong>
+            <small>마포구 18명 접속 중</small>
+          </div>
+        </button>
+      </div>
+
+      <!-- Barcode University Live Strip -->
+      <button class="barcode-strip" data-jump="ranking" type="button">
+        <div>
+          <span class="barcode-pill">대학 대항전 LIVE</span>
+          <div class="barcode-title">연세대 1위 지키는 중!<br>고려대가 14점 차로 추격</div>
+        </div>
+        <div class="barcode-right">
+          <span class="barcode-gap">+14</span>
+          <!-- Crisp Decorative Barcode SVG -->
+          <svg width="34" height="36" viewBox="0 0 34 36" fill="#0C1838" aria-hidden="true">
+            <rect x="0" y="2" width="3" height="32"/>
+            <rect x="5" y="2" width="1.5" height="32"/>
+            <rect x="9" y="2" width="4" height="32"/>
+            <rect x="15" y="2" width="2" height="32"/>
+            <rect x="19" y="2" width="1.5" height="32"/>
+            <rect x="23" y="2" width="4" height="32"/>
+            <rect x="29" y="2" width="2" height="32"/>
+            <rect x="32.5" y="2" width="1.5" height="32"/>
+          </svg>
+        </div>
+      </button>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 2: TURN (THROW & JUDGE)
+    ═══════════════════════════════════════ -->
+    <section id="screen-turn" class="screen no-nav" aria-label="던지는 턴 화면">
+      <div class="turn-score-strip">
+        <div class="ts-player is-now">
+          <div style="min-width:0">
+            <div class="ts-name">물병킬러민수</div>
+            <div class="ts-bottles" aria-label="1차 성공, 2차 진행 중">
+              <!-- Upright Bottle icons instead of unicode dots -->
+              <svg width="11" height="16" viewBox="0 0 12 18" fill="#087F5B" stroke="#0C1838" stroke-width="1.4"><rect x="4" y="1" width="4" height="2.5"/><path d="M4.5 3.5H7.5L9.5 6.5V16H2.5V6.5L4.5 3.5Z"/></svg>
+              <svg width="11" height="16" viewBox="0 0 12 18" fill="#FFFFFF" stroke="#0A45D1" stroke-width="1.6"><rect x="4" y="1" width="4" height="2.5"/><path d="M4.5 3.5H7.5L9.5 6.5V16H2.5V6.5L4.5 3.5Z"/></svg>
+              <svg width="11" height="16" viewBox="0 0 12 18" fill="none" stroke="#3F4E73" stroke-width="1.3"><path d="M4.5 3.5H7.5L9.5 6.5V16H2.5V6.5L4.5 3.5Z"/></svg>
+            </div>
+          </div>
+          <span class="ts-num">1</span>
+        </div>
+
+        <span class="ts-vs">VS</span>
+
+        <div class="ts-player right">
+          <div style="min-width:0">
+            <div class="ts-name">안암스핀</div>
+            <div class="ts-bottles" aria-label="1차 성공, 2차 실패">
+              <svg width="11" height="16" viewBox="0 0 12 18" fill="#087F5B" stroke="#0C1838" stroke-width="1.4"><rect x="4" y="1" width="4" height="2.5"/><path d="M4.5 3.5H7.5L9.5 6.5V16H2.5V6.5L4.5 3.5Z"/></svg>
+              <svg width="11" height="16" viewBox="0 0 12 18" fill="none" stroke="#C81441" stroke-width="1.6"><path d="M2.5 5L9.5 14M9.5 5L2.5 14"/></svg>
+              <svg width="11" height="16" viewBox="0 0 12 18" fill="none" stroke="#3F4E73" stroke-width="1.3"><path d="M4.5 3.5H7.5L9.5 6.5V16H2.5V6.5L4.5 3.5Z"/></svg>
+            </div>
+          </div>
+          <span class="ts-num">1</span>
+        </div>
+      </div>
+
+      <!-- Cold Drink Scanner Camera Stage -->
+      <div id="pop-stage" class="scanner-stage">
+        <div class="scanner-top">
+          <span class="rec-sticker"><i class="rec-dot" aria-hidden="true"></i> 2라운드 · 내 차례</span>
+          <button id="btn-pop-sim" class="btn-sim-pop" type="button">착지 순간 보기</button>
+        </div>
+
+        <div class="scanner-center">
+          <div class="detect-frame">
+            <span id="pop-detect-tag" class="detect-sticker">BOTTLE 96% · 직립!</span>
+            <svg width="76" height="146" viewBox="0 0 76 146" fill="none" aria-label="카메라에 인식된 병">
+              <rect x="28" y="6" width="20" height="10" rx="3" fill="#C81441" stroke="#FFFFFF" stroke-width="2"/>
+              <path d="M30 16H46V26L58 39V132C58 136.4 54.4 140 50 140H26C21.6 140 18 136.4 18 132V39L30 26V16Z" fill="rgba(255,255,255,0.14)" stroke="#FFFFFF" stroke-width="2.4"/>
+              <path d="M20 98C28 94 34 102 42 98C50 94 53 99 56 98V132C56 135.3 53.3 138 50 138H26C22.7 138 20 135.3 20 132V98Z" fill="#00A8E8" opacity="0.85"/>
+              <rect x="20" y="58" width="36" height="22" rx="4" fill="#D9F91B" stroke="#0C1838" stroke-width="1.8"/>
+              <circle cx="32" cy="67" r="2.2" fill="#0C1838"/>
+              <circle cx="44" cy="67" r="2.2" fill="#0C1838"/>
+              <path d="M35 72C37 74.5 39 74.5 41 72" stroke="#0C1838" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="slap-sticker" aria-hidden="true">
+          <div class="slap-badge">착! 완벽 착지!</div>
+        </div>
+
+        <div class="scanner-foot">
+          <span>착지선 안쪽 정지 확인</span>
+          <span class="mono">RATIO 2.4x · 42ms</span>
+        </div>
+      </div>
+
+      <!-- Judge Gauge Card -->
+      <div id="pop-judge" class="pop-judge-card">
+        <div class="pop-judge-row">
+          <span id="pop-pill" class="pop-judge-pill">서 있음 유지 중</span>
+          <span id="pop-sec" class="pop-judge-sec">0.6<small> / 1.0초</small></span>
+        </div>
+        <div class="bubble-track" aria-label="1초 정지 진행 게이지">
+          <div class="bubble-fill"></div>
+        </div>
+        <p class="pop-judge-sub">
+          <span id="pop-hint">흔들리지 않았어요! 0.4초만 더!</span>
+          <span class="mono">4.2s LEFT</span>
+        </p>
+      </div>
+
+      <div class="pop-turn-btns">
+        <button class="btn-cobalt" data-jump="result" type="button">경기 결과 보기</button>
+        <button class="btn-ice" data-jump="home" type="button">기권</button>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 3: RESULT
+    ═══════════════════════════════════════ -->
+    <section id="screen-result" class="screen" aria-label="경기 결과 화면">
+      <div class="win-label-hero">
+        <span class="win-sticker-ribbon">PERFECT LANDING · WIN</span>
+        <div class="win-top-flex">
+          <div>
+            <h1 class="win-headline">물병킬러민수<br>짜릿한 승리!</h1>
+            <p class="win-vs-sub">상대: 안암스핀 (고려대학교)</p>
+          </div>
+          <div class="win-score-pill">2 <span>:</span> 1</div>
+        </div>
+      </div>
+
+      <!-- Nutrition Facts Style Elo Receipt -->
+      <div class="spec-receipt">
+        <div class="spec-receipt-head">
+          <strong>경기 정산표</strong>
+          <span>ELO SETTLEMENT</span>
+        </div>
+        <div class="spec-elo-big">
+          <div>
+            <span style="display:block;font-size:11px;font-weight:800;color:var(--ink-sub);margin-bottom:3px;">내 ELO 점수</span>
+            <div class="spec-elo-nums">
+              <span class="spec-elo-prev">1,124</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0C1838" stroke-width="2.6" aria-hidden="true">
+                <path d="M5 12H19M13 6L19 12L13 18"/>
+              </svg>
+              <span class="spec-elo-now">1,142</span>
+            </div>
+          </div>
+          <div class="spec-delta-sticker">+18 PT</div>
+        </div>
+        <div class="spec-row">
+          <span>전국 개인 순위</span>
+          <span class="pop-rank-up">▲ 3위 상승 · 10위</span>
+        </div>
+        <div class="spec-row">
+          <span>다음 티어 (플래티넘)</span>
+          <small>단 8 PT 남음</small>
+        </div>
+        <div class="spec-row">
+          <span>대학 대항전 적립</span>
+          <span style="color:var(--cobalt)">연세대학교 +18 PT</span>
+        </div>
+      </div>
+
+      <!-- Result Acceptance Stamps -->
+      <div class="stamp-list">
+        <div class="stamp-row">
+          <strong>물병킬러민수 (나)</strong>
+          <span class="stamp-ok-badge">인정 도장 쾅!</span>
+        </div>
+        <div class="stamp-row">
+          <strong>안암스핀</strong>
+          <div class="stamp-btns">
+            <button class="btn-stamp-ok" type="button">인정</button>
+            <button class="btn-stamp-no" type="button">거부</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pop-result-actions">
+        <button class="btn-lime-pop" data-jump="turn" type="button" style="min-height:54px">
+          <span>
+            <strong style="font-size:20px">한 판 더 던지기!</strong>
+          </span>
+          <span class="btn-go-circle" style="width:34px;height:34px" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#D9F91B" stroke-width="2.8" stroke-linecap="round">
+              <path d="M21 12A9 9 0 1 1 18.3 5.7M21 4V9H16"/>
+            </svg>
+          </span>
+        </button>
+        <div class="pop-result-sub">
+          <button class="btn-cobalt" data-jump="ranking" type="button" style="min-height:48px;font-size:14px">대학 랭킹 보기</button>
+          <button class="btn-ice" data-jump="home" type="button" style="min-height:48px;font-size:14px">홈으로</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SCREEN 4: RANKING (UNIVERSITY + PERSONAL)
+    ═══════════════════════════════════════ -->
+    <section id="screen-ranking" class="screen" aria-label="랭킹 화면">
+      <header class="pop-head">
+        <div class="pop-logo-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A45D1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5A2.5 2.5 0 0 1 2 6.5V5H6"/>
+            <path d="M18 9H19.5A2.5 2.5 0 0 0 22 6.5V5H18"/>
+            <path d="M6 4H18V10C18 13.3 15.3 16 12 16C8.7 16 6 13.3 6 10V4Z"/>
+            <path d="M12 16V20M8 20H16"/>
+          </svg>
+          <span class="pop-logo-text">랭킹 <em>보드</em></span>
+        </div>
+        <span class="sticker-school">64개교 대항전</span>
+      </header>
+
+      <div class="pop-tabs" role="tablist" aria-label="랭킹 분류">
+        <button class="pop-tab active" role="tab" aria-selected="true" data-ptab="univ" type="button">대학 대항전</button>
+        <button class="pop-tab" role="tab" aria-selected="false" data-ptab="all" type="button">전국 개인</button>
+        <button class="pop-tab" role="tab" aria-selected="false" data-ptab="school" type="button">우리 학교</button>
+      </div>
+
+      <!-- Cold Drink Tray Podium -->
+      <div id="pop-podium" class="tray-podium">
+        <article class="can-card">
+          <span class="can-rank-pill">2위</span>
+          <svg width="28" height="36" viewBox="0 0 28 36" fill="none" aria-hidden="true">
+            <rect x="9" y="2" width="10" height="4" rx="1.5" fill="#C81441" stroke="#0C1838" stroke-width="1.8"/>
+            <path d="M9.5 6H18.5V10L23 14.5V31C23 32.7 21.7 34 20 34H8C6.3 34 5 32.7 5 31V14.5L9.5 10V6Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2"/>
+            <rect x="6" y="18" width="16" height="9" fill="#8C1D40"/>
+          </svg>
+          <div class="can-name">고려대학교</div>
+          <div class="can-pts">48,906</div>
+          <div class="can-sub">142명 참여</div>
+        </article>
+
+        <article class="can-card first">
+          <span class="can-rank-pill">1위</span>
+          <svg width="34" height="44" viewBox="0 0 34 44" fill="none" aria-hidden="true">
+            <path d="M9 7L12 1L17 5L22 1L25 7H9Z" fill="#D9F91B" stroke="#0C1838" stroke-width="1.6"/>
+            <rect x="12" y="8" width="10" height="4" rx="1.5" fill="#D9F91B" stroke="#0C1838" stroke-width="1.8"/>
+            <path d="M12.5 12H21.5V16L27 21V39C27 40.7 25.7 42 24 42H10C8.3 42 7 40.7 7 39V21L12.5 16V12Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2"/>
+            <rect x="8" y="25" width="18" height="10" fill="#0086C4"/>
+          </svg>
+          <div class="can-name">연세대학교</div>
+          <div class="can-pts">48,920</div>
+          <div class="can-sub">158명 · 신촌물병왕</div>
+        </article>
+
+        <article class="can-card">
+          <span class="can-rank-pill">3위</span>
+          <svg width="28" height="36" viewBox="0 0 28 36" fill="none" aria-hidden="true">
+            <rect x="9" y="2" width="10" height="4" rx="1.5" fill="#0A45D1" stroke="#0C1838" stroke-width="1.8"/>
+            <path d="M9.5 6H18.5V10L23 14.5V31C23 32.7 21.7 34 20 34H8C6.3 34 5 32.7 5 31V14.5L9.5 10V6Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2"/>
+            <rect x="6" y="18" width="16" height="9" fill="#173472"/>
+          </svg>
+          <div class="can-name">서울대학교</div>
+          <div class="can-pts">44,310</div>
+          <div class="can-sub">119명 참여</div>
+        </article>
+      </div>
+
+      <!-- 4th ~ 7th Sticker Rows -->
+      <ol id="pop-rank-list" class="pop-rank-list">
+        <li class="pop-rank-item">
+          <span class="pop-pos">4</span>
+          <div class="pop-info">
+            <div class="pop-name-row">
+              <span class="pop-name">성균관대학교</span>
+              <span class="up-sticker">▲2</span>
+            </div>
+            <div class="pop-sub">참여 98명 · 대표 율전스핀</div>
+          </div>
+          <div class="pop-score">
+            <strong>41,880</strong>
+            <small>PT</small>
+          </div>
+        </li>
+        <li class="pop-rank-item">
+          <span class="pop-pos">5</span>
+          <div class="pop-info">
+            <div class="pop-name-row">
+              <span class="pop-name">한양대학교</span>
+            </div>
+            <div class="pop-sub">참여 91명 · 대표 왕십리플립</div>
+          </div>
+          <div class="pop-score">
+            <strong>40,515</strong>
+            <small>PT</small>
+          </div>
+        </li>
+        <li class="pop-rank-item">
+          <span class="pop-pos">6</span>
+          <div class="pop-info">
+            <div class="pop-name-row">
+              <span class="pop-name">KAIST</span>
+              <span class="up-sticker">▲1</span>
+            </div>
+            <div class="pop-sub">참여 74명 · 대표 물역학석사</div>
+          </div>
+          <div class="pop-score">
+            <strong>38,240</strong>
+            <small>PT</small>
+          </div>
+        </li>
+        <li class="pop-rank-item">
+          <span class="pop-pos">7</span>
+          <div class="pop-info">
+            <div class="pop-name-row">
+              <span class="pop-name">부산대학교</span>
+            </div>
+            <div class="pop-sub">참여 66명 · 대표 해운대생수</div>
+          </div>
+          <div class="pop-score">
+            <strong>35,990</strong>
+            <small>PT</small>
+          </div>
+        </li>
+      </ol>
+
+      <div class="my-fridge-bar">
+        <div>
+          <strong>내 학교 연세대학교 1위!</strong>
+          <span>내 개인 순위 전국 10위 · 골드</span>
+        </div>
+        <span class="my-fridge-pt">1,142</span>
+      </div>
+    </section>
+
+    <!-- Floating Sticker Dock Navigation -->
+    <nav id="pop-dock" class="pop-dock" aria-label="하단 메뉴">
+      <button class="dock-btn active" data-jump="home" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3L21 10.5V20A1 1 0 0 1 20 21H14.5V14.5H9.5V21H4A1 1 0 0 1 3 20V10.5Z"/>
+        </svg>
+        <span>홈</span>
+      </button>
+      <button class="dock-btn" data-jump="turn" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="13" rx="3"/>
+          <circle cx="12" cy="12.5" r="3"/>
+        </svg>
+        <span>대결</span>
+      </button>
+      <button class="dock-btn" data-jump="ranking" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 4H18V10C18 13.3 15.3 16 12 16C8.7 16 6 13.3 6 10V4Z"/>
+          <path d="M12 16V20M8 20H16"/>
+        </svg>
+        <span>랭킹</span>
+      </button>
+      <button class="dock-btn" data-jump="result" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 4H19V20L15.5 18L12 20L8.5 18L5 20V4Z"/>
+          <line x1="9" y1="9" x2="15" y2="9"/>
+          <line x1="9" y1="13" x2="13" y2="13"/>
+        </svg>
+        <span>기록</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const SCREENS = ['home', 'turn', 'result', 'ranking'];
+
+    function go(name) {
+      if (!SCREENS.includes(name)) name = 'home';
+      document.querySelectorAll('.screen').forEach((el) => {
+        el.classList.toggle('active', el.id === `screen-${name}`);
+      });
+      document.querySelectorAll('.preview-btn, .dock-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.jump === name);
+      });
+      document.getElementById('pop-dock').hidden = (name === 'turn');
+    }
+
+    document.querySelectorAll('[data-jump]').forEach((el) => {
+      el.addEventListener('click', () => go(el.dataset.jump));
+    });
+
+    // Interactive Success Sticker Slap Demo on Turn Screen
+    let popped = false;
+    const simBtn = document.getElementById('btn-pop-sim');
+    const stage = document.getElementById('pop-stage');
+    const judge = document.getElementById('pop-judge');
+
+    function setPopState(isDone) {
+      popped = isDone;
+      stage.classList.toggle('is-pop', popped);
+      judge.classList.toggle('done', popped);
+      simBtn.textContent = popped ? '0.6초로 되돌리기' : '착지 순간 보기';
+      document.getElementById('pop-pill').textContent = popped ? '착지 성공 확정!' : '서 있음 유지 중';
+      document.getElementById('pop-sec').innerHTML = popped ? '1.0<small> / 1.0초</small>' : '0.6<small> / 1.0초</small>';
+      document.getElementById('pop-hint').textContent = popped ? '완벽 정지! 점수 +1점 획득!' : '흔들리지 않았어요! 0.4초만 더!';
+      document.getElementById('pop-detect-tag').textContent = popped ? 'PERFECT 1.0s!' : 'BOTTLE 96% · 직립!';
+    }
+    simBtn.addEventListener('click', () => setPopState(!popped));
+
+    // Interactive Ranking Tabs
+    const POP_RANKS = {
+      univ: {
+        top: [
+          { rank: '2위', name: '고려대학교', pts: '48,906', sub: '142명 참여', band: '#8C1D40', cap: '#C81441' },
+          { rank: '1위', name: '연세대학교', pts: '48,920', sub: '158명 · 신촌물병왕', band: '#0086C4', cap: '#D9F91B', first: true },
+          { rank: '3위', name: '서울대학교', pts: '44,310', sub: '119명 참여', band: '#173472', cap: '#0A45D1' },
+        ],
+        rows: [
+          { rank: 4, name: '성균관대학교', up: '▲2', sub: '참여 98명 · 대표 율전스핀', pts: '41,880' },
+          { rank: 5, name: '한양대학교', up: '', sub: '참여 91명 · 대표 왕십리플립', pts: '40,515' },
+          { rank: 6, name: 'KAIST', up: '▲1', sub: '참여 74명 · 대표 물역학석사', pts: '38,240' },
+          { rank: 7, name: '부산대학교', up: '', sub: '참여 66명 · 대표 해운대생수', pts: '35,990' },
+        ],
+      },
+      all: {
+        top: [
+          { rank: '2위', name: '안암스핀', pts: '1,421', sub: '고려대 · 마스터', band: '#8C1D40', cap: '#C81441' },
+          { rank: '1위', name: '신촌물병왕', pts: '1,448', sub: '연세대 · 마스터', band: '#0086C4', cap: '#D9F91B', first: true },
+          { rank: '3위', name: '관악착지', pts: '1,386', sub: '서울대 · 다이아', band: '#173472', cap: '#0A45D1' },
+        ],
+        rows: [
+          { rank: 8, name: '삼다수킬러', up: '▲1', sub: '한양대 · 다이아 · 32승 9패', pts: '1,218' },
+          { rank: 9, name: '물역학석사', up: '', sub: 'KAIST · 플래티넘 · 28승 11패', pts: '1,164' },
+          { rank: 10, name: '물병킬러민수 (나)', up: '▲3', sub: '연세대 · 골드 · 15승 6패', pts: '1,142', me: true },
+          { rank: 11, name: '해운대생수', up: '', sub: '부산대 · 골드 · 19승 12패', pts: '1,130' },
+        ],
+      },
+      school: {
+        top: [
+          { rank: '2위', name: '물병킬러민수', pts: '1,142', sub: '공학관 · 골드', band: '#087F5B', cap: '#D9F91B' },
+          { rank: '1위', name: '신촌물병왕', pts: '1,448', sub: '백양관 · 마스터', band: '#0086C4', cap: '#D9F91B', first: true },
+          { rank: '3위', name: '송도플립', pts: '1,118', sub: '국제캠 · 골드', band: '#173472', cap: '#0A45D1' },
+        ],
+        rows: [
+          { rank: 4, name: '독수리착지', up: '▲2', sub: '경영관 · 골드 · 12승 7패', pts: '1,089' },
+          { rank: 5, name: '무악생수', up: '', sub: '무악학사 · 실버 · 11승 9패', pts: '1,034' },
+          { rank: 6, name: '연희스핀', up: '▲1', sub: '연희관 · 실버 · 9승 8패', pts: '1,012' },
+          { rank: 7, name: '신촌500ml', up: '', sub: '중도 · 실버 · 7승 7패', pts: '994' },
+        ],
+      },
+    };
+
+    function bottleIconSvg(t) {
+      if (t.first) {
+        return `<svg width="34" height="44" viewBox="0 0 34 44" fill="none" aria-hidden="true">
+          <path d="M9 7L12 1L17 5L22 1L25 7H9Z" fill="#D9F91B" stroke="#0C1838" stroke-width="1.6"/>
+          <rect x="12" y="8" width="10" height="4" rx="1.5" fill="${t.cap}" stroke="#0C1838" stroke-width="1.8"/>
+          <path d="M12.5 12H21.5V16L27 21V39C27 40.7 25.7 42 24 42H10C8.3 42 7 40.7 7 39V21L12.5 16V12Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2"/>
+          <rect x="8" y="25" width="18" height="10" fill="${t.band}"/>
+        </svg>`;
+      }
+      return `<svg width="28" height="36" viewBox="0 0 28 36" fill="none" aria-hidden="true">
+        <rect x="9" y="2" width="10" height="4" rx="1.5" fill="${t.cap}" stroke="#0C1838" stroke-width="1.8"/>
+        <path d="M9.5 6H18.5V10L23 14.5V31C23 32.7 21.7 34 20 34H8C6.3 34 5 32.7 5 31V14.5L9.5 10V6Z" fill="#FFFFFF" stroke="#0C1838" stroke-width="2"/>
+        <rect x="6" y="18" width="16" height="9" fill="${t.band}"/>
+      </svg>`;
+    }
+
+    function renderPopRank(key) {
+      const data = POP_RANKS[key];
+      document.getElementById('pop-podium').innerHTML = data.top.map((t) => `
+        <article class="can-card ${t.first ? 'first' : ''}">
+          <span class="can-rank-pill">${t.rank}</span>
+          ${bottleIconSvg(t)}
+          <div class="can-name">${t.name}</div>
+          <div class="can-pts">${t.pts}</div>
+          <div class="can-sub">${t.sub}</div>
+        </article>
+      `).join('');
+      document.getElementById('pop-rank-list').innerHTML = data.rows.map((r) => `
+        <li class="pop-rank-item ${r.me ? 'is-me' : ''}">
+          <span class="pop-pos">${r.rank}</span>
+          <div class="pop-info">
+            <div class="pop-name-row">
+              <span class="pop-name">${r.name}</span>
+              ${r.up ? `<span class="up-sticker">${r.up}</span>` : ''}
+            </div>
+            <div class="pop-sub">${r.sub}</div>
+          </div>
+          <div class="pop-score">
+            <strong>${r.pts}</strong>
+            <small>PT</small>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    document.querySelectorAll('.pop-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.pop-tab').forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        renderPopRank(tab.dataset.ptab);
+      });
+    });
+
+    // Support URL query ?screen=home|turn|result|ranking&landed=1
+    const params = new URLSearchParams(location.search);
+    if (params.get('screen')) go(params.get('screen'));
+    if (params.get('landed') === '1') setPopState(true);
+  </script>
+</body>
+</html>

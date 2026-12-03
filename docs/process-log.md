@@ -261,3 +261,32 @@
 **남은 일**
 - [ ] 폰 두 대(서로 다른 통신사/와이파이)에서 영상 연결되는지 확인. 안 되는 경우가 많으면 TURN 서버(유료/무료 한도) 검토.
 - [ ] 학교 랭킹(학교 선택, 학교 1위) — 아이 개인정보: 실명·정확한 학교 반 정보는 받지 않는 방향으로.
+
+### 12단계: 대학교 랭킹 (Claude)
+**배경**: 초중고 학교 랭킹(`feature/school`, 11단계)은 보류. main 위에서 대학교 전용으로 따로 만든다(그 브랜치는 합치지 않음).
+
+**한 일**
+- `supabase/005_university.sql` (schema → 002 다음, 여러 번 실행해도 안전): profiles.university 칸(기본 '', 30자 이하), (university, elo) 인덱스.
+  - 앱은 대학교 칸을 직접 못 쓴다(칸 권한 안 줌). `set_university(이름)` 함수로만 저장·변경·지우기. 서버가 표기 통일을 한 번 더 하고 초·중·고등학교 이름, 한 글자 이름은 `BAD_UNIVERSITY`로 거부. 점수 칸 권한은 그대로.
+  - `university_ranking(top=5, min=3, limit)`: 대학별 상위 5명 평균 Elo, 3명 이상 모인 대학만 순위. anon도 조회 가능(프로필이 원래 공개 읽기).
+- `js/university.js`: `normalizeUniversity`(공백·특수문자 제거, "대학교"→"대", 끝의 "대학"→"대", "캠퍼스"→"캠", 30자), `universityError`, 랭킹 기준 상수(상위 5명, 최소 3명).
+- 서비스(supabase/mock 같은 모양): `setUniversity`, `getUniversityLeaderboard`, `getUniversityRanking`, `listUniversities`(입력 자동완성). `toProfile`에 university.
+- 🏆 랭킹 화면에 "대학교" 탭(탭 4개: 전국 · 우리 동네 · 대학교 · 티어). `js/online/university-screen.js`:
+  - 대학 대항: 순위, 대학 이름, 인원, 1위 선수, 평균 점수(티어 배지). 우리 대학은 강조하고 아래 고정. 3명이 안 되면 "N명 더 모이면 순위에 올라요".
+  - 우리 대학: 같은 대학 학생 Elo 순, 내 순위 강조·아래 고정.
+  - 내 대학교 설정/변경/지우기(두 번 눌러야 지움)를 이 탭 안에 둠(프로필 폼은 손대지 않음). 입력하면 "서울대로 저장돼요" 미리보기. 닉네임이 없으면 닉네임 정하기 안내.
+- `sw.js` 버전 11, 새 파일 캐시 목록 추가. README SQL 실행 순서에 005 추가.
+
+**확인**
+- PGlite(메모리 Postgres, Supabase 역할·기본 권한 흉내)에 schema → 002 → 005 → 005(재실행) 적용, 21개 검사 통과: 표기 통일, 고등학교·한 글자 거부, 대학교·elo 칸 직접 수정 거부, 닉네임 수정은 됨, 3명 미만 대학 제외, 상위 5명 평균, anon 조회 가능·저장 불가, 프로필 없으면 거부.
+- mock으로 브라우저 확인: 미설정·닉네임 없음 안내, 고등학교 거부 문구, 2명 대학 "1명 더" 안내, 서울대 변경 후 우리 대학 순위·내 행 강조, 지우기, 다른 탭 복귀. 콘솔 에러 없음.
+
+**남은 일**
+- [ ] 실제 Supabase에 `005_university.sql` 실행 (사용자)
+- [ ] 대학교를 자주 바꿔 여러 대학 점수에 끼는 것 막기(변경 횟수·간격 제한) 필요하면 검토
+- [ ] 같은 대학 다른 표기(예: "카이스트" / "KAIST" / "한국과학기술원")는 자동으로 못 합침. 많아지면 별칭 표 검토
+- [ ] 랭킹 기준 상수(상위 5명, 최소 3명)는 `config.js` 담당 작업과 합칠 때 옮길지 결정
+
+**주의할 점**
+- 표기 통일 규칙은 `js/university.js`와 `005_university.sql`의 `_normalize_university`가 같아야 한다.
+- `feature/school`과 합칠 때 index.html 랭킹 탭, home.js renderLeaderboard, 두 서비스의 toProfile·랭킹 함수, sw.js VERSION이 겹친다.

@@ -1,9 +1,11 @@
 // 홈(게임 로비)과 랭킹 화면
 import * as online from './online/service.js';
 import { TIERS, tierOf, tierBadge } from './tiers.js';
+import { createUniversityView } from './online/university-screen.js';
 
 export function createHome({ $, showScreen, onlineScreen }) {
   let lbScope = 'all';
+  const universityView = createUniversityView({ $, showScreen });
 
   // ── 홈
   async function renderHome() {
@@ -72,11 +74,19 @@ export function createHome({ $, showScreen, onlineScreen }) {
   async function renderLeaderboard() {
     const me = await online.getProfile().catch(() => null);
     const tiersView = lbScope === 'tiers';
+    const univView = lbScope === 'university';
     $('lb-tiers').hidden = !tiersView;
-    $('lb-list').hidden = tiersView;
-    $('lb-podium').hidden = tiersView;
+    $('lb-univ').hidden = !univView;
+    $('lb-region').hidden = univView;
+    $('lb-list').hidden = tiersView || univView;
+    $('lb-podium').hidden = tiersView || univView;
     $('lb-me').hidden = true;
     for (const el of document.querySelectorAll('[data-mock]')) el.hidden = !online.IS_MOCK;
+
+    if (univView) {
+      universityView.render();
+      return;
+    }
 
     if (tiersView) {
       $('lb-region').textContent = '온라인 대결 Elo 점수로 티어가 정해집니다. 시작은 실버(1000점).';

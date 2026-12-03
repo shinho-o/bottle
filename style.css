@@ -446,6 +446,21 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .tier-item .hint { margin: 0; }
 .tier-me { color: #93c5fd; font-weight: 800; }
 .tier-item.me { background: #1e3a5f; }
+
+/* 대학교 랭킹 */
+.tabs.tabs-4 { grid-template-columns: repeat(4, 1fr); }
+.tabs.tabs-2 { grid-template-columns: repeat(2, 1fr); }
+.univ { display: grid; gap: 10px; }
+.univ-me { display: grid; gap: 8px; }
+.univ-me.univ-me-set {
+  grid-template-columns: auto 1fr auto; align-items: center;
+  background: var(--panel); border-radius: 12px; padding: 8px 10px;
+}
+.univ-me-set strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.univ-me-set .btn-inline { min-height: 44px; }
+.univ-form { display: grid; gap: 8px; }
+.univ-form .btn-row .btn { min-height: 48px; }
+.univ-need { margin: 0; text-align: center; font-weight: 700; }
 .screen-form select {
   display: block; width: 100%; min-height: 52px; margin-top: 8px; padding: 0 12px;
   border: 1px solid var(--muted); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit;

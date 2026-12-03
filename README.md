@@ -119,8 +119,9 @@ PC에 웹캠이 있으면 그 카메라로 열립니다(후면 카메라가 없�
 ## 온라인 (Supabase)
 
 - 설정값: `js/config.js`의 `SUPABASE_URL`, `SUPABASE_KEY`(publishable 키. 공개되어도 되는 값). `service_role`/`secret` 키는 절대 넣지 않는다.
-- 처음 한 번: Supabase SQL Editor에서 `supabase/schema.sql` → `supabase/002_friends.sql` 순서로 실행, Authentication에서 **Allow anonymous sign-ins** 켜기.
-- 스키마를 고치면 해당 SQL을 다시 실행하면 된다(여러 번 실행해도 안전). `schema.sql`을 다시 실행했다면 `002_friends.sql`도 다시 실행한다.
+- 처음 한 번: Supabase SQL Editor에서 `supabase/schema.sql` → `supabase/002_friends.sql` → `supabase/005_university.sql` 순서로 실행, Authentication에서 **Allow anonymous sign-ins** 켜기.
+- 스키마를 고치면 해당 SQL을 다시 실행하면 된다(여러 번 실행해도 안전). `schema.sql`을 다시 실행했다면 그 뒤 번호 파일(`002_friends.sql`, `005_university.sql`)도 다시 실행한다.
+- 대학교 랭킹(`005_university.sql`): 프로필에 대학교 이름만 저장한다(실명·학번·학과 없음). 대학교 칸은 `set_university` 함수로만 바뀌고, 이름 표기(공백 제거, "○○대학교"→"○○대")는 `js/university.js`와 서버가 같은 규칙으로 맞춘다. 대학 대항 랭킹은 대학별 상위 5명 평균 Elo이며 3명 이상 모인 대학만 순위에 오른다.
 - 점수(Elo·승패)와 경기 결과는 서버 함수가 계산한다. 앱은 던지기 결과만 보낸다.
 - 서버 없이 화면만 보려면 `js/online/service.js`를 `mock-service.js`로 바꾼다.
 - Supabase 무료 프로젝트는 일주일 동안 사용이 없으면 일시정지된다. 대시보드에서 다시 켜면 된다.

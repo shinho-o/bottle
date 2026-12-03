@@ -1,5 +1,5 @@
 // 배포에 포함되는 앱 파일을 수정할 때마다 버전을 올린다.
-const VERSION = '10';
+const VERSION = '11';
 const PREFIX = `bottle:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 const appPaths = [
@@ -9,6 +9,7 @@ const appPaths = [
   'js/game-screen.js', 'js/ranking.js', 'js/games/bottle.js',
   'js/online/online-screen.js', 'js/online/mock-service.js', 'js/home.js', 'js/tiers.js',
   'js/online/service.js', 'js/online/supabase-service.js', 'js/online/friends-screen.js', 'js/online/video-link.js',
+  'js/university.js', 'js/online/university-screen.js',
 ];
 const libraries = [
   'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',

@@ -8,6 +8,7 @@
 //   matchInfo{ id, me: profile, opponent: player, firstId, roomCode? }
 import { CONFIG } from '../config.js';
 import { eloUpdate } from '../ranking.js';
+import { normalizeUniversity, universityError, UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS } from '../university.js';
 
 const PROFILE_KEY = 'bottle-flip.online-profile';
 const OPP_SUCCESS_RATE = 0.35;
@@ -210,6 +211,89 @@ export async function getRegionChampions() {
 }
 
 export const DISTANCE_LABEL = { near: '500m 이내', '1km': '1km 이내', '2km': '2km 이내' };
+
+// ── 대학교 랭킹 (가짜). 가상 선수 중 일부에 대학교를 붙인다 (기존 Elo 값이 바뀌지 않게 난수를 따로 씀)
+const FAKE_UNIVERSITIES = ['서울대', '연세대', '고려대', '한양대', '성균관대', '부산대', '카이스트', '경북대'];
+let fakeUnivs = null;
+function fakeUniversityOf(id) {
+  if (!fakeUnivs) {
+    const r = seeded(7);
+    // 앞쪽 대학일수록 인원이 많게, 일부는 미설정('')
+    fakeUnivs = new Map(fakePlayers().map((p) => {
+      const x = r();
+      return [p.id, x < 0.15 ? '' : FAKE_UNIVERSITIES[Math.floor(Math.pow(r(), 1.6) * FAKE_UNIVERSITIES.length)]];
+    }));
+  }
+  return fakeUnivs.get(id) ?? '';
+}
+
+function playersWithUniversity(me) {
+  const list = fakePlayers().map((p) => ({ ...p, university: fakeUniversityOf(p.id) }));
+  if (me) list.push({ ...me, university: me.university ?? '', me: true });
+  return list;
+}
+
+export async function setUniversity(name) {
+  await sleep(200);
+  if (!(await getProfile())) throw Object.assign(new Error('먼저 온라인 닉네임을 정해 주세요.'), { code: 'NO_PROFILE' });
+  const v = normalizeUniversity(name);
+  const msg = universityError(v);
+  if (msg) throw Object.assign(new Error(msg), { code: 'BAD_UNIVERSITY' });
+  return updateProfile({ university: v });
+}
+
+function aggregateUniversities(players, minMembers) {
+  const groups = new Map();
+  for (const p of players) {
+    if (!p.university) continue;
+    if (!groups.has(p.university)) groups.set(p.university, []);
+    groups.get(p.university).push(p);
+  }
+  return [...groups.entries()]
+    .map(([university, ps]) => {
+      ps.sort((a, b) => b.elo - a.elo);
+      const top = ps.slice(0, UNIVERSITY_TOP_N);
+      return {
+        university, members: ps.length,
+        score: Math.round(top.reduce((s, p) => s + p.elo, 0) / top.length),
+        topNickname: ps[0].nickname, topElo: ps[0].elo,
+      };
+    })
+    .filter((u) => u.members >= minMembers)
+    .sort((a, b) => b.score - a.score || b.members - a.members || a.university.localeCompare(b.university))
+    .map((u, i) => ({ ...u, rank: i + 1 }));
+}
+
+export async function getUniversityLeaderboard() {
+  await sleep(300);
+  const me = await getProfile();
+  const players = playersWithUniversity(me);
+  const list = aggregateUniversities(players, UNIVERSITY_MIN_MEMBERS).map((u) => ({ ...u, mine: u.university === me?.university }));
+  let mine = null;
+  if (me?.university) {
+    const found = list.find((u) => u.mine);
+    mine = found
+      ? { university: found.university, members: found.members, rank: found.rank, score: found.score }
+      : { university: me.university, members: players.filter((p) => p.university === me.university).length, rank: null, score: null };
+  }
+  return { list, mine, topN: UNIVERSITY_TOP_N, minMembers: UNIVERSITY_MIN_MEMBERS };
+}
+
+export async function getUniversityRanking({ university } = {}) {
+  await sleep(300);
+  const me = await getProfile();
+  const name = university ?? me?.university;
+  if (!name) return { university: '', members: 0, list: [] };
+  const list = playersWithUniversity(me).filter((p) => p.university === name)
+    .sort((a, b) => b.elo - a.elo)
+    .map((p, i) => ({ ...p, rank: i + 1, me: Boolean(p.me) }));
+  return { university: name, members: list.length, list };
+}
+
+export async function listUniversities() {
+  return aggregateUniversities(playersWithUniversity(await getProfile()), 1)
+    .map((u) => u.university).sort((a, b) => a.localeCompare(b, 'ko'));
+}
 
 // ── 친구 (가짜)
 let mockFriends = null;

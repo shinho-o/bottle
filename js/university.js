@@ -5,10 +5,20 @@
 
 export const UNIVERSITY_MAX_LEN = 30;
 export const UNIVERSITY_MIN_LEN = 2;
-// 대학 점수: 온라인 랭킹 경기를 1판 이상 한 학생(친선전 제외) 중 상위 5명 평균 Elo.
+// 대학 점수: 서로 다른 상대 3명 이상과 온라인 랭킹 경기를 한 학생(친선전·기권 경기 제외) 중 상위 5명 평균 Elo.
 // 그런 학생이 3명 이상인 대학만 순위에 올린다. (랭킹 표시 기준이라 여기 둔다. 서버 함수에 인자로 넘긴다.)
+// 상대 수 기준: 부계정 한두 개로 만든 경기로는 대학 점수에 못 들어가게.
 export const UNIVERSITY_TOP_N = 5;
 export const UNIVERSITY_MIN_MEMBERS = 3;
+export const UNIVERSITY_MIN_OPPONENTS = 3;
+
+// 🎯 이번 주 도전: 혼자 도전 10번 던지기에서 AI·사람 둘 다 성공인 던지기만 대학 점수로 센다.
+// ⚠ 서버(supabase/006_university_challenge.sql submit_challenge)가 같은 값으로 강제한다. 바꿀 때 둘 다.
+export const CHALLENGE_THROWS = 10;          // 한 번 제출 = 혼자 도전 한 판(10번)
+export const CHALLENGE_MIN_SCORE = 0.5;      // AI 성공인데 최고 score 가 이보다 낮으면 무효(판정 기준 MIN_SCORE 와 같음)
+export const CHALLENGE_MIN_GAP_SEC = 60;     // 연속 제출 최소 간격
+export const CHALLENGE_DAILY_SUBMITS = 10;   // 하루(한국 날짜) 제출 횟수 상한
+export const CHALLENGE_DAILY_POINTS = 50;    // 하루 점수 상한 (넘는 부분은 0점으로 기록)
 // 대학교 바꾸기: 7일에 한 번. 정한 뒤 10분 안에는 오타를 고칠 수 있다(시계는 처음 정한 때 기준).
 export const UNIVERSITY_LOCK_DAYS = 7;
 export const UNIVERSITY_FIX_MINUTES = 10;
@@ -79,5 +89,19 @@ export function lockedError(daysLeft) {
   );
 }
 
-// 온라인 랭킹 경기를 1판 이상 했는지 (친선전은 승패에 안 들어가므로 자동 제외)
-export const isActive = (p) => (p.wins ?? 0) + (p.losses ?? 0) + (p.draws ?? 0) > 0;
+// 대학 Elo 집계에 들어가는지: 서로 다른 상대 수 (서버가 계산해 opponents 로 준다)
+export const isActive = (p) => (p.opponents ?? 0) >= UNIVERSITY_MIN_OPPONENTS;
+
+// 혼자 도전 던지기 기록 → 대학 점수 (서버와 같은 계산. 화면 미리보기용)
+// throws: [{ ai: 'success'|'fail', confirmed: 'success'|'fail', score }]
+export function challengePoints(throws) {
+  return throws.filter((t) => t.ai === 'success' && t.confirmed === 'success' && t.score >= CHALLENGE_MIN_SCORE).length;
+}
+
+// 한국 시간 기준 이번 주 월요일 (YYYY-MM-DD)
+export function kstWeekStart(now = Date.now()) {
+  const kst = new Date(now + 9 * 3600_000);
+  const day = (kst.getUTCDay() + 6) % 7; // 월=0
+  kst.setUTCDate(kst.getUTCDate() - day);
+  return kst.toISOString().slice(0, 10);
+}

@@ -451,6 +451,12 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .tabs.tabs-4 { grid-template-columns: repeat(4, auto); gap: 2px; }
 .tabs.tabs-4 .tab, .tabs.tabs-2 .tab { white-space: nowrap; padding: 0 6px; font-size: clamp(.82rem, 3.9vw, 1rem); }
 .tabs.tabs-2 { grid-template-columns: repeat(2, 1fr); }
+.tabs.tabs-3 { grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.tabs.tabs-3 .tab { white-space: nowrap; padding: 0 4px; font-size: clamp(.8rem, 3.6vw, 1rem); }
+.univ-contrib { display: grid; gap: 8px; }
+.univ-subtitle { margin: 6px 0 0; font-size: 1rem; }
+.result-univ { display: grid; gap: 8px; }
+.result-univ p { margin: 0; }
 .univ { display: grid; gap: 10px; }
 .univ-me { display: grid; gap: 8px; }
 .univ-me.univ-me-set {

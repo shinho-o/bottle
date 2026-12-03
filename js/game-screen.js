@@ -4,6 +4,8 @@ import { isDetectorReady } from './detector.js';
 import { saveAttempt } from './storage.js';
 import { buildMatchRecord, commitMatch } from './ranking.js';
 import { BottleMatch, createJudge, verdictLabel, SUCCESS, FAIL, REASON_TEXT } from './games/bottle.js';
+import * as online from './online/service.js';
+import { CHALLENGE_THROWS } from './university.js';
 
 export function createGameScreen({ $, showScreen, showError, cameraView }) {
   let setup = null;        // { mode, nicknames } — 다시 하기용
@@ -14,6 +16,7 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
   let result = null;
   let accepts = {};        // nickname → true(인정) | false(거부)
   let quitArmed = null;
+  let soloThrows = [];     // 혼자 도전 던지기 기록 (대학 도전 점수 제출용): { ai, confirmed, score }
 
   const statusEl = $('turn-status');
   const throwBtn = $('btn-throw');
@@ -30,6 +33,7 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
     judge = null;
     pending = null;
     suddenAcked = 0;
+    soloThrows = [];
     showError('turn-error', '');
     showScreen('screen-turn');
     renderTurn();
@@ -185,6 +189,7 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
     } catch (err) {
       console.error('시도 로그 저장 실패', err);
     }
+    if (match.mode === 'solo') soloThrows.push({ ai, confirmed, score: Number(pending.bestScore.toFixed(3)) });
     pending = null;
     match.record(confirmed === SUCCESS);
     renderTurn();
@@ -235,6 +240,7 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
     $('result-elo').textContent = eloText(preview);
 
     $('result-message').hidden = true;
+    $('result-univ').hidden = true;
     $('result-done').hidden = true;
     $('result-accept-hint').hidden = false;
     renderAccepts();
@@ -291,6 +297,7 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
         msg.textContent = '전적에 저장했습니다.';
         msg.className = 'status status-standing';
         $('result-elo').textContent = eloText(saved);
+        if (result.mode === 'solo') submitToUniversity([...soloThrows]);
       } catch (err) {
         msg.textContent = `저장하지 못했습니다: ${err.message}`;
         msg.className = 'status status-fallen';
@@ -301,6 +308,43 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
     msg.hidden = false;
     $('result-accept-hint').hidden = true;
     $('result-done').hidden = false;
+  }
+
+  // ── 혼자 도전 → 🎯 이번 주 대학 도전 점수
+  // 온라인 프로필과 대학교가 있으면 서버로 보낸다. 서버가 던지기를 다시 센다. 실패해도 로컬 기록은 그대로.
+  async function submitToUniversity(throws) {
+    const box = $('result-univ');
+    const line = (text, className) => Object.assign(document.createElement('p'), { textContent: text, className: className ?? '' });
+    const goButton = (text, opts) => {
+      const b = Object.assign(document.createElement('button'), { textContent: text, className: 'btn btn-secondary btn-small' });
+      b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('open-university', { detail: opts })));
+      return b;
+    };
+    box.replaceChildren();
+    box.hidden = true;
+    if (throws.length !== CHALLENGE_THROWS) return;
+    const profile = await online.getProfile().catch(() => null);
+    if (!profile?.university) {
+      box.append(line('🎓 대학교를 정하면 이 점수가 우리 대학에 들어가요.'),
+        goButton('대학교 정하러 가기', { openSettings: true }));
+      box.hidden = false;
+      return;
+    }
+    box.append(line(`🎓 ${profile.university}에 점수 보내는 중…`, 'hint'));
+    box.hidden = false;
+    try {
+      const r = await online.submitChallenge(throws);
+      box.replaceChildren();
+      if (r.points > 0) {
+        box.append(line(`🎓 ${r.university}에 +${r.points}점 보탰어요 (이번 주 내 기여 ${r.weekPoints}점)`, 'result-univ-main'));
+      } else if (r.rawPoints === 0) {
+        box.append(line('🎓 이번 판은 AI와 내 확정이 둘 다 성공인 던지기가 없어서 0점이에요.'));
+      }
+      if (r.capped) box.append(line(`오늘 대학 점수 상한에 걸려 ${r.rawPoints}점 중 ${r.points}점만 들어갔어요.`, 'hint'));
+      box.append(goButton('🎯 이번 주 대학 순위 보기', { view: 'challenge' }));
+    } catch (err) {
+      box.replaceChildren(line(`대학 점수는 보내지 못했어요. ${err.code === 'UNKNOWN' ? '(연결 확인)' : err.message}`, 'hint'));
+    }
   }
 
   $('btn-rematch').addEventListener('click', () => begin(setup));

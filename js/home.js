@@ -90,6 +90,8 @@ export function createHome({ $, showScreen, onlineScreen }) {
   }
 
   // 랭킹 화면의 대학교 탭 열기 (showScreen 이 renderLeaderboard 를 부른다)
+  // 다른 화면(혼자 도전 결과 등)에서는 document 에 'open-university' 이벤트를 보낸다.
+  document.addEventListener('open-university', (e) => openUniversity(e.detail ?? {}));
   let pendingUnivOpts = null;
   function openUniversity(opts = {}) {
     setScope('university');

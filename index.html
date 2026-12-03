@@ -146,14 +146,19 @@
           </div>
           <p id="univ-msg" class="hint" role="status"></p>
         </form>
-        <div class="tabs tabs-2" role="tablist">
+        <div class="tabs tabs-3" role="tablist">
           <button class="tab active" data-univ="vs" role="tab">🏫 대학 대항</button>
           <button class="tab" data-univ="mine" role="tab">🎓 우리 대학</button>
+          <button class="tab" data-univ="challenge" role="tab">🎯 이번 주</button>
         </div>
         <p id="univ-info" class="hint"></p>
         <div id="univ-goal" class="univ-goal" hidden></div>
         <div id="univ-podium" class="podium univ-podium"></div>
         <ol id="univ-list" class="lb-list"></ol>
+        <div id="univ-contrib-box" class="univ-contrib" hidden>
+          <h2 id="univ-contrib-title" class="univ-subtitle"></h2>
+          <ol id="univ-contrib" class="lb-list"></ol>
+        </div>
         <div id="univ-mine" class="lb-me" hidden></div>
       </div>
       <div id="lb-me" class="lb-me" hidden></div>
@@ -237,6 +242,7 @@
       <p class="hint" id="result-accept-hint">모두 "인정"을 눌러야 전적에 저장됩니다.</p>
       <div id="result-accept" class="accept-list"></div>
       <p id="result-message" class="status" hidden></p>
+      <div id="result-univ" class="result-univ notice" role="status" hidden></div>
       <div id="result-done" class="screen-buttons" hidden>
         <button id="btn-rematch" class="btn btn-primary">같은 사람으로 다시</button>
         <button class="btn btn-secondary" data-screen="screen-records">전적 · 랭킹</button>

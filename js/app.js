@@ -24,6 +24,7 @@ const cameraView = new CameraView({
   video: $('video'),
   canvas: $('overlay'),
   loading: $('loading'),
+  advice: $('advice'),
 });
 
 let mode = 'duel';
@@ -42,6 +43,14 @@ function showScreen(id) {
   const screen = $(id);
   if (CAMERA_SCREENS.has(id)) cameraView.attachTo(screen);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s === screen));
+  // 탭 바는 body의 data-view를 보고 style.css가 보이거나 숨긴다
+  document.body.dataset.view = id;
+  for (const tab of document.querySelectorAll('.tab')) {
+    const on = tab.dataset.screen === id;
+    tab.classList.toggle('on', on);
+    if (on) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
   if (id === 'screen-records') renderRecords();
   if (id === 'screen-online') onlineScreen?.showLobby();
   if (id === 'screen-home') home?.renderHome();
@@ -179,13 +188,13 @@ function renderCheck(frame, capturedAt, ms) {
   const status = $('status');
   if (!bottle) {
     status.textContent = '병 없음';
-    status.className = 'status status-none';
+    status.className = 'cam-chip status-none';
   } else if (bottle.standing) {
-    status.textContent = '✅ 서 있음';
-    status.className = 'status status-standing';
+    status.textContent = '서 있음';
+    status.className = 'cam-chip status-standing';
   } else {
-    status.textContent = '↘ 누움 / 기울어짐';
-    status.className = 'status status-fallen';
+    status.textContent = '누움 · 기울어짐';
+    status.className = 'cam-chip status-fallen';
   }
   if (bottle) bestScore = Math.max(bestScore, bottle.score);
   $('stat-score').textContent = bottle ? bottle.score.toFixed(2) : '-';
@@ -198,50 +207,23 @@ function renderCheck(frame, capturedAt, ms) {
 }
 
 // ── 카메라 점검: 성능 표시 · 연습 던지기 · 감지 기록(트레이스) 내려받기
-// 화면 요소는 index.html을 건드리지 않고 여기서 만든다.
 function createCheckUi() {
-  const screen = $('screen-camera');
-  const stats = screen.querySelector('.stats');
-  const addStat = (label) => {
-    const div = document.createElement('div');
-    const dt = document.createElement('dt');
-    const dd = document.createElement('dd');
-    dt.textContent = label;
-    dd.textContent = '-';
-    div.append(dt, dd);
-    stats.append(div);
-    return dd;
-  };
   const el = {
-    avg: addStat('평균 감지'),
-    fps: addStat('FPS'),
-    interval: addStat('감지 간격'),
-    roi: addStat('확대 감지'),
-    warmup: addStat('예열'),
-    pose: addStat('폰 기울기'),
+    avg: $('stat-avg'),
+    fps: $('stat-fps'),
+    interval: $('stat-interval'),
+    roi: $('stat-roi'),
+    warmup: $('stat-warmup'),
+    pose: $('stat-pose'),
   };
-
-  const make = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text) node.textContent = text;
-    return node;
-  };
-  const practiceBtn = make('button', 'btn btn-primary', '연습 던지기 (AI 판정 시험)');
-  const practiceStatus = make('p', 'hint');
-  const labelBox = make('div');
-  const labelQ = make('p', 'hint', '실제로는 어땠나요? (기록에 정답으로 남아요)');
-  const labelRow = make('div', 'btn-row');
-  const okBtn = make('button', 'btn btn-ok', '실제 성공');
-  const badBtn = make('button', 'btn btn-danger', '실제 실패');
-  labelRow.append(okBtn, badBtn);
-  labelBox.append(labelQ, labelRow);
-  labelBox.hidden = true;
-  const downloadBtn = make('button', 'btn btn-secondary', '감지 기록 내려받기 (숫자만 · 영상 없음)');
-  const clearBtn = make('button', 'btn btn-secondary', '감지 기록 비우기');
-  const traceInfo = make('p', 'hint');
-  $('btn-stop').before(practiceBtn, practiceStatus, labelBox, downloadBtn, clearBtn, traceInfo);
-
+  const practiceBtn = $('btn-practice');
+  const practiceStatus = $('practice-status');
+  const labelBox = $('practice-label');
+  const okBtn = $('btn-label-ok');
+  const badBtn = $('btn-label-fail');
+  const downloadBtn = $('btn-trace-download');
+  const clearBtn = $('btn-trace-clear');
+  const traceInfo = $('trace-info');
   let judge = null;
   let throwRec = null;     // 트레이스에 남긴 이번 연습 던지기
   let labelTarget = null;  // 정답을 기다리는 던지기
@@ -270,7 +252,7 @@ function createCheckUi() {
     throwRec = null;
     labelTarget = null;
     labelBox.hidden = true;
-    practiceStatus.textContent = '병을 세워 든 채로 시작했어요. 던지세요!';
+    practiceStatus.textContent = '병을 세워 든 채로 시작했어요. 던지세요.';
     refresh();
   });
 
@@ -311,11 +293,11 @@ function createCheckUi() {
       el.avg.textContent = `${Math.round(p.avgMs)}ms`;
       el.fps.textContent = p.fps ? p.fps.toFixed(1) : '-';
       el.interval.textContent = `${p.interval()}ms`;
-      el.roi.textContent = p.avgRoiMs ? `${Math.round(p.roiShare * 100)}% · ${Math.round(p.avgRoiMs)}ms` : '안 함';
+      el.roi.textContent = p.avgRoiMs ? `${Math.round(p.roiShare * 100)}%·${Math.round(p.avgRoiMs)}ms` : '안 함';
       el.warmup.textContent = p.warmupMs != null ? `${Math.round(p.warmupMs)}ms` : '-';
       const pose = getPose();
       el.pose.textContent = pose
-        ? `위 ${Math.round(pose.pitch)}° · 옆 ${Math.round(pose.roll)}°`
+        ? `${Math.round(pose.pitch)}° · ${Math.round(pose.roll)}°`
         : orientationPermission() === 'denied' ? '권한 없음' : '모름';
       refresh();
     },
@@ -337,7 +319,7 @@ function createCheckUi() {
         return 'done';
       }
       const left = (s.remainingMs / 1000).toFixed(1);
-      const state = s.phase === 'waiting-leave' ? '던지세요!'
+      const state = s.phase === 'waiting-leave' ? '던지세요'
         : s.standingMs > 0 ? `서 있음 ${(s.standingMs / 1000).toFixed(1)}초…` : '지켜보는 중';
       practiceStatus.textContent = `${state} · ${left}초 · ${base}`;
       return s.phase;
@@ -366,13 +348,8 @@ async function learnFromConfirm(summary, humanVerdict) {
 
 // 설정 화면: 자동 보정 상태와 초기화
 (function createAdaptSettings() {
-  const screen = $('screen-settings');
-  const home = screen.querySelector('[data-screen="screen-home"]');
-  const info = document.createElement('p');
-  info.className = 'hint';
-  const btn = document.createElement('button');
-  btn.className = 'btn btn-secondary';
-  btn.textContent = '판정 자동 보정 초기화';
+  const info = $('adapt-info');
+  const btn = $('adapt-reset');
   const render = () => {
     const b = Object.entries(getAdaptState().buckets);
     btn.hidden = !CONFIG.ADAPT_ENABLED && !b.length;
@@ -386,7 +363,6 @@ async function learnFromConfirm(summary, humanVerdict) {
     setAdaptState(null);
     render();
   });
-  home.before(btn, info);
   render();
   for (const b of document.querySelectorAll('[data-screen="screen-settings"]')) b.addEventListener('click', render);
 })();

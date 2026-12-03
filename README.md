@@ -34,9 +34,10 @@
 
 - 설정 → 카메라 점검에서 엽니다.
 - 후면 카메라 영상 위에 인식된 상자를 그립니다.
-  - 초록: 병, 서 있음 (높이/너비 ≥ 1.5)
-  - 주황: 병, 누움/기울어짐
-  - 회색 점선: 병이 아닌 물체 (디버그용. 병이 컵·꽃병 등으로 잘못 인식되는지 확인)
+  - 초록 모서리 틀 + "서 있음": 병, 서 있음 (높이/너비 ≥ 1.5)
+  - 흰 모서리 틀 + "누움": 병, 누움/기울어짐
+  - 흐린 점선: 병이 아닌 물체 (디버그용. 병이 컵·꽃병 등으로 잘못 인식되는지 확인)
+  - 틀의 글꼴·색은 `style.css` 토큰(`--overlay-font`, `--ok-on-dark` 등)을 따릅니다.
 - 아래에 병 score, 높이/너비 비율, 최고 score, 감지 시간, 해상도와 평균 감지·FPS·확대 감지·예열·폰 기울기를 보여줍니다. 폰을 너무 내려다보면(피치 60° 이상) "판정 보류" 안내가 뜹니다. 이때 AI는 결과를 정하지 않고 사람이 확정합니다.
 - **연습 던지기**로 경기와 같은 판정을 시험하고 "실제 성공/실패"를 남길 수 있고, **감지 기록 내려받기**로 숫자만 든 JSON(트레이스, 영상 없음)을 받습니다.
 
@@ -52,12 +53,22 @@
 - `saveMatch({ id, timestamp, nicknames, resultLabel }, updatedPlayers)`는 고유 ID가 있는 경기와 계산된 선수 전적을 한 번에 저장합니다. `timestamp`는 ISO 날짜 문자열, `nicknames`는 닉네임 배열, `resultLabel`은 화면에 표시할 결과 문구입니다. `updatedPlayers`는 갱신할 선수의 전체 레코드 배열입니다.
 - `saveAttempt({ timestamp, mode, nickname, aiVerdict, confirmedVerdict, bestScore })`는 한 번의 시도를 저장합니다. 모드 값은 `duel` 또는 `solo`입니다.
 
+## 디자인
+
+- 화면은 `design/refine` 시안(편의점 팝 다듬기)을 따릅니다. 색은 코발트 `#0a45d1`, 라임 `#d9f91b`(화면당 주요 행동 버튼 한 곳만), 잉크 `#0e1d40`, 바탕 `#f5f9fd`이고, 값은 `style.css` 맨 위 `:root` 토큰에서만 정합니다. 카메라 자리만 어두운 면입니다.
+- 글꼴: 본문 **Pretendard Variable**(SIL OFL 1.1, jsDelivr), 숫자 **Barlow Condensed** 600/700(SIL OFL 1.1, Google Fonts). 둘 다 CDN에서 `font-display: swap`으로 받고, 서비스 워커가 스타일시트와 글꼴 파일을 따로 캐시해 오프라인에서도 보입니다.
+- 아이콘은 `index.html` 맨 위 SVG 스프라이트, 마스코트·티어 배지·앱 아이콘은 `assets/`. 마스코트는 상황별로 씁니다(홈 default, 매칭 대기 waiting, 판정 중 surprised, 성공 cheer, 실패 fallen, 승리·1위 celebrate).
+- 움직임(점수 카운트업, 판정 링, 누름 축소)은 `prefers-reduced-motion`이면 끕니다.
+- 공유 미리보기(`og:image`)는 상대 경로입니다. 배포 주소가 정해지면 `index.html`의 `og:image`를 전체 주소로 바꾸세요(일부 메신저는 상대 경로를 읽지 못합니다).
+
 ## 폴더 구조
 
 ```
-index.html
-style.css
-sw.js           앱·CDN 스크립트·모델 캐시
+index.html      화면 전부 + 아이콘 스프라이트(#icon-*, #i-*)
+style.css       맨 위 :root가 디자인 토큰(색·글자·간격·모서리·움직임). 아래 규칙은 토큰 변수만 쓴다
+manifest.webmanifest  홈 화면 설치 정보 (이름 "병세우기", 아이콘)
+sw.js           앱·CDN 스크립트·모델·그림 자산·글꼴 캐시
+assets/         앱이 쓰는 그림: mascot/ 6종, tiers/ 6종, brand/(파비콘·앱 아이콘·공유 그림)
 model/          COCO-SSD 모델과 가중치
 js/
   config.js     판정 임계값 (score 0.5, 비율 1.5, 1초, 8초 등)
@@ -67,6 +78,8 @@ js/
   camera-view.js  카메라 영상 + 감지 루프 + 상자 그리기
   game-screen.js  턴 화면(판정·확정)과 결과 화면(인정·저장)
   home.js       홈, 랭킹, 내 정보 화면
+  ui.js         화면 공용 조각: 아이콘·마스코트·숫자 카운트업·목록 줄·결과 묶음
+  turn-ui.js    턴 화면 패널(1초 판정 링, 던짐→착지→1초 3단계)과 점수판. 폰 한 대·온라인 공용
   ranking.js    Elo, 하루 한 판 규칙, 경기 저장
   tiers.js      Elo 티어 표시
   university.js 대학교 이름 표기 규칙, 혼자 도전 점수 규칙
@@ -81,7 +94,7 @@ tools/
   detect/       판정·규칙 테스트, 트레이스 재생·생성, 각도 데이터 평가
   angle-data/   각도별 병 감지 수집 스크립트와 결과
   skill-match/  매칭 시뮬레이션, 화면 재검색 테스트, PGlite SQL 테스트
-design/         디자인 시안 (앱 코드 아님): directions, refine, directions-agy, assets-agy
+design/         디자인 시안 (앱 코드 아님): directions, refine(앱에 적용한 최종 시안), directions-agy, assets-agy
 docs/
   process-log.md  날짜별 작업 기록
   notes-detect.md, notes-skill-match.md  13단계·매칭 작업 노트

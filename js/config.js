@@ -35,6 +35,56 @@ export const CONFIG = {
   SHOW_OTHER_OBJECTS: false,
   DEBUG_OTHER_MIN_SCORE: 0.4,
 
+  // ── 병 인식 심화 (13단계). 각 기능은 켜고 끌 수 있고, tools/detect/replay.mjs로 효과를 잰다.
+  // 병 추적: 던지기 시작 때 잡은 병을 IoU·위치로 따라간다 (다른 병·물체로 갈아타지 않게)
+  TRACK_ENABLED: true,
+  TRACK_MIN_IOU: 0.3,          // 이전 상자와 IoU가 이 이상이면 같은 병
+  TRACK_MAX_JUMP: 0.6,         // IoU가 낮아도 중심 이동이 (병 긴 변 × 이 값) 이내면 같은 병
+  TRACK_LOST_MS: 600,          // 이 시간 넘게 못 찾으면 다른 자리에서 다시 찾는다 (던져서 날아간 경우)
+  TRACK_DISTRACTOR_IOU: 0.5,   // 시작 때 이미 있던 다른 병 자리와 IoU가 이 이상이면 그 병으로 본다
+  TRACK_SIZE_MIN: 0.5,         // 다시 찾을 때 병 긴 변이 보정 높이의 이 배율 ~ 아래 배율 안이어야 함
+  TRACK_SIZE_MAX: 2.0,
+  TRACK_ALIAS_CLASSES: ['vase', 'cup'], // 추적 중인 병 자리에서 이 이름으로 잡히면 병으로 친다
+  TRACK_ALIAS_MIN_IOU: 0.5,
+  TRACK_ALIAS_MIN_SCORE: 0.4,
+  // 병을 잠깐 놓쳤다 다시 잡았을 때 아래쪽이 (병 높이 × 이 값) 이상 옮겨졌으면 "던졌다"로 본다
+  // (빨리 던져 바로 앞에 서서 사라진 시간이 LEAVE_MIN_MS보다 짧은 경우)
+  TRACK_MOVED_FRAC: 0.35,
+
+  // 내 병 기준 보정: "던지기 시작" 때 세워 든 병의 높이/너비를 기억해 서 있음 기준으로 쓴다
+  CALIBRATE_ENABLED: true,
+  CALIB_FRAMES: 3,             // 시작 후 이 프레임 수만큼의 비율 중앙값을 기준으로
+  CALIB_RATIO_FACTOR: 0.75,    // 서 있음 기준 = 보정 비율 × 이 값
+  CALIB_MIN_RATIO: 1.1,        // 기준의 하한 (낮고 넓은 병도 이보다 낮게는 안 내림)
+  CALIB_VALID_MIN_RATIO: 1.2,  // 보정 비율이 이보다 낮으면(세워 들지 않음) 보정하지 않고 STANDING_RATIO 사용
+
+  // 점수 안정화: 던진 뒤 따라가는 병 높이/너비의 최근 N 프레임 중앙값으로 서 있음 판단 (1이면 끔)
+  // 합성 트레이스 재생에서 효과가 없어(보정 기준이 25% 여유를 두므로) 꺼 둔다. 실제 트레이스로 다시 재 볼 것.
+  SMOOTH_FRAMES: 1,
+
+  // 관심 영역 확대 감지: 병이 작으면 마지막 위치 주변을 잘라 한 번 더 감지
+  ROI_ENABLED: true,
+  ROI_SMALL_FRAC: 0.25,        // 병 높이가 화면 높이의 이 비율보다 작으면 확대 감지
+  ROI_SCALE: 3.0,              // 잘라 낼 정사각형 한 변 = 병 긴 변 × 이 값
+  ROI_MIN_SIDE_FRAC: 0.3,      // 잘라 낼 한 변의 최소 (화면 짧은 변 대비)
+  ROI_INPUT_SIZE: 300,         // 잘라 낸 영역을 이 크기로 늘려 감지 (모델 입력 크기)
+  ROI_HINT_TTL_MS: 2000,       // 마지막으로 본 병 위치를 이 시간까지 확대 위치로 쓴다
+  ROI_EDGE_PX: 3,              // 잘라 낸 가장자리에 걸친 상자는 잘린 병이라 버린다
+  ROI_MERGE_IOU: 0.5,          // 전체·확대 감지 결과가 이 IoU 이상이면 같은 병
+
+  // 성능: 모델 예열, 감지 시간 기록, 느린 기기에서 감지 간격 자동 조절
+  WARMUP_ENABLED: true,
+  PERF_WINDOW: 20,             // 평균 감지 시간을 낼 최근 프레임 수
+  ADAPT_INTERVAL: true,
+  ADAPT_HEADROOM: 1.25,        // 간격 = max(DETECT_INTERVAL_MS, 평균 감지 ms × 이 값)
+  DETECT_INTERVAL_MAX_MS: 400, // 자동 조절 상한 (이보다 느려지면 판정 1초 안에 프레임이 너무 적다)
+
+  // 트레이스(감지 기록): 숫자만 남긴다. 영상·이미지는 넣지 않는다.
+  TRACE_MAX_FRAMES: 4000,      // 약 10분 (150ms 간격)
+
+  // 상자 글자 글꼴. 캔버스에 CSS 변수 --overlay-font가 있으면 그걸 쓴다.
+  OVERLAY_FONT_FAMILY: 'sans-serif',
+
   // 랭킹 점수 (Elo)
   ELO_INITIAL: 1000,
   ELO_K: 32,

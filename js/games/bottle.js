@@ -2,6 +2,7 @@
 // 판정(createJudge)과 경기 규칙(BottleMatch)은 화면·저장과 분리된 순수 로직이다.
 // 다른 종목을 추가할 때는 같은 모양의 파일을 js/games/에 만든다.
 import { CONFIG } from '../config.js';
+import { createBottlePipeline } from '../detect/pipeline.js';
 
 export const GAME_ID = 'bottle';
 export const GAME_NAME = '병 세우기';
@@ -26,7 +27,9 @@ export const verdictLabel = (v) => (v === SUCCESS ? '성공' : '실패');
 //    - 그동안 병 아래쪽 위치·크기가 거의 그대로여야 한다. (손에 들고 있거나 아직 움직이는 병 제외)
 // 3) THROW_WINDOW_MS 안에 못 채우면 실패 후보.
 //
-// update(frame, now): frame = { bottle, maxBottleScore }, now = 프레임 캡처 시각(ms)
+// update(frame, now): frame = { bottle, bottles, others, maxBottleScore }, now = 프레임 캡처 시각(ms)
+//   어떤 병을 판정할지, 서 있는지는 js/detect/pipeline.js가 정한다.
+//   (던지기 시작 때 잡은 병 추적 · 그 병 비율로 서 있음 기준 보정 · 최근 프레임 중앙값으로 안정화)
 // 결과에는 reason(판정 근거)이 붙는다: REASON_TEXT 참고
 // ─────────────────────────────────────────────
 export const REASON_TEXT = {
@@ -49,6 +52,8 @@ export function createJudge(cfg = CONFIG) {
   let reason = null;
   let elapsed = 0;
   let lastNow = 0;
+  let judged = null;      // 이번 프레임에 판정한 병 (화면·트레이스용)
+  const pipeline = createBottlePipeline(cfg);
 
   function snapshot() {
     return {
@@ -60,6 +65,9 @@ export function createJudge(cfg = CONFIG) {
       reason,
       done: verdict !== null,
       bestScore,
+      bottle: judged,
+      threshold: pipeline.calib.threshold(),
+      calibRatio: pipeline.calib.ratio,
     };
   }
 
@@ -75,9 +83,14 @@ export function createJudge(cfg = CONFIG) {
       lastNow = now;
       elapsed = now - startedAt;
       bestScore = Math.max(bestScore, frame.maxBottleScore || 0);
-      const b = frame.bottle;
+      const b = pipeline.step(frame, now, left);
+      judged = b;
       const standing = Boolean(b?.standing);
 
+      if (!left && b?.moved) {
+        // 잠깐 사라졌다가 다른 자리에서 다시 잡힘: 빨리 던진 것 (추적기를 켰을 때만)
+        left = true;
+      }
       if (!left) {
         if (standing) awaySince = null;
         else {

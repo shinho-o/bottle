@@ -113,8 +113,11 @@ export const CONFIG = {
   // 트레이스(감지 기록): 숫자만 남긴다. 영상·이미지는 넣지 않는다.
   TRACE_MAX_FRAMES: 4000,      // 약 10분 (150ms 간격)
 
-  // 상자 글자 글꼴. 캔버스에 CSS 변수 --overlay-font가 있으면 그걸 쓴다.
+  // 상자 글자 글꼴. 캔버스에 CSS 변수 --overlay-font가 있으면 그걸 쓴다 (style.css에서 본문 글꼴 토큰으로 정함).
   OVERLAY_FONT_FAMILY: 'sans-serif',
+
+  // 화면 움직임: 점수 숫자가 올라가는 시간 (ms). 그 밖의 움직임 시간은 style.css 토큰(--d-*)
+  COUNT_UP_MS: 700,
 
   // 랭킹 점수 (Elo)
   ELO_INITIAL: 1000,

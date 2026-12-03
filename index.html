@@ -3,439 +3,605 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#0a45d1">
   <title>병 세우기 대결</title>
+  <meta name="description" content="폰 한 대로, 또는 온라인으로 겨루는 병 세우기 대결. AI가 1초 서 있는지 판정해요.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="병세우기">
+  <meta property="og:title" content="병 세우기 대결">
+  <meta property="og:description" content="폰 한 대로, 또는 온라인으로 겨루는 병 세우기 대결. AI가 1초 서 있는지 판정해요.">
+  <meta property="og:image" content="assets/brand/og-share-1200x630.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/app-icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="병세우기">
+  <!-- 글꼴: Pretendard Variable(본문) + Barlow Condensed(숫자). 둘 다 font-display: swap -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <!-- TensorFlow.js + COCO-SSD (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
 </head>
-<body>
+<body data-view="screen-home">
+
+  <!-- 아이콘: 시안(design/refine) 아이콘 스프라이트 그대로(icon-*). i-* 는 그 세트에 없어 같은 규격(24px, 1.75px)으로 보탠 것 -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M4 10.5L12 4L20 10.5V18.5A1.5 1.5 0 0 1 18.5 20H14.5V14.5A1 1 0 0 0 13.5 13.5H10.5A1 1 0 0 0 9.5 14.5V20H5.5A1.5 1.5 0 0 1 4 18.5V10.5Z"/></symbol>
+    <symbol id="icon-battle" viewBox="0 0 24 24"><path d="M13.5 3.5L6.5 13H12L10.5 20.5L17.5 11H12L13.5 3.5Z"/></symbol>
+    <symbol id="icon-records" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5H15.5"/><path d="M8.5 12.5H15.5"/><path d="M8.5 16.5H12.5"/></symbol>
+    <symbol id="icon-friends" viewBox="0 0 24 24"><circle cx="9.2" cy="8.5" r="3"/><path d="M3.5 19C3.5 15.8 6.1 14 9.2 14C12.3 14 14.9 15.8 14.9 19"/><path d="M15.2 6.1A2.7 2.7 0 0 1 15.2 11"/><path d="M17.2 14.4C19.2 15 20.5 16.6 20.5 19"/></symbol>
+    <symbol id="icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.5"/><path d="M5 19.2C5.4 15.8 8.3 14 12 14C15.7 14 18.6 15.8 19 19.2"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.8"/><path d="M12 4.2V6.2M12 17.8V19.8M4.2 12H6.2M17.8 12H19.8"/><path d="M6.48 6.48L7.9 7.9M16.1 16.1L17.52 17.52M17.52 6.48L16.1 7.9M7.9 16.1L6.48 17.52"/><circle cx="12" cy="12" r="5.8"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M4.5 8.5A2 2 0 0 1 6.5 6.5H8.2L9.5 4.8A1 1 0 0 1 10.3 4.4H13.7A1 1 0 0 1 14.5 4.8L15.8 6.5H17.5A2 2 0 0 1 19.5 8.5V17A2 2 0 0 1 17.5 19H6.5A2 2 0 0 1 4.5 17V8.5Z"/><circle cx="12" cy="12.8" r="3.1"/></symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24"><path d="M12 14.5V4.5"/><path d="M8.2 8.2L12 4.4L15.8 8.2"/><path d="M5 13.5V17.5A2 2 0 0 0 7 19.5H17A2 2 0 0 0 19 17.5V13.5"/></symbol>
+    <symbol id="icon-school" viewBox="0 0 24 24"><path d="M3.5 9.2L12 5L20.5 9.2L12 13.4L3.5 9.2Z"/><path d="M6.8 11V16C6.8 17.6 9.1 19 12 19C14.9 19 17.2 17.6 17.2 16V11"/><path d="M20.5 9.2V14.8"/></symbol>
+    <symbol id="icon-trophy" viewBox="0 0 24 24"><path d="M7.5 4.5H16.5V10C16.5 12.6 14.5 14.6 12 14.6C9.5 14.6 7.5 12.6 7.5 10V4.5Z"/><path d="M7.5 6.5H4.5V8.5C4.5 10.2 5.8 11.4 7.5 11.4"/><path d="M16.5 6.5H19.5V8.5C19.5 10.2 18.2 11.4 16.5 11.4"/><path d="M12 14.6V19"/><path d="M8.5 19.5H15.5"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5.2 12.6L9.8 17.2L18.8 7.5"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6.5 6.5L17.5 17.5"/><path d="M17.5 6.5L6.5 17.5"/></symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H5.5"/><path d="M11 6.2L5.2 12L11 17.8"/></symbol>
+    <symbol id="icon-room-code" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.8"/><path d="M9.8 8.8L8.8 15.2M15.2 8.8L14.2 15.2"/><path d="M7.8 10.8H16.2M7.3 13.4H15.7"/></symbol>
+    <symbol id="icon-solo-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M12 2.5V4M12 20V21.5M2.5 12H4M20 12H21.5"/></symbol>
+    <symbol id="icon-nearby" viewBox="0 0 24 24"><path d="M12 20.2C12 20.2 18 14.8 18 10A6 6 0 1 0 6 10C6 14.8 12 20.2 12 20.2Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+    <symbol id="icon-video" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2.4"/><path d="M15.5 10.4L19.6 8.1A0.8 0.8 0 0 1 20.8 8.8V15.2A0.8 0.8 0 0 1 19.6 15.9L15.5 13.6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.75v.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></symbol>
+    <symbol id="i-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.2 8.5H.8z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.500"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.800C12 3.800 6 10.200 6 14.200a6 6 0 0 0 12 0C18 10.200 12 3.800 12 3.800z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.200-5.100"/><path d="M19.500 4.500v4h-4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6.500v11M15 6.500v11"/></symbol>
+    <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M10 3.500h4v3c0 1.600 2.500 2.400 2.500 5v7a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-7c0-2.600 2.500-3.400 2.500-5z"/><path d="M7.500 14h9"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l.800 11a2 2 0 0 0 2 1.800h4.400a2 2 0 0 0 2-1.800L17 7"/></symbol>
+  </svg>
+
   <main id="app">
 
-    <section id="screen-home" class="screen active home">
-      <header class="home-top">
-        <button id="home-player" class="home-player" type="button">
-          <span id="home-avatar" class="avatar">?</span>
-          <span class="home-player-info">
-            <span id="home-name" class="home-name">닉네임 정하기</span>
-            <span id="home-tier" class="home-tier"></span>
-            <span class="tier-bar"><span id="home-tier-fill"></span></span>
-            <span id="home-tier-next" class="home-tier-next"></span>
-            <span id="home-rank" class="home-rank"></span>
-          </span>
-        </button>
-        <button class="icon-btn" data-screen="screen-settings" aria-label="설정">⚙️</button>
+    <!-- ── 홈 — 주인공: 내 점수, 라임: 빠른 매칭 시작 -->
+    <section id="screen-home" class="screen active has-tabs">
+      <header class="topbar">
+        <div class="brand"><img src="assets/brand/favicon.svg" alt="">병 세우기</div>
+        <button class="icon-btn" data-screen="screen-settings" aria-label="설정"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
       </header>
 
-      <div class="hero" aria-hidden="true">
-        <div class="hero-glow"></div>
-        <svg class="hero-bottle" viewBox="0 0 60 140">
-          <defs>
-            <linearGradient id="bottle-glass" x1="0" x2="1">
-              <stop offset="0" stop-color="#93c5fd" stop-opacity=".55"/>
-              <stop offset=".45" stop-color="#e0f2fe" stop-opacity=".9"/>
-              <stop offset="1" stop-color="#60a5fa" stop-opacity=".5"/>
-            </linearGradient>
-          </defs>
-          <rect x="22" y="2" width="16" height="12" rx="3" fill="#38bdf8"/>
-          <path d="M24 14h12v10c0 6 14 12 14 26v80a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V50c0-14 14-20 14-26z" fill="url(#bottle-glass)" stroke="#bfdbfe" stroke-width="2"/>
-          <path d="M11 92h38v38a8 8 0 0 1-8 8H19a8 8 0 0 1-8-8z" fill="#3b82f6" opacity=".55"/>
-          <rect x="14" y="60" width="32" height="20" rx="3" fill="#f8fafc" opacity=".85"/>
-        </svg>
-        <div class="hero-shadow"></div>
-      </div>
-      <h1 class="home-title">병 세우기<span>BOTTLE FLIP BATTLE</span></h1>
+      <section class="hero">
+        <img class="hero-mascot" src="assets/mascot/bottle-default.svg" alt="" data-inset=".12 .32 .06 .32">
+        <button id="home-player" class="hero-top" type="button" aria-label="내 프로필">
+          <span id="home-name">닉네임 정하기</span><i id="home-tier-dot" hidden></i><span id="home-tier" class="tier" hidden></span>
+        </button>
+        <div id="home-score" class="hero-score num" hidden></div>
+        <p id="home-intro" class="hero-intro">닉네임을 정하면<br>내 점수가 생겨요</p>
+        <p id="home-rank" class="hero-meta"></p>
+        <div id="home-tierbar" class="tierbar" hidden>
+          <div class="bar"><i id="home-tier-fill"></i></div>
+          <p id="home-tier-next"></p>
+        </div>
+        <button id="home-play" class="btn btn-lime" type="button">빠른 매칭 시작<small>실력이 비슷한 상대</small></button>
+      </section>
 
-      <button id="home-play" class="btn-play">▶ 대결 시작</button>
-      <p class="play-sub">온라인 빠른 매칭</p>
-
-      <div class="mode-grid">
-        <button class="mode-tile" data-screen="screen-friends"><span>🤝</span>친선전<small>친구와 · 랭킹 미반영</small></button>
-        <button class="mode-tile" data-screen="screen-online"><span>🌐</span>온라인<small>동네 · 방 코드</small></button>
-        <button class="mode-tile" data-mode="duel"><span>📱</span>폰 한 대<small>둘이 번갈아</small></button>
-        <button class="mode-tile" data-mode="solo"><span>🎯</span>혼자 도전<small>10번 던지기</small></button>
-      </div>
-
-      <button id="home-champion" class="champion-strip" data-screen="screen-leaderboard" hidden></button>
-      <div id="home-univ-cta" class="univ-cta" hidden>
-        <button id="home-univ-go" class="univ-cta-go">🎓 우리 대학 순위에 이름 올리기 →</button>
-        <button id="home-univ-close" class="univ-cta-close" aria-label="닫기">✕</button>
-      </div>
-      <p id="model-status" class="hint"></p>
-
-      <nav class="bottom-nav" aria-label="메뉴">
-        <button data-screen="screen-friends"><span class="nav-icon">👫<b id="nav-friend-badge" class="badge" hidden></b></span>친구</button>
-        <button data-screen="screen-leaderboard"><span class="nav-icon">🏆</span>랭킹</button>
-        <button data-screen="screen-me"><span class="nav-icon">👤</span>내 정보</button>
-        <button data-screen="screen-settings"><span class="nav-icon">⚙️</span>설정</button>
+      <nav class="modes card" aria-label="다른 방식">
+        <button class="mode" data-screen="screen-online"><svg class="icon" aria-hidden="true"><use href="#icon-room-code"/></svg><b>온라인</b><span>방 코드 · 동네</span></button>
+        <button class="mode" data-mode="duel"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><b>폰 한 대</b><span>둘이 번갈아</span></button>
+        <button class="mode" data-mode="solo"><svg class="icon" aria-hidden="true"><use href="#icon-solo-target"/></svg><b>혼자 도전</b><span>10번 던지기</span></button>
       </nav>
+
+      <div id="home-univ-box" class="group" hidden>
+        <div class="sec-head"><h2>대학 대항</h2><button id="home-univ-all" class="more" type="button">전체 보기<svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <button id="home-univ" class="line-card card" type="button" hidden></button>
+        <div id="home-univ-cta" class="line-card card cta" hidden>
+          <span class="tile"><svg class="icon" aria-hidden="true"><use href="#icon-school"/></svg></span>
+          <button id="home-univ-go" class="cta-go" type="button"><b>우리 대학 순위에 이름 올리기</b><span class="cap">대학교 이름만 받아요</span></button>
+          <button id="home-univ-close" class="icon-btn" type="button" aria-label="닫기"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-close"/></svg></button>
+        </div>
+      </div>
+
+      <div id="home-champion-box" class="group" hidden>
+        <div class="sec-head"><h2 id="home-champion-title">지금 1등</h2></div>
+        <button id="home-champion" class="line-card card" data-screen="screen-leaderboard" type="button"></button>
+      </div>
+
+      <div id="home-recent-box" class="group" hidden>
+        <div class="sec-head"><h2>최근 경기</h2><button class="more" data-screen="screen-me" type="button">전체 보기<svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+        <button id="home-recent" class="line-card card" data-screen="screen-me" type="button"></button>
+      </div>
+
+      <p id="model-status" class="model-status cap" role="status"></p>
     </section>
 
-    <!-- 친구 -->
-    <section id="screen-friends" class="screen">
-      <h1>👫 친구</h1>
-      <p class="preview-banner" data-mock>🧪 미리보기 · 가상 친구 목록입니다</p>
-      <p id="friends-need-profile" class="notice guide" hidden>친구 기능은 온라인 닉네임이 필요해요. <button class="link-btn" data-screen="screen-online">닉네임 정하러 가기 →</button></p>
-      <form id="friend-add-form" class="join-form">
-        <input name="nickname" maxlength="24" placeholder="친구 닉네임" required autocomplete="off">
-        <button class="btn btn-primary btn-inline">친구 신청</button>
+    <!-- ── 친구 — 라임: 친구 신청 -->
+    <section id="screen-friends" class="screen has-tabs">
+      <header class="page-title"><h1>친구</h1>
+        <button id="btn-friends-refresh" class="icon-btn" type="button" aria-label="새로고침"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </header>
+      <p class="banner" data-mock>미리보기 · 가상 친구 목록이에요</p>
+      <div id="friends-need-profile" class="card callout" hidden>
+        <p>친구 기능은 온라인 닉네임이 필요해요.</p>
+        <button class="btn btn-quiet btn-m" data-screen="screen-online" type="button">닉네임 정하러 가기</button>
+      </div>
+      <form id="friend-add-form" class="inline-form">
+        <input class="input" name="nickname" maxlength="24" placeholder="친구 닉네임" required autocomplete="off" aria-label="친구 닉네임">
+        <button class="btn btn-lime btn-s">친구 신청</button>
       </form>
-      <p id="friend-msg" class="hint" role="status"></p>
+      <p id="friend-msg" class="msg" role="status"></p>
 
-      <div id="friend-incoming-box" class="screen-buttons" hidden>
-        <h2 class="section-title">받은 신청</h2>
-        <div id="friend-incoming" class="player-list"></div>
+      <div id="friend-incoming-box" class="group" hidden>
+        <div class="sec-head"><h2>받은 신청</h2></div>
+        <ul id="friend-incoming" class="list card people"></ul>
       </div>
 
-      <h2 class="section-title">친구 <span id="friend-count" class="hint"></span></h2>
-      <p class="hint">접속 중인 친구에게 🤝 친선전을 신청할 수 있어요. 친선전은 랭킹 점수에 반영되지 않아요.</p>
-      <div id="friend-list" class="player-list"></div>
+      <div class="sec-head"><h2>친구 <span id="friend-count"></span></h2></div>
+      <ul id="friend-list" class="list card people"></ul>
+      <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-info"/></svg>접속 중인 친구에게 친선전을 신청할 수 있어요. 친선전은 랭킹 점수에 반영되지 않아요.</p>
 
-      <div id="friend-outgoing-box" class="screen-buttons" hidden>
-        <h2 class="section-title">보낸 신청</h2>
-        <div id="friend-outgoing" class="player-list"></div>
+      <div id="friend-outgoing-box" class="group" hidden>
+        <div class="sec-head"><h2>보낸 신청</h2></div>
+        <ul id="friend-outgoing" class="list card people"></ul>
       </div>
-
-      <button id="btn-friends-refresh" class="btn btn-secondary btn-small">새로고침</button>
-      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
     </section>
 
-    <!-- 내 정보 -->
-    <section id="screen-me" class="screen">
-      <h1>👤 내 정보</h1>
-      <div id="me-card" class="me-card"></div>
-      <div id="me-stats" class="me-stats"></div>
-      <h2 class="section-title">최근 온라인 경기</h2>
-      <ul id="me-matches" class="me-matches"></ul>
-      <button class="btn btn-secondary" data-screen="screen-online">닉네임 · 동네 바꾸기</button>
-      <button class="btn btn-secondary btn-small" data-screen="screen-records">폰 한 대 · 혼자 도전 기록</button>
-      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
+    <!-- ── 내 정보 -->
+    <section id="screen-me" class="screen has-tabs">
+      <header class="page-title"><h1>내 정보</h1>
+        <button class="icon-btn" data-screen="screen-settings" type="button" aria-label="설정"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
+      </header>
+      <div id="me-card" class="profile"></div>
+      <dl id="me-stats" class="stats card" hidden></dl>
+      <section id="me-ladder" class="ladder card" aria-label="티어" hidden></section>
+
+      <div class="sec-head"><h2>최근 온라인 경기</h2></div>
+      <ul id="me-matches" class="games list card"></ul>
+
+      <div class="sec-head"><h2>바로 가기</h2></div>
+      <div class="settings card">
+        <button class="opt" data-screen="screen-online" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-profile"/></svg><span>닉네임 · 동네 바꾸기</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <button class="opt" data-screen="screen-records" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-records"/></svg><span>폰 한 대 · 혼자 도전 기록</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <button class="opt" data-screen="screen-settings" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg><span>설정</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
     </section>
 
-    <!-- 랭킹 -->
-    <section id="screen-leaderboard" class="screen">
-      <h1>🏆 랭킹</h1>
-      <p class="preview-banner" data-mock>🧪 미리보기 · 가상 선수들이 섞여 있습니다</p>
-      <div class="tabs tabs-4" role="tablist">
-        <button class="tab active" data-lb="all" role="tab">전국</button>
-        <button class="tab" data-lb="region" role="tab">우리 동네</button>
-        <button class="tab" data-lb="university" role="tab">대학교</button>
-        <button class="tab" data-lb="tiers" role="tab">티어</button>
+    <!-- ── 랭킹 — 주인공: 내(우리 대학) 순위 -->
+    <section id="screen-leaderboard" class="screen has-tabs">
+      <header class="page-title"><h1>랭킹</h1></header>
+      <p class="banner" data-mock>미리보기 · 가상 선수들이 섞여 있어요</p>
+      <div class="scopes" role="tablist" aria-label="랭킹 범위">
+        <button class="scope active" data-lb="all" role="tab" type="button">전국</button>
+        <button class="scope" data-lb="region" role="tab" type="button">우리 동네</button>
+        <button class="scope" data-lb="university" role="tab" type="button">대학교</button>
+        <button class="scope" data-lb="tiers" role="tab" type="button">티어</button>
       </div>
-      <p id="lb-region" class="hint"></p>
-      <div id="lb-podium" class="podium"></div>
-      <ol id="lb-list" class="lb-list"></ol>
-      <div id="lb-tiers" class="tier-list" hidden></div>
-      <div id="lb-univ" class="univ" hidden>
-        <div id="univ-me" class="univ-me"></div>
-        <form id="univ-form" class="univ-form notice" hidden>
-          <label for="univ-input"><strong>🎓 내 대학교</strong></label>
-          <div class="join-form">
-            <input id="univ-input" name="university" list="univ-options" placeholder="예: 서울대학교" autocomplete="off">
-            <button id="univ-save" class="btn btn-primary btn-inline">저장</button>
-          </div>
+
+      <div id="lb-main">
+        <section id="lb-standing" class="standing" hidden></section>
+        <p id="lb-region" class="msg"></p>
+        <ol id="lb-list" class="list card"></ol>
+      </div>
+
+      <div id="lb-tiers" hidden>
+        <p class="msg">온라인 대결 점수로 티어가 정해져요. 시작은 실버(1,000점)예요.</p>
+        <ol id="lb-tier-list" class="list card tier-list"></ol>
+      </div>
+
+      <div id="lb-univ" hidden>
+        <div class="seg" role="tablist" aria-label="대학교 랭킹 종류">
+          <button class="active" data-univ="vs" role="tab" type="button">대학 대항</button>
+          <button data-univ="mine" role="tab" type="button">우리 대학</button>
+          <button data-univ="challenge" role="tab" type="button">이번 주 도전</button>
+        </div>
+        <div id="univ-me"></div>
+        <form id="univ-form" class="card form-card" hidden>
+          <label class="field" for="univ-input"><span>내 대학교</span>
+            <span class="inline-form">
+              <input class="input" id="univ-input" name="university" list="univ-options" placeholder="예: 서울대학교" autocomplete="off">
+              <button id="univ-save" class="btn btn-cobalt btn-s">저장</button>
+            </span>
+          </label>
           <datalist id="univ-options"></datalist>
-          <p id="univ-preview" class="hint"></p>
-          <p id="univ-lock" class="univ-lock" hidden></p>
-          <p class="hint">대학교 이름만 받아요. 실명·학번·학과는 받지 않아요.</p>
+          <p id="univ-preview" class="msg"></p>
+          <p id="univ-lock" class="msg lock" hidden></p>
+          <p class="cap">대학교 이름만 받아요. 실명·학번·학과는 받지 않아요.</p>
           <div class="btn-row">
-            <button type="button" id="univ-cancel" class="btn btn-secondary btn-small">취소</button>
-            <button type="button" id="univ-clear" class="btn btn-secondary btn-small">대학교 지우기</button>
+            <button type="button" id="univ-cancel" class="btn btn-quiet btn-m">취소</button>
+            <button type="button" id="univ-clear" class="btn btn-quiet btn-m">대학교 지우기</button>
           </div>
-          <p id="univ-msg" class="hint" role="status"></p>
+          <p id="univ-msg" class="msg" role="status"></p>
         </form>
-        <div class="tabs tabs-3" role="tablist">
-          <button class="tab active" data-univ="vs" role="tab">🏫 대학 대항</button>
-          <button class="tab" data-univ="mine" role="tab">🎓 우리 대학</button>
-          <button class="tab" data-univ="challenge" role="tab">🎯 이번 주</button>
+        <section id="univ-goal" class="standing" hidden></section>
+        <p id="univ-share-msg" class="msg" role="status"></p>
+        <ol id="univ-list" class="list card"></ol>
+        <div id="univ-contrib-box" class="group" hidden>
+          <div class="sec-head"><h2 id="univ-contrib-title"></h2></div>
+          <ol id="univ-contrib" class="list card"></ol>
         </div>
-        <p id="univ-info" class="hint"></p>
-        <div id="univ-goal" class="univ-goal" hidden></div>
-        <div id="univ-podium" class="podium univ-podium"></div>
-        <ol id="univ-list" class="lb-list"></ol>
-        <div id="univ-contrib-box" class="univ-contrib" hidden>
-          <h2 id="univ-contrib-title" class="univ-subtitle"></h2>
-          <ol id="univ-contrib" class="lb-list"></ol>
-        </div>
-        <div id="univ-mine" class="lb-me" hidden></div>
+        <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-info"/></svg><span id="univ-info"></span></p>
       </div>
-      <div id="lb-me" class="lb-me" hidden></div>
-      <button class="btn btn-secondary btn-small" data-screen="screen-records">폰 한 대 대결 기록</button>
-      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
+
+      <div class="settings card records-link">
+        <button class="opt" data-screen="screen-records" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-records"/></svg><span>폰 한 대 대결 기록</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
     </section>
 
+    <!-- ── 닉네임 입력 (폰 한 대 · 혼자 도전) -->
     <section id="screen-names" class="screen">
-      <h1>닉네임 입력</h1>
-      <form id="names-form" class="screen-form">
-        <label>첫 번째 닉네임 <input name="first" maxlength="24" required></label>
-        <label id="second-player">두 번째 닉네임 <input name="second" maxlength="24"></label>
+      <header class="nav">
+        <button class="icon-btn" data-screen="screen-home" type="button" aria-label="홈으로"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <h1>닉네임 입력</h1>
+      </header>
+      <p class="lead-text">이 폰에 전적이 남을 이름이에요.</p>
+      <form id="names-form" class="form">
+        <label class="field"><span>첫 번째 닉네임</span><input class="input" name="first" maxlength="24" required autocomplete="off"></label>
+        <label class="field" id="second-player"><span>두 번째 닉네임</span><input class="input" name="second" maxlength="24" autocomplete="off"></label>
         <p id="names-error" class="error" role="alert" hidden></p>
-        <button class="btn btn-primary">다음</button>
+        <button class="btn btn-lime">다음</button>
       </form>
-      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
     </section>
 
-    <!-- 카메라 시작 전 안내 -->
+    <!-- ── 카메라 시작 전 안내 -->
     <section id="screen-intro" class="screen">
-      <h1 id="intro-title">카메라 점검</h1>
+      <header class="nav">
+        <button id="intro-back" class="icon-btn" type="button" aria-label="뒤로"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <h1 id="intro-title">카메라 점검</h1>
+      </header>
 
-      <div id="intro-privacy" class="notice">
-        <p><strong>🔒 촬영 영상은 기기 밖으로 전송되지 않습니다.</strong></p>
-        <p>함께 찍히는 분의 동의를 받아주세요.</p>
+      <div id="intro-privacy" class="card callout with-icon">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <div>
+          <p><strong>촬영 영상은 기기 밖으로 전송되지 않습니다.</strong></p>
+          <p>함께 찍히는 분의 동의를 받아주세요.</p>
+        </div>
       </div>
-      <div id="intro-video" class="notice video-notice" hidden>
-        <p><strong>📡 이 대결은 내 카메라 영상이 상대 폰에 실시간으로 보입니다.</strong></p>
-        <p>친구·방 코드 대결에서만 켜지고, 영상은 서버에 저장되지 않아요.</p>
-        <p>함께 찍히는 분의 동의를 받아주세요. 보내기 싫으면 온라인 화면에서 "내 카메라 보여주기"를 끄세요.</p>
-      </div>
-
-      <div class="notice guide">
-        <p>📱 폰은 <strong>세로로</strong> 들고,</p>
-        <p>🍾 <strong>병 전체</strong>가 화면에 들어오게 찍어주세요.</p>
-      </div>
-
-      <button id="btn-start" class="btn btn-primary">카메라 시작</button>
-      <p id="intro-error" class="error" hidden></p>
-      <button id="intro-back" class="btn btn-secondary">뒤로</button>
-    </section>
-
-    <!-- 턴 화면 -->
-    <section id="screen-turn" class="screen screen-turn">
-      <div class="turn-head">
-        <p id="turn-phase" class="turn-phase"></p>
-        <h1 id="turn-player" class="turn-player"></h1>
-      </div>
-      <div id="scoreboard" class="scoreboard"></div>
-      <div class="stage-slot"></div>
-      <div id="turn-status" class="status status-none"></div>
-
-      <div id="sudden-notice" class="notice sudden" hidden>
-        <p><strong id="sudden-title">서든데스</strong></p>
-        <p>💧 물을 조금 버리세요.</p>
-        <p>한 번씩 던져서 한쪽만 성공하면 끝납니다.</p>
-        <button id="btn-sudden-ready" class="btn btn-primary">준비됐어요</button>
-      </div>
-
-      <button id="btn-throw" class="btn btn-primary btn-big">던지기 시작</button>
-
-      <div id="verdict-panel" class="verdict" hidden>
-        <p class="verdict-ai">AI 판정: <strong id="ai-verdict"></strong></p>
-        <p id="ai-reason" class="verdict-reason"></p>
-        <p class="hint">AI 판정이 맞나요?</p>
-        <div class="btn-row">
-          <button id="btn-agree" class="btn btn-ok">맞음</button>
-          <button id="btn-disagree" class="btn btn-danger">아님</button>
+      <div id="intro-video" class="card callout with-icon video-notice" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-video"/></svg>
+        <div>
+          <p><strong>이 대결은 내 카메라 영상이 상대 폰에 실시간으로 보입니다.</strong></p>
+          <p>친구·방 코드 대결에서만 켜지고, 영상은 서버에 저장되지 않아요.</p>
+          <p>함께 찍히는 분의 동의를 받아주세요. 보내기 싫으면 온라인 화면에서 "내 카메라 보여주기"를 끄세요.</p>
         </div>
       </div>
 
-      <p id="turn-error" class="error" hidden></p>
-      <button id="btn-quit" class="btn btn-secondary btn-small">경기 그만두기</button>
-    </section>
+      <div class="card callout guide">
+        <p><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>폰은 <strong>세로로</strong> 들고,</span></p>
+        <p><svg class="icon" aria-hidden="true"><use href="#i-bottle"/></svg><span><strong>병 전체</strong>가 화면에 들어오게 찍어주세요.</span></p>
+      </div>
 
-    <!-- 결과와 인정 -->
-    <section id="screen-result" class="screen">
-      <h1>경기 결과</h1>
-      <div id="result-summary" class="result-summary"></div>
-      <p id="result-elo" class="hint"></p>
-      <p class="hint" id="result-accept-hint">모두 "인정"을 눌러야 전적에 저장됩니다.</p>
-      <div id="result-accept" class="accept-list"></div>
-      <p id="result-message" class="status" hidden></p>
-      <div id="result-univ" class="result-univ notice" role="status" hidden></div>
-      <div id="result-done" class="screen-buttons" hidden>
-        <button id="btn-rematch" class="btn btn-primary">같은 사람으로 다시</button>
-        <button class="btn btn-secondary" data-screen="screen-records">전적 · 랭킹</button>
-        <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+      <p id="intro-error" class="error" role="alert" hidden></p>
+      <div class="dock">
+        <button id="btn-start" class="btn btn-lime" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg>카메라 시작</button>
       </div>
     </section>
 
+    <!-- ── 턴 — 주인공: 1초 판정 링 -->
+    <section id="screen-turn" class="screen screen-turn play" data-state="idle">
+      <header class="nav">
+        <span id="turn-phase" class="cap"></span>
+        <button id="btn-quit" class="btn-text" type="button">그만두기</button>
+      </header>
+      <div id="scoreboard" class="board"></div>
+      <div class="cam">
+        <div class="stage-slot"></div>
+        <span id="turn-player" class="cam-chip"></span>
+        <div id="turn-seal" class="cam-seal" hidden><span><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg></span></div>
+      </div>
+      <div class="panel">
+        <p id="turn-error" class="error" role="alert" hidden></p>
+        <div id="turn-judge" class="judge">
+          <div class="ring" id="turn-ring"><svg viewBox="0 0 88 88" aria-hidden="true" data-audit="bg"><circle class="track" cx="44" cy="44" r="38"/><circle class="fill" cx="44" cy="44" r="38"/></svg><span class="num"><span id="turn-sec">0.0</span><small>초</small></span></div>
+          <div class="say" role="status"><h2 id="turn-title"></h2><p id="turn-status"></p></div>
+          <img class="judge-mascot" id="turn-mascot" src="assets/mascot/bottle-default.svg" alt="">
+        </div>
+        <ol class="track-steps" id="turn-steps" aria-label="판정 단계">
+          <li data-step="throw"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-check"/></svg>던짐</li><li class="gap"></li>
+          <li data-step="land"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-check"/></svg>착지</li><li class="gap"></li>
+          <li data-step="hold"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-check"/></svg>1초 서 있기</li>
+        </ol>
+        <div id="sudden-notice" class="sudden" hidden>
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg><span id="sudden-title">서든데스</span></h2>
+          <p>물을 조금 버리세요. 한 번씩 던져서 한쪽만 성공하면 끝납니다.</p>
+          <button id="btn-sudden-ready" class="btn btn-lime" type="button">준비됐어요</button>
+        </div>
+        <button id="btn-throw" class="btn btn-lime" type="button">던지기 시작</button>
+        <div id="verdict-panel" class="confirm" hidden>
+          <button id="btn-disagree" class="btn btn-quiet" type="button">아니에요</button>
+          <button id="btn-agree" class="btn btn-lime" type="button">맞아요</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 결과와 인정 — 주인공: 점수 변화 -->
+    <section id="screen-result" class="screen">
+      <div id="result-outcome" class="outcome"></div>
+      <p id="result-elo" class="msg"></p>
+      <section id="result-summary" class="label card" aria-label="경기 정산"></section>
+      <section id="result-board" class="mini-board card" aria-label="던지기 기록"></section>
+      <div id="result-univ" class="card callout univ-gain" role="status" hidden></div>
+      <p id="result-accept-hint" class="cap accept-hint">모두 "결과 인정"을 눌러야 전적에 저장돼요.</p>
+      <div id="result-accept" class="accept-list card"></div>
+      <p id="result-message" class="msg result-message" role="status" hidden></p>
+      <div id="result-done" class="actions" hidden>
+        <button id="btn-rematch" class="btn btn-lime" type="button">같은 사람으로 다시</button>
+        <div class="btn-row">
+          <button class="btn btn-quiet btn-m" data-screen="screen-records" type="button">전적 · 랭킹</button>
+          <button class="btn btn-quiet btn-m" data-screen="screen-home" type="button">홈</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 폰 한 대 전적 -->
     <section id="screen-records" class="screen">
-      <h1>전적 · 랭킹</h1>
-      <div class="table-wrap">
+      <header class="nav">
+        <button class="icon-btn" data-screen="screen-home" type="button" aria-label="홈으로"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <h1>전적 · 랭킹</h1>
+      </header>
+      <p id="records-error" class="error" role="alert" hidden></p>
+      <div class="sec-head"><h2>선수 랭킹</h2></div>
+      <div class="table-wrap card">
         <table>
-          <caption>선수 랭킹</caption>
-          <thead><tr><th scope="col">닉네임</th><th scope="col">Elo</th><th scope="col">승</th><th scope="col">패</th><th scope="col">무</th></tr></thead>
+          <caption class="sr">선수 랭킹</caption>
+          <thead><tr><th scope="col">닉네임</th><th scope="col">점수</th><th scope="col">승</th><th scope="col">패</th><th scope="col">무</th></tr></thead>
           <tbody id="ranking"></tbody>
         </table>
       </div>
-      <div class="table-wrap">
+      <div class="sec-head"><h2>혼자 도전 기록</h2></div>
+      <div class="table-wrap card">
         <table>
-          <caption>혼자 도전 기록</caption>
-          <thead><tr><th scope="col">닉네임</th><th scope="col">최고 성공 수</th><th scope="col">도전 횟수</th><th scope="col">평균 성공 수</th></tr></thead>
+          <caption class="sr">혼자 도전 기록</caption>
+          <thead><tr><th scope="col">닉네임</th><th scope="col">최고</th><th scope="col">도전</th><th scope="col">평균</th></tr></thead>
           <tbody id="solo-records"></tbody>
         </table>
       </div>
-      <h2>경기 기록</h2>
-      <ul id="match-history"></ul>
-      <p id="records-error" class="error" role="alert" hidden></p>
-      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+      <div class="sec-head"><h2>경기 기록</h2></div>
+      <ul id="match-history" class="history card"></ul>
     </section>
 
+    <!-- ── 설정 -->
     <section id="screen-settings" class="screen">
-      <h1>설정</h1>
-      <button id="export-attempts" class="btn btn-primary">시도 로그 CSV 다운로드</button>
+      <header class="nav">
+        <button class="icon-btn" data-screen="screen-home" type="button" aria-label="홈으로"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <h1>설정</h1>
+      </header>
+      <div class="sec-head"><h2>카메라와 판정</h2></div>
+      <div class="settings card">
+        <button class="opt" data-camera-check type="button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg><span>카메라 점검</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <button id="adapt-reset" class="opt" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>판정 자동 보정 초기화</span></button>
+      </div>
+      <p id="adapt-info" class="note" hidden></p>
+      <div class="sec-head"><h2>기록</h2></div>
+      <div class="settings card">
+        <button id="export-attempts" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>시도 로그 내려받기</span><span class="cap">CSV</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <button class="opt" data-screen="screen-records" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-records"/></svg><span>폰 한 대 · 혼자 도전 기록</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
       <p id="export-error" class="error" role="alert" hidden></p>
-      <button class="btn btn-secondary" data-camera-check>카메라 점검</button>
-      <button class="btn btn-secondary" data-screen="screen-home">홈</button>
+      <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-lock"/></svg>촬영 영상은 기기 밖으로 전송되지 않아요. 기록에는 숫자만 남아요.</p>
     </section>
 
-    <!-- 카메라 점검 -->
+    <!-- ── 카메라 점검 — 라임: 연습 던지기 -->
     <section id="screen-camera" class="screen">
-      <div class="stage-slot">
-        <div id="stage" class="stage">
-          <video id="video" playsinline muted autoplay></video>
-          <canvas id="overlay"></canvas>
-          <div id="loading" class="loading" hidden></div>
+      <header class="nav">
+        <h1>카메라 점검</h1>
+        <button id="btn-stop" class="btn-text" type="button">카메라 끄기</button>
+      </header>
+      <div class="cam cam-check">
+        <div class="stage-slot">
+          <div id="stage" class="stage">
+            <video id="video" playsinline muted autoplay></video>
+            <canvas id="overlay"></canvas>
+            <p id="advice" class="cam-advice" role="status" hidden></p>
+            <div id="loading" class="loading" hidden></div>
+          </div>
+        </div>
+        <span id="status" class="cam-chip status-none">병 없음</span>
+      </div>
+
+      <dl id="check-stats" class="stat-grid card">
+        <div><dt>병 score</dt><dd id="stat-score" class="num">-</dd></div>
+        <div><dt>높이/너비</dt><dd id="stat-ratio" class="num">-</dd></div>
+        <div><dt>최고 score</dt><dd id="stat-best" class="num">-</dd></div>
+        <div><dt>감지 시간</dt><dd id="stat-ms" class="num">-</dd></div>
+        <div><dt>해상도</dt><dd id="stat-res" class="num">-</dd></div>
+        <div><dt>백엔드</dt><dd id="stat-backend" class="num">-</dd></div>
+        <div><dt>평균 감지</dt><dd id="stat-avg" class="num">-</dd></div>
+        <div><dt>FPS</dt><dd id="stat-fps" class="num">-</dd></div>
+        <div><dt>감지 간격</dt><dd id="stat-interval" class="num">-</dd></div>
+        <div><dt>확대 감지</dt><dd id="stat-roi" class="num">-</dd></div>
+        <div><dt>예열</dt><dd id="stat-warmup" class="num">-</dd></div>
+        <div><dt>기울기 위·옆</dt><dd id="stat-pose" class="num">-</dd></div>
+      </dl>
+      <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-info"/></svg><span id="hint-thresholds"></span></p>
+
+      <button id="btn-practice" class="btn btn-lime" type="button">연습 던지기 (AI 판정 시험)</button>
+      <p id="practice-status" class="msg" role="status"></p>
+      <div id="practice-label" class="card callout" hidden>
+        <p>실제로는 어땠나요? 기록에 정답으로 남아요.</p>
+        <div class="btn-row">
+          <button id="btn-label-fail" class="btn btn-quiet btn-m" type="button">실제 실패</button>
+          <button id="btn-label-ok" class="btn btn-quiet btn-m" type="button">실제 성공</button>
         </div>
       </div>
 
-      <div id="status" class="status status-none">병 없음</div>
-
-      <dl class="stats">
-        <div><dt>병 score</dt><dd id="stat-score">-</dd></div>
-        <div><dt>높이/너비</dt><dd id="stat-ratio">-</dd></div>
-        <div><dt>최고 score</dt><dd id="stat-best">-</dd></div>
-        <div><dt>감지 시간</dt><dd id="stat-ms">-</dd></div>
-        <div><dt>해상도</dt><dd id="stat-res">-</dd></div>
-        <div><dt>백엔드</dt><dd id="stat-backend">-</dd></div>
-      </dl>
-      <p class="hint" id="hint-thresholds"></p>
-
-      <button id="btn-stop" class="btn btn-secondary">카메라 끄기</button>
+      <div class="sec-head"><h2>감지 기록</h2></div>
+      <div class="settings card">
+        <button id="btn-trace-download" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>감지 기록 내려받기</span><span class="cap">숫자만 · 영상 없음</span></button>
+        <button id="btn-trace-clear" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>감지 기록 비우기</span></button>
+      </div>
+      <p id="trace-info" class="msg"></p>
     </section>
 
-    <!-- ── 온라인: 로비 -->
+    <!-- ── 온라인: 로비 — 라임: 빠른 매칭 -->
     <section id="screen-online" class="screen">
-      <h1>온라인 대결</h1>
-      <p class="preview-banner" data-mock>🧪 미리보기 · 서버 연결 전이라 가상 상대와 연결됩니다</p>
+      <header class="nav">
+        <button class="icon-btn" data-screen="screen-home" type="button" aria-label="홈으로"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <h1>온라인 대결</h1>
+      </header>
+      <p class="banner" data-mock>미리보기 · 서버 연결 전이라 가상 상대와 연결돼요</p>
 
-      <form id="online-profile-form" class="profile-card">
-        <div id="profile-view" class="profile-view">
-          <div>
-            <p id="profile-name" class="profile-name"></p>
-            <p id="profile-meta" class="hint"></p>
-          </div>
-          <button type="button" id="btn-edit-name" class="link-btn">변경</button>
+      <form id="online-profile-form">
+        <div id="profile-view" class="line-card card profile-line">
+          <span id="profile-avatar" class="avatar"></span>
+          <span class="who"><b id="profile-name"></b><span id="profile-meta" class="cap"></span></span>
+          <button type="button" id="btn-edit-name" class="btn-text">변경</button>
         </div>
-        <div id="profile-edit" class="screen-form" hidden>
-          <label>온라인에서 쓸 닉네임 <input name="nickname" maxlength="24" required></label>
-          <label>우리 동네 (지역 랭킹용) <select name="region"></select></label>
-          <p class="hint">동네는 직접 고릅니다. 위치 정보는 쓰지 않아요.</p>
+        <div id="profile-edit" class="form" hidden>
+          <label class="field"><span>온라인에서 쓸 닉네임</span><input class="input" name="nickname" maxlength="24" required autocomplete="off"></label>
+          <label class="field"><span>우리 동네 (지역 랭킹용)</span><select class="input" name="region"></select></label>
+          <p class="cap">동네는 직접 골라요. 위치 정보는 쓰지 않아요.</p>
           <p id="profile-error" class="error" role="alert" hidden></p>
-          <button class="btn btn-primary">시작하기</button>
+          <button class="btn btn-lime">시작하기</button>
         </div>
       </form>
 
-      <div id="online-menu" class="screen-buttons">
-        <button id="btn-quick" class="btn btn-primary btn-big">⚡ 빠른 매칭</button>
-        <button id="btn-nearby" class="btn btn-secondary">📍 우리 동네에서 찾기</button>
-        <div class="btn-row">
-          <button id="btn-room" class="btn btn-secondary">🔑 방 만들기</button>
-          <button id="btn-join-open" class="btn btn-secondary">코드로 참가</button>
+      <div id="online-menu" class="menu">
+        <button id="btn-quick" class="btn btn-lime" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-battle"/></svg>빠른 매칭</button>
+        <div class="settings card">
+          <button id="btn-nearby" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-nearby"/></svg><span>우리 동네에서 찾기</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button id="btn-room" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-room-code"/></svg><span>방 만들기</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button id="btn-join-open" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg><span>코드로 참가</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
-        <form id="join-form" class="join-form" hidden>
-          <input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="방 코드 4자리" required>
-          <button class="btn btn-primary btn-inline">참가</button>
+        <form id="join-form" class="inline-form" hidden>
+          <input class="input code-input num" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" required aria-label="방 코드 4자리">
+          <button class="btn btn-quiet btn-s">참가</button>
         </form>
         <p id="online-error" class="error" role="alert" hidden></p>
-        <label class="toggle"><input type="checkbox" id="share-video"> 친구·방 코드 대결에서 내 카메라 보여주기</label>
-        <p class="hint">온라인 대결은 각자 자기 폰으로 던지고, AI 판정을 기준으로 기록합니다. 모르는 상대(빠른 매칭·동네)와는 영상을 주고받지 않아요.</p>
-      </div>
-      <button class="btn btn-secondary btn-small" data-screen="screen-home">홈</button>
-    </section>
-
-    <!-- ── 온라인: 근처에서 찾기 -->
-    <section id="screen-nearby" class="screen">
-      <h1>우리 동네에서 찾기</h1>
-      <p class="preview-banner" data-mock>🧪 미리보기 · 가상 대기자 목록입니다</p>
-      <p id="nearby-region" class="hint"></p>
-      <p class="hint">프로필에서 고른 동네에 지금 접속한 사람이에요. 위치 정보는 쓰지 않아요.</p>
-      <div id="nearby-body" class="screen-buttons">
-        <label class="toggle"><input type="checkbox" id="nearby-visible" checked> 나도 동네 대기 목록에 보이기</label>
-        <div id="nearby-list" class="player-list"></div>
-        <button id="btn-nearby-refresh" class="btn btn-secondary btn-small">새로고침</button>
-      </div>
-      <button class="btn btn-secondary btn-small" data-screen="screen-online">뒤로</button>
-    </section>
-
-    <!-- ── 온라인: 상대 찾는 중 / 찾음 -->
-    <section id="screen-matching" class="screen">
-      <h1 id="matching-title">상대 찾는 중</h1>
-      <div id="matching-wait" class="matching-wait">
-        <div class="spinner" aria-hidden="true"></div>
-        <p id="room-code" class="room-code" hidden></p>
-        <p id="matching-text"></p>
-        <p id="matching-elapsed" class="hint"></p>
-        <button id="btn-matching-cancel" class="btn btn-secondary">취소</button>
-      </div>
-      <div id="matching-found" class="match-card" hidden>
-        <p class="hint">상대를 찾았어요!</p>
-        <div class="versus">
-          <div class="vs-side"><strong id="vs-me"></strong><span id="vs-me-elo" class="hint"></span></div>
-          <span class="vs">VS</span>
-          <div class="vs-side"><strong id="vs-opp"></strong><span id="vs-opp-elo" class="hint"></span></div>
+        <div class="settings card">
+          <label class="opt switch-row"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg><span>친구·방 코드 대결에서 내 카메라 보여주기</span><input type="checkbox" id="share-video" class="switch"></label>
         </div>
-        <p id="vs-meta" class="hint"></p>
+        <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-info"/></svg>온라인 대결은 각자 자기 폰으로 던지고, AI 판정을 기준으로 기록해요. 모르는 상대(빠른 매칭·동네)와는 영상을 주고받지 않아요.</p>
+      </div>
+    </section>
+
+    <!-- ── 온라인: 우리 동네에서 찾기 -->
+    <section id="screen-nearby" class="screen">
+      <header class="nav">
+        <button class="icon-btn" data-screen="screen-online" type="button" aria-label="뒤로"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <h1>우리 동네에서 찾기</h1>
+        <button id="btn-nearby-refresh" class="icon-btn" type="button" aria-label="새로고침"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </header>
+      <p class="banner" data-mock>미리보기 · 가상 대기자 목록이에요</p>
+      <p id="nearby-region" class="region-line"></p>
+      <div id="nearby-body">
+        <ul id="nearby-list" class="list card people"></ul>
+        <div class="settings card">
+          <label class="opt switch-row"><svg class="icon" aria-hidden="true"><use href="#icon-nearby"/></svg><span>나도 동네 대기 목록에 보이기</span><input type="checkbox" id="nearby-visible" class="switch" checked></label>
+        </div>
+      </div>
+      <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-info"/></svg>프로필에서 고른 동네에 지금 접속한 사람이에요. 위치 정보는 쓰지 않아요.</p>
+    </section>
+
+    <!-- ── 온라인: 상대 찾는 중 / 찾음 — 주인공: 찾는 범위 -->
+    <section id="screen-matching" class="screen screen-fixed">
+      <header class="nav">
+        <h1 id="matching-title">상대 찾는 중</h1>
+        <span id="matching-elapsed" class="clock num" aria-label="지난 시간"></span>
+      </header>
+      <div id="matching-wait" class="match">
+        <div class="radar spinner" aria-hidden="true"><i></i><i></i><img src="assets/mascot/bottle-waiting.svg" alt="" data-inset=".1 .15 .06 .2"></div>
+        <p id="room-code" class="room-code num" hidden></p>
+        <div id="matching-range" class="range" hidden><span id="matching-gap" class="num"></span><span id="matching-gap-text"></span></div>
+        <p id="matching-text" class="lead"></p>
+        <div id="matching-progress" class="steps" role="progressbar" aria-label="실력 범위 확대 진행" aria-valuemin="0" aria-valuemax="100" hidden>
+          <ol id="matching-steps"></ol>
+          <p class="cap"><span id="matching-widen"></span><span id="matching-unlimited"></span></p>
+        </div>
+        <div id="matching-options" class="options" hidden>
+          <div class="sec-head"><h2 id="matching-options-title">기다리는 동안</h2></div>
+          <div class="card">
+            <button id="btn-match-retry" class="opt" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>다시 찾기</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            <button id="btn-match-room" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-room-code"/></svg><span id="btn-match-room-text">친구에게 방 코드 보내기</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            <button id="btn-match-solo" class="opt" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-solo-target"/></svg><span>혼자 도전하러 가기</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          </div>
+        </div>
+        <div class="dock"><button id="btn-matching-cancel" class="btn btn-quiet" type="button">매칭 취소</button></div>
+      </div>
+      <div id="matching-found" class="found" hidden>
+        <p class="found-lead">상대를 찾았어요</p>
+        <div class="versus card">
+          <div class="vs-side"><span id="vs-me-avatar" class="avatar avatar-l"></span><b id="vs-me"></b><span id="vs-me-elo" class="cap"></span></div>
+          <span class="vs num">VS</span>
+          <div class="vs-side"><span id="vs-opp-avatar" class="avatar avatar-l"></span><b id="vs-opp"></b><span id="vs-opp-elo" class="cap"></span></div>
+        </div>
         <p id="vs-first" class="vs-first"></p>
-        <button id="btn-online-start" class="btn btn-primary btn-big">대결 시작</button>
-        <button id="btn-online-decline" class="btn btn-secondary btn-small">나가기</button>
+        <p id="vs-meta" class="cap"></p>
+        <div class="dock">
+          <button id="btn-online-start" class="btn btn-lime" type="button">대결 시작</button>
+          <button id="btn-online-decline" class="btn-text" type="button">나가기</button>
+        </div>
       </div>
     </section>
 
     <!-- ── 온라인: 턴 -->
-    <section id="screen-online-turn" class="screen screen-turn">
-      <div class="turn-head">
-        <p id="oturn-phase" class="turn-phase"></p>
-        <h1 id="oturn-player" class="turn-player"></h1>
-      </div>
-      <div id="oscoreboard" class="scoreboard"></div>
-      <div class="stage-wrap">
+    <section id="screen-online-turn" class="screen screen-turn play" data-state="idle">
+      <header class="nav">
+        <span id="oturn-phase" class="cap"></span>
+        <button id="btn-oquit" class="btn-text" type="button">기권</button>
+      </header>
+      <div id="oscoreboard" class="board"></div>
+      <div class="cam">
         <div class="stage-slot"></div>
         <video id="opp-video" class="opp-video" playsinline autoplay muted hidden></video>
         <div id="opp-overlay" class="opp-overlay" hidden><p id="opp-text"></p></div>
+        <span id="oturn-player" class="cam-chip"></span>
+        <div id="oturn-seal" class="cam-seal" hidden><span><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg></span></div>
       </div>
-      <div id="oturn-status" class="status status-none"></div>
-
-      <div id="osudden-notice" class="notice sudden" hidden>
-        <p><strong>서든데스</strong></p>
-        <p>💧 물을 조금 버리세요.</p>
-        <button id="btn-osudden-ready" class="btn btn-primary">준비됐어요</button>
+      <div class="panel">
+        <p id="oturn-error" class="error" role="alert" hidden></p>
+        <div class="judge">
+          <div class="ring" id="oturn-ring"><svg viewBox="0 0 88 88" aria-hidden="true" data-audit="bg"><circle class="track" cx="44" cy="44" r="38"/><circle class="fill" cx="44" cy="44" r="38"/></svg><span class="num"><span id="oturn-sec">0.0</span><small>초</small></span></div>
+          <div class="say" role="status"><h2 id="oturn-title"></h2><p id="oturn-status"></p></div>
+          <img class="judge-mascot" id="oturn-mascot" src="assets/mascot/bottle-default.svg" alt="">
+        </div>
+        <ol class="track-steps" id="oturn-steps" aria-label="판정 단계">
+          <li data-step="throw"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-check"/></svg>던짐</li><li class="gap"></li>
+          <li data-step="land"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-check"/></svg>착지</li><li class="gap"></li>
+          <li data-step="hold"><svg class="icon icon-s" aria-hidden="true"><use href="#icon-check"/></svg>1초 서 있기</li>
+        </ol>
+        <div id="osudden-notice" class="sudden" hidden>
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg><span>서든데스</span></h2>
+          <p>물을 조금 버리세요.</p>
+          <button id="btn-osudden-ready" class="btn btn-lime" type="button">준비됐어요</button>
+        </div>
+        <button id="btn-othrow" class="btn btn-lime" type="button">던지기 시작</button>
+        <div id="overdict" hidden>
+          <p id="overdict-hint" class="cap"></p>
+          <div id="overdict-buttons" class="confirm"></div>
+        </div>
       </div>
-
-      <button id="btn-othrow" class="btn btn-primary btn-big">던지기 시작</button>
-
-      <div id="overdict" class="verdict" hidden>
-        <p class="verdict-ai">AI 판정: <strong id="oai-verdict"></strong></p>
-        <p id="oai-reason" class="verdict-reason"></p>
-        <p id="overdict-hint" class="hint"></p>
-        <div id="overdict-buttons" class="btn-row"></div>
-      </div>
-
-      <p id="oturn-error" class="error" hidden></p>
-      <button id="btn-oquit" class="btn btn-secondary btn-small">기권하기</button>
     </section>
 
-    <!-- ── 온라인: 결과 -->
+    <!-- ── 온라인: 결과 — 주인공: 점수 변화 -->
     <section id="screen-online-result" class="screen">
-      <h1>경기 결과</h1>
-      <div id="oresult-summary" class="result-summary"></div>
-      <p id="oresult-elo" class="status status-none"></p>
-      <p class="hint">온라인 경기는 AI 판정 기준으로 자동 기록됩니다.</p>
-      <div class="screen-buttons">
-        <button id="btn-orematch" class="btn btn-primary">다시 대결 신청</button>
-        <button class="btn btn-secondary" data-screen="screen-online">로비로</button>
+      <div id="oresult-outcome" class="outcome"></div>
+      <p id="oresult-elo" class="msg"></p>
+      <section id="oresult-summary" class="label card" aria-label="경기 정산" hidden></section>
+      <p class="note"><svg class="icon icon-s" aria-hidden="true"><use href="#i-info"/></svg>온라인 경기는 AI 판정 기준으로 자동 기록돼요.</p>
+      <div class="actions">
+        <button id="btn-orematch" class="btn btn-lime" type="button">다시 대결 신청</button>
+        <button class="btn btn-quiet btn-m" data-screen="screen-online" type="button">로비로</button>
       </div>
     </section>
 
   </main>
 
+  <nav class="tabbar" id="tabbar" aria-label="메뉴">
+    <button class="tab on" data-screen="screen-home" type="button" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg>홈</button>
+    <button class="tab" data-screen="screen-leaderboard" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg>랭킹</button>
+    <button class="tab" data-screen="screen-friends" type="button"><span class="tab-icon"><svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg><b id="nav-friend-badge" class="badge num" hidden></b></span>친구</button>
+    <button class="tab" data-screen="screen-me" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-profile"/></svg>내 정보</button>
+  </nav>
+
   <!-- 받은 대결 신청 -->
-  <div id="invite-toast" class="invite-toast" role="alertdialog" aria-live="assertive" hidden>
+  <div id="invite-toast" class="invite-toast card" role="alertdialog" aria-live="assertive" hidden>
     <p id="invite-text"></p>
     <div class="btn-row">
-      <button id="btn-invite-accept" class="btn btn-ok">수락</button>
-      <button id="btn-invite-decline" class="btn btn-secondary">거절</button>
+      <button id="btn-invite-decline" class="btn btn-quiet btn-m" type="button">거절</button>
+      <button id="btn-invite-accept" class="btn btn-cobalt btn-m" type="button">수락</button>
     </div>
   </div>
 </body>

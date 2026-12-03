@@ -446,6 +446,52 @@ th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
 .tier-item .hint { margin: 0; }
 .tier-me { color: #93c5fd; font-weight: 800; }
 .tier-item.me { background: #1e3a5f; }
+
+/* 대학교 랭킹 */
+.tabs.tabs-4 { grid-template-columns: repeat(4, auto); gap: 2px; }
+.tabs.tabs-4 .tab, .tabs.tabs-2 .tab { white-space: nowrap; padding: 0 6px; font-size: clamp(.82rem, 3.9vw, 1rem); }
+.tabs.tabs-2 { grid-template-columns: repeat(2, 1fr); }
+.tabs.tabs-3 { grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.tabs.tabs-3 .tab { white-space: nowrap; padding: 0 4px; font-size: clamp(.8rem, 3.6vw, 1rem); }
+.univ-contrib { display: grid; gap: 8px; }
+.univ-subtitle { margin: 6px 0 0; font-size: 1rem; }
+.result-univ { display: grid; gap: 8px; }
+.result-univ p { margin: 0; }
+.univ { display: grid; gap: 10px; }
+.univ-me { display: grid; gap: 8px; }
+.univ-me.univ-me-set {
+  grid-template-columns: auto 1fr auto; align-items: center;
+  background: var(--panel); border-radius: 12px; padding: 8px 10px;
+}
+.univ-me-set strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.univ-me-set .btn-inline { min-height: 44px; }
+.univ-form { display: grid; gap: 8px; min-width: 0; }
+.univ-form .join-form { grid-template-columns: minmax(0, 1fr) auto; }
+.univ-form .join-form input { min-width: 0; width: 100%; font-size: 1.1rem; letter-spacing: normal; padding: 0 12px; }
+.univ-form .btn-row .btn { min-height: 48px; }
+.univ-lock { margin: 0; font-size: .85rem; font-weight: 700; color: #fcd34d; line-height: 1.4; }
+.univ-goal {
+  display: grid; gap: 8px; padding: 12px; border-radius: 14px;
+  border: 1px solid #1d4ed8; background: linear-gradient(180deg, rgba(37,99,235,.22), rgba(37,99,235,.06));
+}
+.univ-goal p { margin: 0; font-weight: 800; line-height: 1.4; }
+.univ-goal .hint { font-weight: 600; }
+.univ-goal .hint:empty { display: none; }
+.univ-share { min-height: 48px; font-size: 1rem; }
+.univ-chip {
+  justify-self: end; white-space: nowrap; font-size: .78rem; font-weight: 800; color: #cbd5e1;
+  padding: 1px 8px; border-radius: 999px; background: #334155;
+}
+.univ-podium .univ-chip { justify-self: center; }
+.univ-row { grid-template-columns: 2.2em minmax(0, 1fr) auto 3.2em; }
+.lb-row { grid-template-columns: 2.2em minmax(0, 1fr) auto 3.2em; }
+.univ-cta { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: stretch; }
+.univ-cta-go, .univ-cta-close {
+  min-height: 48px; border: 1px solid #1d4ed8; border-radius: 14px; cursor: pointer;
+  background: rgba(37,99,235,.15); color: #bfdbfe; font: inherit; font-weight: 800; font-size: .95rem;
+}
+.univ-cta-go { text-align: left; padding: 10px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.univ-cta-close { width: 48px; color: var(--muted); border-color: #334155; background: none; }
 .screen-form select {
   display: block; width: 100%; min-height: 52px; margin-top: 8px; padding: 0 12px;
   border: 1px solid var(--muted); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit;

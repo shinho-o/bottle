@@ -8,6 +8,11 @@
 //   matchInfo{ id, me: profile, opponent: player, firstId, roomCode? }
 import { CONFIG } from '../config.js';
 import { eloUpdate } from '../ranking.js';
+import {
+  normalizeUniversity, universityError, universityChange, lockedError, isActive, challengePoints, kstWeekStart,
+  UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS,
+  CHALLENGE_THROWS, CHALLENGE_MIN_GAP_SEC, CHALLENGE_DAILY_SUBMITS, CHALLENGE_DAILY_POINTS,
+} from '../university.js';
 
 const PROFILE_KEY = 'bottle-flip.online-profile';
 const OPP_SUCCESS_RATE = 0.35;
@@ -210,6 +215,181 @@ export async function getRegionChampions() {
 }
 
 export const DISTANCE_LABEL = { near: '500m 이내', '1km': '1km 이내', '2km': '2km 이내' };
+
+// ── 대학교 랭킹 (가짜). 가상 선수 중 일부에 대학교를 붙인다 (기존 Elo 값이 바뀌지 않게 난수를 따로 씀)
+// 일부는 대학교만 정하고 아직 랭킹 경기를 안 한 사람(승패 0, Elo 1000)으로 만든다.
+// 서로 다른 상대 수(opponents)는 가짜로 경기 수와 같다고 본다. 내 프로필은 opponents 가 있으면 그 값.
+const FAKE_UNIVERSITIES = ['서울대', '연세대', '고려대', '한양대', '성균관대', '부산대', 'KAIST', '경북대'];
+let fakeUnivs = null;
+function fakeUniversityOf(id) {
+  if (!fakeUnivs) {
+    const r = seeded(7);
+    // 앞쪽 대학일수록 인원이 많게, 일부는 미설정('')
+    fakeUnivs = new Map(fakePlayers().map((p) => {
+      const x = r();
+      const university = x < 0.15 ? '' : FAKE_UNIVERSITIES[Math.floor(Math.pow(r(), 1.6) * FAKE_UNIVERSITIES.length)];
+      return [p.id, { university, inactive: r() < 0.2 }];
+    }));
+  }
+  return fakeUnivs.get(id) ?? { university: '', inactive: false };
+}
+
+const gamesOf = (p) => (p.wins ?? 0) + (p.losses ?? 0) + (p.draws ?? 0);
+
+function playersWithUniversity(me) {
+  const list = fakePlayers().map((p) => {
+    const { university, inactive } = fakeUniversityOf(p.id);
+    return inactive
+      ? { ...p, university, elo: CONFIG.ELO_INITIAL, wins: 0, losses: 0, draws: 0, opponents: 0 }
+      : { ...p, university, opponents: gamesOf(p) };
+  });
+  if (me) list.push({ ...me, university: me.university ?? '', opponents: me.opponents ?? gamesOf(me), me: true });
+  return list;
+}
+
+export async function setUniversity(name) {
+  await sleep(200);
+  const p = await getProfile();
+  if (!p) throw Object.assign(new Error('먼저 온라인 닉네임을 정해 주세요.'), { code: 'NO_PROFILE' });
+  const v = normalizeUniversity(name);
+  const msg = universityError(v);
+  if (msg) throw Object.assign(new Error(msg), { code: 'BAD_UNIVERSITY' });
+  const change = universityChange(p, v);
+  if (!change.ok) throw lockedError(change.daysLeft);
+  // 서버 set_university 와 같은 규칙
+  if (v === (p.university ?? '')) return p;
+  if (v === '' || v === p.universityLast) return updateProfile({ university: v });
+  if (!change.startsLock) return updateProfile({ university: v, universityLast: v });
+  return updateProfile({ university: v, universityLast: v, universityChangedAt: new Date().toISOString() });
+}
+
+function aggregateUniversities(players, minMembers) {
+  const groups = new Map();
+  for (const p of players) {
+    if (!p.university) continue;
+    if (!groups.has(p.university)) groups.set(p.university, []);
+    groups.get(p.university).push(p);
+  }
+  const all = [...groups.entries()].map(([university, ps]) => {
+    const act = ps.filter(isActive).sort((a, b) => b.elo - a.elo);
+    const top = act.slice(0, UNIVERSITY_TOP_N);
+    return {
+      university, members: ps.length, active: act.length,
+      score: top.length ? Math.round(top.reduce((s, p) => s + p.elo, 0) / top.length) : null,
+      topNickname: act[0]?.nickname ?? null, topElo: act[0]?.elo ?? null,
+    };
+  });
+  const ranked = all.filter((u) => u.active >= minMembers)
+    .sort((a, b) => b.score - a.score || b.active - a.active || a.university.localeCompare(b.university))
+    .map((u, i) => ({ ...u, rank: i + 1 }));
+  const rest = all.filter((u) => u.active < minMembers).map((u) => ({ ...u, rank: null }));
+  return [...ranked, ...rest];
+}
+
+export async function getUniversityLeaderboard() {
+  await sleep(300);
+  const me = await getProfile();
+  const all = aggregateUniversities(playersWithUniversity(me), UNIVERSITY_MIN_MEMBERS)
+    .map((u) => ({ ...u, mine: u.university === me?.university }));
+  const found = all.find((u) => u.mine);
+  const mine = found
+    ? { university: found.university, members: found.members, active: found.active, rank: found.rank, score: found.score }
+    : null;
+  return { list: all.filter((u) => u.rank != null), mine, topN: UNIVERSITY_TOP_N, minMembers: UNIVERSITY_MIN_MEMBERS };
+}
+
+export async function getUniversityRanking({ university } = {}) {
+  await sleep(300);
+  const me = await getProfile();
+  const name = university ?? me?.university;
+  if (!name) return { university: '', members: 0, active: 0, list: [], mine: null };
+  const members = playersWithUniversity(me).filter((p) => p.university === name);
+  const list = members.filter(isActive).sort((a, b) => b.elo - a.elo)
+    .map((p, i) => ({ ...p, rank: i + 1, me: Boolean(p.me) }));
+  let mine = list.find((p) => p.me);
+  if (mine) mine = { ...mine, active: true, outside: false };
+  else if (me && me.university === name) {
+    mine = { ...me, opponents: members.find((p) => p.me)?.opponents ?? 0, rank: null, me: true, active: false, outside: true };
+  }
+  return { university: name, members: members.length, active: list.length, list, mine: mine ?? null };
+}
+
+export async function listUniversities() {
+  return aggregateUniversities(playersWithUniversity(await getProfile()), UNIVERSITY_MIN_MEMBERS)
+    .map((u) => u.university).sort((a, b) => a.localeCompare(b, 'ko'));
+}
+
+// ── 🎯 이번 주 도전 (가짜). 내 제출은 이 기기에만 저장. 서버와 같은 규칙(간격·하루 상한)을 흉내낸다.
+const CHALLENGE_KEY = 'bottle-flip.mock-challenges';
+const mockChallenges = () => JSON.parse(localStorage.getItem(CHALLENGE_KEY) ?? '[]');
+const kstDate = (t) => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
+
+export async function submitChallenge(throws) {
+  await sleep(400);
+  const me = await getProfile();
+  if (!me) throw Object.assign(new Error('먼저 온라인 닉네임을 정해 주세요.'), { code: 'NO_PROFILE' });
+  if (!me.university) throw Object.assign(new Error('대학교를 정하면 이 점수가 우리 대학에 들어가요.'), { code: 'NO_UNIVERSITY' });
+  if (throws.length !== CHALLENGE_THROWS) throw Object.assign(new Error('도전 기록이 올바르지 않아 보내지 못했어요.'), { code: 'BAD_THROWS' });
+  const now = Date.now();
+  const mine = mockChallenges();
+  const today = mine.filter((c) => kstDate(c.at) === kstDate(now));
+  if (mine.some((c) => now - c.at < CHALLENGE_MIN_GAP_SEC * 1000)) {
+    throw Object.assign(new Error('조금 전에 이미 보냈어요. 잠시 뒤에 다시 해 주세요.'), { code: 'TOO_FAST' });
+  }
+  if (today.length >= CHALLENGE_DAILY_SUBMITS) {
+    throw Object.assign(new Error('오늘은 대학 점수를 더 보낼 수 없어요. (하루 10판) 내일 다시 도전해요!'), { code: 'DAILY_LIMIT' });
+  }
+  const raw = challengePoints(throws);
+  const points = Math.min(raw, Math.max(CHALLENGE_DAILY_POINTS - today.reduce((s, c) => s + c.points, 0), 0));
+  mine.push({ at: now, university: me.university, week: kstWeekStart(now), points });
+  localStorage.setItem(CHALLENGE_KEY, JSON.stringify(mine));
+  const weekPoints = mine.filter((c) => c.week === kstWeekStart(now) && c.university === me.university).reduce((s, c) => s + c.points, 0);
+  return { points, rawPoints: raw, weekPoints, university: me.university, capped: points < raw };
+}
+
+// 가상 선수들의 이번 주 점수 (고정 시드)
+function fakeChallengeRows() {
+  const r = seeded(11);
+  return playersWithUniversity(null).filter((p) => p.university && r() < 0.6)
+    .map((p) => ({ nickname: p.nickname, university: p.university, points: 3 + Math.floor(r() * 40) }));
+}
+
+function challengeRows(me) {
+  const rows = fakeChallengeRows();
+  const week = kstWeekStart();
+  const byUniv = new Map();
+  for (const c of mockChallenges().filter((c) => c.week === week)) byUniv.set(c.university, (byUniv.get(c.university) ?? 0) + c.points);
+  for (const [university, points] of byUniv) rows.push({ nickname: me?.nickname ?? '나', university, points, me: true });
+  return rows;
+}
+
+export async function getChallengeLeaderboard() {
+  await sleep(300);
+  const me = await getProfile();
+  const groups = new Map();
+  for (const c of challengeRows(me)) {
+    const g = groups.get(c.university) ?? { university: c.university, points: 0, contributors: 0 };
+    g.points += c.points;
+    g.contributors += 1;
+    groups.set(c.university, g);
+  }
+  const list = [...groups.values()].filter((g) => g.points > 0)
+    .sort((a, b) => b.points - a.points || b.contributors - a.contributors || a.university.localeCompare(b.university))
+    .map((g, i) => ({ ...g, rank: i + 1, mine: g.university === me?.university }));
+  const mine = me?.university ? (list.find((u) => u.mine) ?? { university: me.university, points: 0, contributors: 0, rank: null }) : null;
+  return { list, mine, weekStart: kstWeekStart() };
+}
+
+export async function getChallengeContributors({ university } = {}) {
+  await sleep(300);
+  const me = await getProfile();
+  const name = university ?? me?.university;
+  if (!name) return { university: '', list: [] };
+  const list = challengeRows(me).filter((c) => c.university === name)
+    .sort((a, b) => b.points - a.points)
+    .map((c, i) => ({ rank: i + 1, nickname: c.nickname, points: c.points, me: Boolean(c.me) }));
+  return { university: name, list };
+}
 
 // ── 친구 (가짜)
 let mockFriends = null;

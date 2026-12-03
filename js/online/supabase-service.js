@@ -3,6 +3,10 @@
 // 점수(Elo, 승패)는 서버 함수가 계산한다. 앱은 던지기 결과만 보낸다. (supabase/schema.sql)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import { CONFIG } from '../config.js';
+import {
+  normalizeUniversity, universityError, universityChange, lockedError, kstWeekStart,
+  UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS, UNIVERSITY_MIN_OPPONENTS,
+} from '../university.js';
 
 export const IS_MOCK = false;
 
@@ -32,6 +36,11 @@ const ERRORS = {
   NOT_FRIEND: '친구끼리만 친선전을 할 수 있어요.',
   USER_NOT_FOUND: '그 닉네임을 쓰는 사람이 없어요.',
   SELF_FRIEND: '나 자신은 친구로 추가할 수 없어요.',
+  BAD_UNIVERSITY: '대학교 이름을 확인해 주세요. (대학교만, 두 글자 이상)',
+  NO_UNIVERSITY: '대학교를 정하면 이 점수가 우리 대학에 들어가요.',
+  TOO_FAST: '조금 전에 이미 보냈어요. 잠시 뒤에 다시 해 주세요.',
+  DAILY_LIMIT: '오늘은 대학 점수를 더 보낼 수 없어요. (하루 10판) 내일 다시 도전해요!',
+  BAD_THROWS: '도전 기록이 올바르지 않아 보내지 못했어요.',
 };
 
 function fail(error) {
@@ -69,6 +78,7 @@ async function userId() {
 // ── 프로필
 const toProfile = (r) => r && ({
   id: r.id, nickname: r.nickname, region: r.region, elo: r.elo, wins: r.wins, losses: r.losses, draws: r.draws,
+  university: r.university ?? '', universityLast: r.university_last ?? '', universityChangedAt: r.university_changed_at ?? null,
 });
 
 export async function getProfile() {
@@ -126,6 +136,113 @@ export async function getRegionChampions() {
   if (!me?.region) return [];
   const [top] = await getLeaderboard({ scope: 'region', region: me.region });
   return top ? [top] : [];
+}
+
+// ── 대학교 랭킹 (supabase/005_university.sql, 006_university_challenge.sql)
+const RANK_ARGS = {
+  p_top: UNIVERSITY_TOP_N, p_min: UNIVERSITY_MIN_MEMBERS, p_limit: 500, p_all: true, p_min_opp: UNIVERSITY_MIN_OPPONENTS,
+};
+
+// 내 대학교 정하기. 빈 문자열이면 지운다. 반환: 갱신된 프로필
+// 7일 잠금이면 code=UNIVERSITY_LOCKED, daysLeft
+export async function setUniversity(name) {
+  const v = normalizeUniversity(name);
+  const msg = universityError(v);
+  if (msg) throw Object.assign(new Error(msg), { code: 'BAD_UNIVERSITY' });
+  const change = universityChange(await getProfile(), v);
+  if (!change.ok) throw lockedError(change.daysLeft);
+  await userId();
+  const { error } = await sb.rpc('set_university', { p_name: v });
+  if (error) {
+    const locked = /UNIVERSITY_LOCKED:(\d+)/.exec(error.message ?? '');
+    if (locked) throw lockedError(Number(locked[1]));
+    fail(error);
+  }
+  const profile = await getProfile();
+  lobbyMe = profile;
+  return profile;
+}
+
+const toUniv = (r, mine) => ({
+  rank: r.rank, university: r.university, members: r.members, active: r.active, score: r.score,
+  topNickname: r.top_nickname, topElo: r.top_elo, mine: r.university === mine,
+});
+
+// 한 대학의 학생들 (Elo 순, 서로 다른 상대 수 포함)
+async function universityMembers(name) {
+  const rows = await rpc('university_members', { p_university: name, p_min_opp: UNIVERSITY_MIN_OPPONENTS });
+  return (rows ?? []).map((r) => ({ ...toProfile(r), opponents: r.opponents, active: r.active }));
+}
+
+// 대학 대항 랭킹.
+// 반환: { list: [{ rank, university, members, active, score, topNickname, topElo, mine }] (순위에 오른 대학만),
+//         mine: { university, members, active, rank|null, score|null } | null, topN, minMembers }
+export async function getUniversityLeaderboard() {
+  const me = await getProfile().catch(() => null);
+  const rows = await rpc('university_ranking', RANK_ARGS);
+  const all = (rows ?? []).map((r) => toUniv(r, me?.university));
+  const list = all.filter((u) => u.rank != null);
+  let mine = null;
+  if (me?.university) {
+    const found = all.find((u) => u.mine);
+    if (found) mine = { university: found.university, members: found.members, active: found.active, rank: found.rank, score: found.score };
+    else {
+      const ms = await universityMembers(me.university);
+      mine = { university: me.university, members: ms.length, active: ms.filter((p) => p.active).length, rank: null, score: null };
+    }
+  }
+  return { list, mine, topN: UNIVERSITY_TOP_N, minMembers: UNIVERSITY_MIN_MEMBERS };
+}
+
+// 한 대학 안의 순위 (집계에 들어가는 학생만 순위).
+// 반환: { university, members, active, list: [{ rank, ...profile, opponents, me }],
+//         mine: { ...profile, rank|null, active, opponents, outside } | null }
+export async function getUniversityRanking({ university } = {}) {
+  const me = await getProfile().catch(() => null);
+  const name = university ?? me?.university;
+  if (!name) return { university: '', members: 0, active: 0, list: [], mine: null };
+  const people = await universityMembers(name);
+  const list = people.filter((p) => p.active).map((p, i) => ({ ...p, rank: i + 1, me: p.id === me?.id }));
+  let mine = list.find((p) => p.me) ?? null;
+  if (mine) mine = { ...mine, outside: false };
+  else if (me && me.university === name) {
+    const row = people.find((p) => p.id === me.id);
+    mine = { ...me, opponents: row?.opponents ?? 0, rank: null, me: true, active: false, outside: true };
+  }
+  return { university: name, members: people.length, active: list.length, list, mine };
+}
+
+// 이미 등록된 대학교 이름 (입력 자동완성. 같은 대학이 여러 이름으로 갈라지지 않게)
+export async function listUniversities() {
+  const rows = await rpc('university_ranking', RANK_ARGS);
+  return (rows ?? []).map((r) => r.university).sort((a, b) => a.localeCompare(b, 'ko'));
+}
+
+// ── 🎯 이번 주 도전 (혼자 도전 → 대학 점수)
+// throws: [{ ai, confirmed, score }] 10개. 반환: { points, rawPoints, weekPoints, university, capped }
+export async function submitChallenge(throws) {
+  const rows = await rpc('submit_challenge', { p_throws: throws });
+  const r = rows?.[0];
+  return r && { points: r.points, rawPoints: r.raw_points, weekPoints: r.week_points, university: r.university, capped: r.capped };
+}
+
+// 이번 주 대학별 도전 점수. 반환: { list: [{ rank, university, points, contributors, mine }], mine: {...}|null, weekStart }
+export async function getChallengeLeaderboard() {
+  const me = await getProfile().catch(() => null);
+  const rows = await rpc('challenge_ranking', { p_limit: 100 });
+  const list = (rows ?? []).map((r) => ({ ...r, mine: r.university === me?.university }));
+  const found = list.find((u) => u.mine);
+  const mine = me?.university ? (found ?? { university: me.university, points: 0, contributors: 0, rank: null }) : null;
+  return { list, mine, weekStart: kstWeekStart() };
+}
+
+// 이번 주 한 대학 안의 기여 순위. 반환: { university, list: [{ rank, nickname, points, me }] }
+export async function getChallengeContributors({ university } = {}) {
+  const me = await getProfile().catch(() => null);
+  const name = university ?? me?.university;
+  if (!name) return { university: '', list: [] };
+  const rows = await rpc('challenge_contributors', { p_university: name });
+  return { university: name, list: (rows ?? []).map((r) => ({ rank: r.rank, nickname: r.nickname, points: r.points, me: r.is_me })) };
 }
 
 // ── 경기 정보

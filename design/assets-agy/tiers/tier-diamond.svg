@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="다이아 티어 배지">
+  <!-- Brilliant-cut diamond emblem -->
+  <path d="M11.5 6H28.5L36 16.5L20 35.5L4 16.5L11.5 6Z" fill="#1E74EE" stroke="#12275A" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Crisp geometric facets -->
+  <path d="M11.5 6H28.5L24.5 16.5H15.5L11.5 6Z" fill="#9ED2FF"/>
+  <path d="M4 16.5H15.5L20 35.5L4 16.5Z" fill="#59A8FF"/>
+  <path d="M15.5 16.5H24.5L20 35.5L15.5 16.5Z" fill="#FFFFFF" opacity="0.88"/>
+  <!-- Subtle internal cut lines -->
+  <path d="M4.8 16.5H35.2" stroke="#12275A" stroke-width="1.2" opacity="0.45"/>
+</svg>

@@ -37,7 +37,14 @@
   - 초록: 병, 서 있음 (높이/너비 ≥ 1.5)
   - 주황: 병, 누움/기울어짐
   - 회색 점선: 병이 아닌 물체 (디버그용. 병이 컵·꽃병 등으로 잘못 인식되는지 확인)
-- 아래에 병 score, 높이/너비 비율, 최고 score, 감지 시간, 해상도를 보여줍니다.
+- 아래에 병 score, 높이/너비 비율, 최고 score, 감지 시간, 해상도와 평균 감지·FPS·확대 감지·예열·폰 기울기를 보여줍니다. 폰을 너무 내려다보면(피치 60° 이상) "판정 보류" 안내가 뜹니다. 이때 AI는 결과를 정하지 않고 사람이 확정합니다.
+- **연습 던지기**로 경기와 같은 판정을 시험하고 "실제 성공/실패"를 남길 수 있고, **감지 기록 내려받기**로 숫자만 든 JSON(트레이스, 영상 없음)을 받습니다.
+
+### 병 인식 도구와 각도 데이터
+
+- 판정·규칙 테스트: `node tools/detect/test-judge.mjs`, `node tools/detect/test-rules.mjs`.
+- 트레이스 재생: 카메라 점검에서 받은 JSON을 `tools/detect/traces/real/`에 넣고 `node tools/detect/replay.mjs tools/detect/traces/real --md`로 정확도 표를, `node tools/detect/replay-adapt.mjs tools/detect/traces/real`로 자동 보정 효과를 봅니다. 합성 트레이스는 `node tools/detect/make-traces.mjs`, `make-angle-traces.mjs`로 다시 만듭니다.
+- 각도 데이터: `tools/angle-data/`는 합성 렌더와 Objectron 실사 프레임을 앱과 같은 COCO-SSD로 감지한 결과(`out/detections.jsonl`, `out/summary.md`)와 재현 스크립트입니다. 재현 방법은 `tools/angle-data/README.md`(의존성은 저장소 밖 임시 폴더). 판정 경계 평가는 `node tools/detect/angle-data-eval.mjs tools/angle-data/out/detections.jsonl`. 자세한 측정 결과는 `docs/notes-detect.md`.
 
 ## 기록 저장 연동
 
@@ -59,12 +66,26 @@ js/
   app.js        화면 이동, 전적·설정, 카메라 점검
   camera-view.js  카메라 영상 + 감지 루프 + 상자 그리기
   game-screen.js  턴 화면(판정·확정)과 결과 화면(인정·저장)
+  home.js       홈, 랭킹, 내 정보 화면
   ranking.js    Elo, 하루 한 판 규칙, 경기 저장
+  tiers.js      Elo 티어 표시
+  university.js 대학교 이름 표기 규칙, 혼자 도전 점수 규칙
   games/bottle.js  종목 로직: 판정 상태 머신, 대결·서든데스·혼자 도전 규칙
-  storage.js    선수, 경기, 시도 로그 저장 및 조회
+  detect/       병 인식 앞단: 추적·내 병 기준 보정·각도 보정·확대 감지·성능·트레이스·자동 보정
+  storage.js    선수, 경기, 시도 로그, 판정 자동 보정 상태 저장
   attempt-csv.js  시도 로그 CSV 생성 및 다운로드
+  online/       온라인: service.js(진입점) → supabase-service.js / mock-service.js,
+                online-screen.js(로비·매칭·온라인 경기), friends-screen.js, university-screen.js, video-link.js(WebRTC)
+supabase/       schema.sql, 002 친구, 004 실력 매칭, 005 대학교, 006 이번 주 도전
+tools/
+  detect/       판정·규칙 테스트, 트레이스 재생·생성, 각도 데이터 평가
+  angle-data/   각도별 병 감지 수집 스크립트와 결과
+  skill-match/  매칭 시뮬레이션, 화면 재검색 테스트, PGlite SQL 테스트
+design/         디자인 시안 (앱 코드 아님): directions, refine, directions-agy, assets-agy
 docs/
   process-log.md  날짜별 작업 기록
+  notes-detect.md, notes-skill-match.md  13단계·매칭 작업 노트
+  monetization.md 수익 채널 검토
 ```
 
 ## 로컬 테스트
@@ -119,8 +140,12 @@ PC에 웹캠이 있으면 그 카메라로 열립니다(후면 카메라가 없�
 ## 온라인 (Supabase)
 
 - 설정값: `js/config.js`의 `SUPABASE_URL`, `SUPABASE_KEY`(publishable 키. 공개되어도 되는 값). `service_role`/`secret` 키는 절대 넣지 않는다.
-- 처음 한 번: Supabase SQL Editor에서 `supabase/schema.sql` → `supabase/002_friends.sql` → `supabase/005_university.sql` → `supabase/006_university_challenge.sql` 순서로 실행, Authentication에서 **Allow anonymous sign-ins** 켜기.
-- 스키마를 고치면 해당 SQL을 다시 실행하면 된다(여러 번 실행해도 안전). `schema.sql`을 다시 실행했다면 그 뒤 번호 파일(`002_friends.sql`, `005_university.sql`, `006_university_challenge.sql`)도 다시 실행한다.
+- 처음 한 번: Supabase SQL Editor에서 아래 순서로 실행하고, Authentication에서 **Allow anonymous sign-ins**를 켠다. (003 번호는 없다)
+
+  `schema.sql` → `002_friends.sql` → `004_skill_match.sql` → `005_university.sql` → `006_university_challenge.sql`
+
+- 스키마를 고치면 해당 SQL을 다시 실행하면 된다(여러 번 실행해도 안전). **주의: `schema.sql`을 다시 실행하면 `quick_match`·`cancel_match`·`forfeit_match`가 옛 버전(실력 매칭 없음)으로 덮인다.** `schema.sql`을 다시 실행했다면 그 뒤 번호 파일을 `002_friends.sql`부터 모두 순서대로 다시 실행하고, 특히 `004_skill_match.sql` 이후는 꼭 다시 실행한다.
+- 빠른 매칭(`004_skill_match.sql`): Elo 차이 100점 안에서 먼저 찾고, 10초마다 100점씩 넓혀 60초부터는 제한 없이 찾는다. 대기 화면은 20초가 지나면 혼자 도전·방 만들기 같은 대안 버튼을 보여 준다. 시작 직후 아무도 던지기 전이면 빠른 매칭 경기를 취소할 수 있고, 상대 화면에는 "무효"로 알린다. 범위 숫자는 `js/config.js`의 `QUICK_MATCH_*`와 SQL이 같아야 한다(`node tools/skill-match/simulate.mjs`가 확인).
 - 대학교 랭킹(`005_university.sql`): 프로필에 대학교 이름만 저장한다(실명·학번·학과 없음). 대학교 칸은 `set_university` 함수로만 바뀌고(7일에 한 번), 이름 표기(공백 제거, "○○대학교"→"○○대", 자주 쓰는 별칭→대표 이름)는 `js/university.js`와 서버가 같은 규칙으로 맞춘다. 대학 대항 랭킹은 서로 다른 상대 3명 이상과 랭킹 경기를 한 학생 중 상위 5명 평균 Elo이며, 그런 학생이 3명 이상인 대학만 순위에 오른다.
 - 🎯 이번 주 도전(`006_university_challenge.sql`): 혼자 도전 한 판을 `submit_challenge`로 보내면 서버가 던지기 10개를 다시 세어(AI·사람 둘 다 성공만 1점) 그때의 대학교에 더한다. 한국 시간 월요일 0시마다 새로 시작. 60초 간격, 하루 10판·50점 상한.
 - 점수(Elo·승패)와 경기 결과는 서버 함수가 계산한다. 앱은 던지기 결과만 보낸다.

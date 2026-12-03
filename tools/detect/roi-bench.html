@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>확대 감지 측정</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<style>body{font-family:sans-serif;background:#111;color:#eee;padding:12px}table{border-collapse:collapse}td,th{border:1px solid #444;padding:4px 8px;text-align:right}canvas{border:1px solid #444;max-width:320px}</style>
+</head>
+<body>
+<h1>관심 영역 확대 감지 측정</h1>
+<p>병 사진 하나를 640×480 화면에 여러 크기로 놓고(배경은 잡음), 전체 감지만 했을 때와 확대 감지를 더했을 때 병을 찾는 비율과 시간을 잰다.
+사용: <code>?img=이미지주소</code> (같은 출처 또는 CORS 허용 이미지). 영상·이미지는 어디에도 보내지 않는다.</p>
+<p id="state">준비 중…</p>
+<canvas id="scene" width="640" height="480"></canvas>
+<table id="out"><thead><tr><th>병 높이(px)</th><th>화면 대비</th><th>전체만: 찾음</th><th>전체만: 평균 score</th><th>+확대: 찾음</th><th>+확대: 평균 score</th><th>칸 훑기: 찾음</th><th>전체 ms</th><th>확대 ms</th></tr></thead><tbody></tbody></table>
+<pre id="json"></pre>
+<script type="module">
+import { CONFIG as BASE } from '../../js/config.js';
+// ?scale=2&small=0.45&minside=0.3 로 확대 설정을 바꿔 볼 수 있다
+const q = new URLSearchParams(location.search);
+const CONFIG = { ...BASE };
+if (q.get('scale')) CONFIG.ROI_SCALE = Number(q.get('scale'));
+if (q.get('small')) CONFIG.ROI_SMALL_FRAC = Number(q.get('small'));
+if (q.get('minside')) CONFIG.ROI_MIN_SIDE_FRAC = Number(q.get('minside'));
+import { roiRect, mapRoiPreds, mergePreds, scanRect, scanTileCount } from '../../js/detect/roi.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const TRIALS = Number(params.get('trials') || 6);
+const HEIGHTS = (params.get('heights') || '40,60,80,110,150,220').split(',').map(Number);
+
+async function loadImage(src) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = src;
+  await img.decode();
+  return img;
+}
+
+function median(a) { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; }
+
+async function main() {
+  const src = params.get('img');
+  if (!src) { $('state').textContent = '?img= 를 주세요'; return; }
+  const img = await loadImage(src);
+  $('state').textContent = '모델 불러오는 중…';
+  await tf.ready();
+  const model = await cocoSsd.load({ base: CONFIG.MODEL_BASE, modelUrl: CONFIG.MODEL_URL });
+  await model.detect(tf.zeros([300, 300, 3], 'int32'), 1, 0.99); // 예열
+  const scene = $('scene');
+  const ctx = scene.getContext('2d', { willReadFrequently: true });
+  const roiCanvas = document.createElement('canvas');
+  roiCanvas.width = roiCanvas.height = CONFIG.ROI_INPUT_SIZE;
+  const rctx = roiCanvas.getContext('2d', { willReadFrequently: true });
+  const minRaw = Math.min(CONFIG.MIN_SCORE, CONFIG.DEBUG_OTHER_MIN_SCORE);
+  const rows = [];
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  for (const H of HEIGHTS) {
+    const W = H * img.width / img.height;
+    const r = { H, frac: H / 480, fullHit: 0, fullScore: [], roiHit: 0, scanHit: 0, tiles: 0, roiScore: [], fullMs: [], roiMs: [] };
+    for (let t = 0; t < TRIALS; t++) {
+      $('state').textContent = `병 높이 ${H}px · ${t + 1}/${TRIALS}`;
+      // 배경: 어두운 탁자 + 잡음
+      ctx.fillStyle = '#6b5b4b'; ctx.fillRect(0, 0, 640, 480);
+      ctx.fillStyle = '#d9d4c7'; ctx.fillRect(0, 0, 640, 260);
+      for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(${rand()*255|0},${rand()*255|0},${rand()*255|0},0.15)`; ctx.fillRect(rand()*640, rand()*480, 20 + rand()*60, 20 + rand()*60); }
+      const x = 40 + rand() * (600 - W - 40);
+      const y = Math.min(470 - H, 240 + rand() * 100);
+      ctx.drawImage(img, x, y, W, H);
+      const truth = { x, y, w: W, h: H };
+
+      const t0 = performance.now();
+      const full = await model.detect(scene, 20, minRaw);
+      const fullMs = performance.now() - t0;
+      const best = (preds) => preds.filter((p) => p.class === 'bottle').reduce((m, p) => Math.max(m, p.score), 0);
+      const sFull = best(full);
+
+      // 마지막 위치를 안다고 치고(약간 어긋나게) 확대 감지
+      const hint = { x: x + (rand() - 0.5) * W, y: y + (rand() - 0.5) * H * 0.3, w: W, h: H };
+      const rect = roiRect(hint, 640, 480, CONFIG);
+      let merged = full;
+      let roiMs = 0;
+      if (rect) {
+        const t1 = performance.now();
+        rctx.drawImage(scene, rect.x, rect.y, rect.side, rect.side, 0, 0, CONFIG.ROI_INPUT_SIZE, CONFIG.ROI_INPUT_SIZE);
+        const rp = await model.detect(roiCanvas, 20, minRaw);
+        merged = mergePreds(full, mapRoiPreds(rp, rect, CONFIG.ROI_INPUT_SIZE, 640, 480, CONFIG), CONFIG);
+        roiMs = performance.now() - t1;
+      }
+      const sRoi = best(merged);
+      // 위치를 모를 때: 칸을 한 바퀴 돌며 찾기 (한 칸이라도 찾으면 찾음, 몇 번째 칸에서 처음 찾았는지)
+      const n = scanTileCount(640, 480, CONFIG);
+      let scanBest = 0;
+      for (let k = 0; k < n; k++) {
+        const tile = scanRect(k, 640, 480, CONFIG);
+        rctx.drawImage(scene, tile.x, tile.y, tile.side, tile.side, 0, 0, CONFIG.ROI_INPUT_SIZE, CONFIG.ROI_INPUT_SIZE);
+        const sp = mapRoiPreds(await model.detect(roiCanvas, 20, minRaw), tile, CONFIG.ROI_INPUT_SIZE, 640, 480, CONFIG);
+        scanBest = Math.max(scanBest, best(sp));
+      }
+      if (scanBest >= CONFIG.MIN_SCORE) r.scanHit++;
+      r.tiles = n;
+      if (sFull >= CONFIG.MIN_SCORE) r.fullHit++;
+      if (sRoi >= CONFIG.MIN_SCORE) r.roiHit++;
+      r.fullScore.push(sFull); r.roiScore.push(sRoi); r.fullMs.push(fullMs); if (rect) r.roiMs.push(roiMs);
+      void truth;
+    }
+    rows.push(r);
+    const tr = document.createElement('tr');
+    const avg = (a) => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
+    for (const v of [H, (r.frac * 100).toFixed(0) + '%', `${r.fullHit}/${TRIALS}`, avg(r.fullScore).toFixed(2),
+      `${r.roiHit}/${TRIALS}`, avg(r.roiScore).toFixed(2), `${r.scanHit}/${TRIALS}`, median(r.fullMs).toFixed(0), r.roiMs.length ? median(r.roiMs).toFixed(0) : '안 함']) {
+      const td = document.createElement('td'); td.textContent = v; tr.append(td);
+    }
+    $('out').tBodies[0].append(tr);
+  }
+  $('state').textContent = `끝 (백엔드 ${tf.getBackend()})`;
+  window.benchResult = rows.map((r) => ({ H: r.H, fullHit: r.fullHit, roiHit: r.roiHit, scanHit: r.scanHit, tiles: r.tiles, trials: TRIALS,
+    fullScore: +(r.fullScore.reduce((a, b) => a + b, 0) / TRIALS).toFixed(3), roiScore: +(r.roiScore.reduce((a, b) => a + b, 0) / TRIALS).toFixed(3),
+    fullMs: +median(r.fullMs).toFixed(1), roiMs: r.roiMs.length ? +median(r.roiMs).toFixed(1) : null }));
+  $('json').textContent = JSON.stringify(window.benchResult);
+}
+main().catch((e) => { $('state').textContent = '오류: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>

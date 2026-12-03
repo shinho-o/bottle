@@ -54,6 +54,14 @@ export function createJudge(cfg = CONFIG) {
   let lastNow = 0;
   let judged = null;      // 이번 프레임에 판정한 병 (화면·트레이스용)
   const pipeline = createBottlePipeline(cfg);
+  const gaps = [];        // 최근 프레임 간격 (ms)
+
+  // 놓침 허용 시간: 기본 DROPOUT_GRACE_MS, 프레임 간격이 길면 (간격 중앙값 × DROPOUT_GRACE_FRAMES)
+  function grace() {
+    if (!gaps.length) return cfg.DROPOUT_GRACE_MS;
+    const s = [...gaps].sort((a, b) => a - b);
+    return Math.max(cfg.DROPOUT_GRACE_MS, s[s.length >> 1] * cfg.DROPOUT_GRACE_FRAMES);
+  }
 
   function snapshot() {
     return {
@@ -80,6 +88,10 @@ export function createJudge(cfg = CONFIG) {
     update(frame, now) {
       if (verdict) return snapshot();
       if (startedAt === null) startedAt = now;
+      else {
+        gaps.push(now - lastNow);
+        if (gaps.length > 8) gaps.shift();
+      }
       lastNow = now;
       elapsed = now - startedAt;
       bestScore = Math.max(bestScore, frame.maxBottleScore || 0);
@@ -120,8 +132,8 @@ export function createJudge(cfg = CONFIG) {
           reason = 'stood';
         }
       } else if (!b) {
-        // 잠깐 놓친 것은 봐준다
-        if (streak && now - streak.lastSeen > cfg.DROPOUT_GRACE_MS) streak = null;
+        // 잠깐 놓친 것은 봐준다. 느린 기기에서 감지 간격이 늘면 그만큼 늘려 준다.
+        if (streak && now - streak.lastSeen > grace()) streak = null;
       } else {
         streak = null; // 누워 있음
       }

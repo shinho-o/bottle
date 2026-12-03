@@ -3,6 +3,7 @@
 //   node tools/detect/replay.mjs                      # tools/detect/traces/*.json 전부, 기능별 비교 표
 //   node tools/detect/replay.mjs 내트레이스.json ...  # 파일 지정
 //   옵션: --md (마크다운 표) --detail (던지기별 결과) --only=all,baseline (보여 줄 설정)
+//         --interval=300 (프레임을 솎아 느린 기기 흉내)
 //
 // 트레이스 형식은 js/detect/trace.js 참고. 정답(expected)이 없는 던지기는 정확도에서 뺀다.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -27,6 +28,7 @@ export const VARIANTS = {
   'all-smooth': { TRACK_ENABLED: true, CALIBRATE_ENABLED: true, SMOOTH_FRAMES: 1 },
   'all-alias': { TRACK_ENABLED: true, CALIBRATE_ENABLED: true, SMOOTH_FRAMES: 3, TRACK_ALIAS_CLASSES: [] },
   'all-moved': { TRACK_ENABLED: true, CALIBRATE_ENABLED: true, SMOOTH_FRAMES: 3, TRACK_MOVED_FRAC: Infinity },
+  'cur-grace': { DROPOUT_GRACE_FRAMES: 0 }, // 지금 설정에서 느린 기기 놓침 허용 늘리기만 끔
   current: {}, // 지금 config.js 그대로
 };
 
@@ -34,6 +36,17 @@ export function loadTrace(path) {
   const trace = JSON.parse(readFileSync(path, 'utf8'));
   if (trace.format !== 'bottle-trace') throw new Error(`${path}: bottle-trace 형식이 아닙니다`);
   return trace;
+}
+
+// 느린 기기 흉내: 프레임 간격이 interval(ms) 이상이 되도록 프레임을 솎아 낸다.
+export function resample(trace, interval) {
+  let last = -Infinity;
+  const frames = trace.frames.filter((f) => {
+    if (f.t - last < interval - 20) return false;
+    last = f.t;
+    return true;
+  });
+  return { ...trace, frames };
 }
 
 // 한 번의 던지기를 재생. 반환 { verdict, reason, frames } (프레임이 모자라면 verdict = null)
@@ -83,8 +96,10 @@ function main() {
 
   const total = Object.fromEntries(names.map((n) => [n, { ok: 0, n: 0 }]));
   const table = [];
+  const interval = Number(argv.find((a) => a.startsWith('--interval='))?.slice(11)) || 0;
+  if (interval) console.log(`(프레임 간격 ${interval}ms로 솎아 재생: 느린 기기 흉내)`);
   for (const file of files) {
-    const trace = loadTrace(file);
+    const trace = interval ? resample(loadTrace(file), interval) : loadTrace(file);
     const rows = replayTrace(trace, variants);
     const labeled = rows.filter((r) => r.expected);
     const cells = {};

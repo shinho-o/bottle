@@ -63,10 +63,13 @@ export function createTracker(cfg) {
         // 처음 잡거나 오래 놓쳐서 다시 찾기
         let pool = cands.filter((c) => !isDistractor(c.bbox));
         if (refSize) {
-          pool = pool.filter((c) => {
+          // 크기가 비슷한 병을 먼저 고른다. 없으면 크기가 달라도 받는다
+          // (멀리 떨어지면 손에 든 병보다 훨씬 작게 보인다: 가짜 카메라 측정에서 0.42배)
+          const similar = pool.filter((c) => {
             const k = longSide(c.bbox) / refSize;
             return k >= cfg.TRACK_SIZE_MIN && k <= cfg.TRACK_SIZE_MAX;
           });
+          if (similar.length) pool = similar;
         }
         if (pool.length) {
           if (!box) {

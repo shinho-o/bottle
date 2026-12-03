@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="타이머">
+  <circle cx="12" cy="13.2" r="6.8"/>
+  <path d="M12 13.2V9.8"/>
+  <path d="M12 13.2L14.5 14.6"/>
+  <path d="M9.8 3.8H14.2"/>
+  <path d="M12 3.8V6.4"/>
+  <path d="M17.2 7.8L18.6 6.4"/>
+</svg>

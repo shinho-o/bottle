@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="방 코드">
+  <rect x="3.5" y="5" width="17" height="14" rx="2.8"/>
+  <path d="M9.8 8.8L8.8 15.2M15.2 8.8L14.2 15.2"/>
+  <path d="M7.8 10.8H16.2M7.3 13.4H15.7"/>
+</svg>

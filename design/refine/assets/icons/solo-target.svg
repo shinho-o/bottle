@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="혼자 도전">
+  <circle cx="12" cy="12" r="8"/>
+  <circle cx="12" cy="12" r="4.2"/>
+  <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>
+  <path d="M12 2.5V4M12 20V21.5M2.5 12H4M20 12H21.5"/>
+</svg>

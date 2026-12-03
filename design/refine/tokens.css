@@ -1,4 +1,5 @@
 /* 병 세우기 — 디자인 토큰 (편의점 팝 다듬기)
+   색은 그림 자산(assets/tokens-agy.md)과 같은 값으로 통일했다. 코발트·라임·잉크·선·성공·실패·티어가 같다.
    색·글자·간격·모서리·움직임 값은 여기에서만 정한다. app.css 는 이 변수만 쓴다. */
 :root {
   /* ── 글꼴: 본문 하나 + 숫자 전용 하나 */
@@ -19,31 +20,31 @@
   --n-xl: 88px;
 
   /* ── 중립색 (소다 화이트 바탕) */
-  --bg: #f3f6fb;
+  --bg: #f5f9fd;
   --surface: #ffffff;
-  --surface-2: #eaeff6;      /* 옅은 면: 묶음, 트랙, 조용한 버튼 */
-  --line: #e2e8f1;           /* 얇은 구분선 */
+  --surface-2: #e9f2ff;      /* 옅은 면: 묶음, 트랙, 조용한 버튼 */
+  --line: #d5e3f7;           /* 얇은 구분선 */
   --line-strong: #c3ccdb;    /* 빈 표시(아직 안 던짐) */
-  --ink: #0b1533;            /* 본문 */
-  --ink-2: #44506b;          /* 보조 */
+  --ink: #0e1d40;            /* 본문 */
+  --ink-2: #46587d;          /* 보조 */
   --ink-3: #5d6984;          /* 설명·캡션 */
 
   /* ── 브랜드: 코발트(면·강조) + 라임(화면당 한 곳, 주요 행동만) */
-  --cobalt: #1046e0;
-  --cobalt-deep: #0b36b4;
-  --cobalt-soft: #2a5bef;    /* 코발트 면 위의 옅은 장식 */
-  --cobalt-tint: #e9efff;    /* 내 줄 강조 */
+  --cobalt: #0a45d1;
+  --cobalt-deep: #073199;
+  --cobalt-soft: #1152e8;    /* 코발트 면 위의 옅은 장식 */
+  --cobalt-tint: #dfeaff;    /* 내 줄 강조 */
   --on-cobalt: #ffffff;
   --on-cobalt-2: #d5e0ff;    /* 코발트 면 위 보조 글자 */
-  --lime: #d7f81e;
+  --lime: #d9f91b;
   --lime-press: #c4e60f;
-  --on-lime: #0b1533;
-  --sky: #9cc4ff;            /* 마스코트 물 */
+  --on-lime: #0e1d40;
+  --contour: #12275a;        /* 마스코트·티어 그림 외곽선 (자산 SVG 안의 값과 같다) */
 
   /* ── 상태색: 브랜드 색과 따로 */
-  --ok: #08795a;
-  --ok-tint: #e2f4ed;
-  --no: #c2183f;
+  --ok: #087f5b;
+  --ok-tint: #e9f7f1;
+  --no: #c81441;
   --no-tint: #fceaee;
   --ok-on-dark: #4ade9a;     /* 카메라(어두운 면) 위 */
   --no-on-dark: #ff7d92;
@@ -52,13 +53,13 @@
   --school: #8b0029;
   --school-tint: color-mix(in srgb, var(--school) 10%, #ffffff);
 
-  /* ── 티어 색 (병뚜껑 아이콘) */
-  --tier-bronze: #b0723f;
-  --tier-silver: #8a97ab;
-  --tier-gold: #e0a800;
-  --tier-platinum: #19a8a0;
-  --tier-diamond: #3d7bff;
-  --tier-master: #8b4bd8;
+  /* ── 티어 색 (assets/tiers 배지의 메인 면과 같은 값) */
+  --tier-bronze: #b4774a;
+  --tier-silver: #9fb0c4;
+  --tier-gold: #e8a800;
+  --tier-platinum: #18b0a0;
+  --tier-diamond: #1e74ee;
+  --tier-master: #6f38d6;
 
   /* ── 카메라 자리 */
   --cam: #0e131d;
@@ -83,7 +84,7 @@
   --r-pill: 999px;
 
   /* ── 그림자: 한 단계만, 아주 옅게 */
-  --shadow: 0 1px 2px rgba(11, 21, 51, 0.04), 0 6px 20px rgba(11, 21, 51, 0.05);
+  --shadow: 0 1px 2px rgba(14, 29, 64, 0.04), 0 6px 20px rgba(14, 29, 64, 0.05);
 
   /* ── 움직임 */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

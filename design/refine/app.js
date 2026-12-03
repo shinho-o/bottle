@@ -48,11 +48,11 @@ $('l-mine').innerHTML = MINE.map(([nick, record, elo, me], i) => {
   return `<li class="row${me ? ' me' : ''}">
     <span class="rank num">${i + 1}</span><span class="avatar">${nick[0]}</span>
     <span class="name"><b>${nick}${me ? '<em>나</em>' : ''}</b>
-      <span class="cap"><svg width="14" height="14" style="color:var(--tier-${id})"><use href="#cap"/></svg>${tier} · ${record}</span></span>
+      <span class="cap"><img src="assets/tiers/tier-${id}.svg" alt="">${tier} · ${record}</span></span>
     <span class="pts num">${fmt(elo)}</span></li>`;
 }).join('') + `<li class="list-label">아직 집계 전</li>
   <li class="row"><span class="rank num">–</span><span class="avatar">민</span>
-    <span class="name"><b>민트초코</b><span class="cap">랭킹 상대 3/5명 · 2명 더 만나면 집계돼요</span></span><span class="pts"></span></li>`;
+    <span class="name"><b>민트초코</b><span class="cap">랭킹 상대 1/3명 · 2명 더 만나면 집계돼요</span></span><span class="pts"></span></li>`;
 $('l-loading').innerHTML = [62, 48, 56, 44, 60, 40].map((w) =>
   `<div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk" style="--w:${w}%"></i><i class="sk"></i></div>`).join('');
 $('l-games').innerHTML = GAMES.map(([k, mark, nick, where, d]) => `<li class="line">
@@ -60,7 +60,7 @@ $('l-games').innerHTML = GAMES.map(([k, mark, nick, where, d]) => `<li class="li
   ${d === null ? '<span class="cap">반영 안 됨</span>' : `<span class="num ${d[0] === '+' ? 'up' : d[0] === '−' ? 'down' : 'flat'}">${d}</span>`}</li>`).join('');
 $('ladder').innerHTML = TIERS.map(([id, name, min]) => {
   const state = id === 'gold' ? 'now' : min > 1124 ? 'off' : '';
-  return `<li class="${state}"><svg style="${state === 'off' ? '' : `color:var(--tier-${id})`}"><use href="#cap"/></svg>${name}</li>`;
+  return `<li class="${state}"><img src="assets/tiers/tier-${id}.svg" alt="">${name}</li>`;
 }).join('');
 
 // 바코드: 정산표 아래 작은 디테일 한 곳
@@ -78,8 +78,8 @@ function marks(el, code) {
   el.setAttribute('aria-label', [...code].map((c) => (c === '|' ? '서든데스' : MARK_NAME[c])).join(', '));
 }
 const PLAY = {
-  turn: { me: 'sfc', opp: 'sfp', score: [1, 1], round: '3번째 던지기', v: 0.6, left: '0.4초만 더 그대로면 성공이에요' },
-  'turn-sd': { me: 'sfs|c', opp: 'sfs|p', score: [2, 2], round: '서든데스 1 / 3', sd: true, v: 0.3, left: '0.7초만 더 그대로면 성공이에요' },
+  turn: { me: 'sfc', opp: 'sfp', score: [1, 1], round: '3번째 던지기', v: 0.6, left: '0.4초만 더 그대로' },
+  'turn-sd': { me: 'sfs|c', opp: 'sfs|p', score: [2, 2], round: '서든데스 1 / 3', sd: true, v: 0.3, left: '0.7초만 더 그대로' },
   verdict: { me: 'sfc', opp: 'sfp', score: [1, 1], round: '3번째 던지기', verdict: 'ok', v: 1,
     title: '성공으로 봤어요', why: '1초 동안 흔들림 없이 서 있었어요' },
   'verdict-fail': { me: 'sfc', opp: 'sfp', score: [1, 1], round: '3번째 던지기', verdict: 'no', v: 0.7,
@@ -102,11 +102,14 @@ function renderPlay(key) {
   el.querySelector('.detect').style.display = s.verdict === 'no' ? 'none' : '';
   el.querySelector('.tag').style.display = s.verdict ? 'none' : '';
   if (s.verdict) {
-    $('p-seal-icon').setAttribute('href', s.verdict === 'ok' ? '#i-check' : '#i-x');
+    $('p-seal-icon').setAttribute('href', s.verdict === 'ok' ? '#icon-check' : '#icon-close');
     $('v-ring').style.setProperty('--v', s.v);
     $('v-sec').textContent = s.v.toFixed(1);
     $('v-title').textContent = s.title;
     $('v-why').textContent = s.why;
+    const m = $('v-mascot');
+    m.src = `assets/mascot/bottle-${s.verdict === 'ok' ? 'cheer' : 'fallen'}.svg`;
+    m.dataset.inset = s.verdict === 'ok' ? '.08 .15 .06 .2' : '.3 .1 .08 .1';
   } else {
     $('p-ring').style.setProperty('--v', s.v);
     $('p-sec').textContent = s.v.toFixed(1);

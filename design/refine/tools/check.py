@@ -58,11 +58,16 @@ AUDIT = r"""
   // 2) 겹침: 글자·아이콘·버튼 같은 "잎" 요소끼리, 서로 조상-자손이 아닌데 사각형이 겹치면 문제
   const leaves = all.filter((el) => {
     if (el.dataset.audit === 'bg' || el.closest('[data-audit="bg"]')) return false;
-    if (el.tagName === 'svg') return true;
+    if (el.tagName === 'svg' || el.tagName === 'IMG') return true;
     return [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   });
   const textRect = (el) => {
     if (el.tagName === 'svg') return clipRect(el);
+    if (el.tagName === 'IMG') {  // 그림 자산은 정사각 틀 안 여백을 빼고 실제 그려진 범위로 본다 (data-inset: 위 오른쪽 아래 왼쪽 비율)
+      const q = el.getBoundingClientRect(), c = clipRect(el);
+      const [t, r, b, l] = (el.dataset.inset || '0 0 0 0').split(' ').map(Number);
+      return { l: Math.max(q.left + q.width * l, c.l), t: Math.max(q.top + q.height * t, c.t), r: Math.min(q.right - q.width * r, c.r), b: Math.min(q.bottom - q.height * b, c.b) };
+    }
     const range = document.createRange();
     let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
     for (const n of el.childNodes) {
@@ -83,7 +88,7 @@ AUDIT = r"""
   // 글자가 자기 상자(버튼·칸) 밖으로 나가는지
   for (const [el, r] of rects) {
     const box = el.closest('.btn,.row,.card,.tab,.seg a,.hero,.panel,.cam-chip');
-    if (!box || box === el && el.tagName === 'svg') continue;
+    if (!box || el.tagName === 'IMG') continue;
     const q = box.getBoundingClientRect();
     if (r.l < q.left - 0.5 || r.r > q.right + 0.5) out.overflowX.push('밖으로: ' + label(el));
   }
@@ -112,7 +117,7 @@ AUDIT = r"""
   };
   let min = 99;
   for (const el of leaves) {
-    if (el.tagName === 'svg') continue;
+    if (el.tagName === 'svg' || el.tagName === 'IMG') continue;
     const cs = getComputedStyle(el);
     const bg = bgOf(el);
     const fg = over(parse(cs.color), bg);

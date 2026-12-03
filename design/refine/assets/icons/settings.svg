@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="설정">
+  <circle cx="12" cy="12" r="2.8"/>
+  <path d="M12 4.2V6.2M12 17.8V19.8M4.2 12H6.2M17.8 12H19.8"/>
+  <path d="M6.48 6.48L7.9 7.9M16.1 16.1L17.52 17.52M17.52 6.48L16.1 7.9M7.9 16.1L6.48 17.52"/>
+  <circle cx="12" cy="12" r="5.8"/>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="병세우기 앱 아이콘">
+  <defs>
+    <clipPath id="ai-clip">
+      <path d="M222 126H290V148C290 165 338 180 338 220V384C338 408 319 426 294 426H218C193 426 174 408 174 384V220C174 180 222 165 222 148V126Z"/>
+    </clipPath>
+  </defs>
+  <!-- Clean cobalt field -->
+  <rect width="512" height="512" fill="#0A45D1"/>
+  <!-- Subtle geometric court arc backdrop (no messy gradients) -->
+  <circle cx="256" cy="460" r="210" fill="#1152E8"/>
+  <path d="M96 436H416" stroke="#2D6BFF" stroke-width="5" stroke-linecap="round"/>
+  <!-- Subtle ground contact -->
+  <ellipse cx="256" cy="436" rx="84" ry="11" fill="#072D8E" opacity="0.55"/>
+  <!-- Single acid-lime sporty spark accent -->
+  <path d="M364 128L386 106M376 164H402M342 104L350 78" stroke="#D9F91B" stroke-width="11" stroke-linecap="round"/>
+  <!-- Bottle body -->
+  <g clip-path="url(#ai-clip)">
+    <rect x="170" y="122" width="172" height="308" fill="#FFFFFF"/>
+    <path d="M304 126H342V430H304C317 410 321 390 321 364V212C321 180 308 158 304 126Z" fill="#E6F0FF"/>
+    <!-- Mineral water lower third -->
+    <path d="M170 328C202 316 230 338 260 328C290 318 314 332 342 325V432H170V328Z" fill="#1E7CF5"/>
+    <path d="M170 328C202 316 230 338 260 328C290 318 314 332 342 325V345C314 352 290 338 260 348C230 358 202 336 170 348V328Z" fill="#5BC0FF"/>
+    <!-- Minimalist label band -->
+    <rect x="170" y="218" width="172" height="90" fill="#F5F9FF"/>
+    <line x1="170" y1="218" x2="342" y2="218" stroke="#0A45D1" stroke-width="7"/>
+    <line x1="170" y1="308" x2="342" y2="308" stroke="#0A45D1" stroke-width="7"/>
+  </g>
+  <!-- Single smooth specular highlight -->
+  <path d="M196 220V292" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.92"/>
+  <path d="M198 194C202 185 208 178 216 172" stroke="#CFE3FF" stroke-width="9" stroke-linecap="round"/>
+  <!-- Uniform refined contour -->
+  <path d="M222 126H290V148C290 165 338 180 338 220V384C338 408 319 426 294 426H218C193 426 174 408 174 384V220C174 180 222 165 222 148V126Z" stroke="#0E1D40" stroke-width="8.5" stroke-linejoin="round"/>
+  <!-- Acid-lime collar ring -->
+  <rect x="212" y="114" width="88" height="15" rx="7.5" fill="#D9F91B" stroke="#0E1D40" stroke-width="7.5"/>
+  <!-- Deep navy cap -->
+  <rect x="218" y="76" width="76" height="38" rx="12" fill="#0E1D40" stroke="#0E1D40" stroke-width="8"/>
+  <path d="M238 88V102M256 88V102M274 88V102" stroke="#4D68A8" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Expressive friendly face -->
+  <circle cx="231" cy="255" r="10.5" fill="#0E1D40"/>
+  <circle cx="281" cy="255" r="10.5" fill="#0E1D40"/>
+  <path d="M240 278C246.5 288 265.5 288 272 278" stroke="#0E1D40" stroke-width="8.5" stroke-linecap="round"/>
+</svg>

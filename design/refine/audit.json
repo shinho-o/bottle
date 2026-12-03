@@ -5,7 +5,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "4.73:1 span.result-badge\"승\"",
+  "minContrast": "4.54:1 span.result-badge\"승\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -17,7 +17,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "5.08:1 span\"10초마다 100점씩 넓어져요\"",
+  "minContrast": "5.20:1 span\"10초마다 100점씩 넓어져요\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -29,7 +29,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "4.98:1 li.now\"1초 서 있기\"",
+  "minContrast": "5.00:1 li.now\"1초 서 있기\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -41,7 +41,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "4.98:1 li.now\"1초 서 있기\"",
+  "minContrast": "5.00:1 li.now\"1초 서 있기\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -53,7 +53,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "5.08:1 i\":\"",
+  "minContrast": "5.20:1 i\":\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -65,7 +65,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "5.08:1 i\":\"",
+  "minContrast": "5.20:1 i\":\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -77,7 +77,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "4.73:1 span.verdict\"서든데스 승리\"",
+  "minContrast": "4.54:1 span.verdict\"서든데스 승리\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -92,7 +92,7 @@
    "b\"부산대학교\""
   ],
   "contrast": [],
-  "minContrast": "4.78:1 span.cap\"집계 42명\"",
+  "minContrast": "4.73:1 span.delta\"1\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -109,7 +109,7 @@
    "span.pts\"1,012\""
   ],
   "contrast": [],
-  "minContrast": "4.78:1 span.cap\"골드 · 14승 6패\"",
+  "minContrast": "5.20:1 span.cap\"집계 학생\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -124,7 +124,7 @@
    "b\"KAIST\""
   ],
   "contrast": [],
-  "minContrast": "5.08:1 span.cap\"내 기여 점수\"",
+  "minContrast": "5.20:1 span.cap\"내 기여 점수\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -136,7 +136,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "4.73:1 span.result-badge\"승\"",
+  "minContrast": "4.54:1 span.result-badge\"승\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": false"
@@ -172,7 +172,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "5.08:1 a\"전체 보기\"",
+  "minContrast": "5.20:1 a\"전체 보기\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"
@@ -184,7 +184,7 @@
   "clippedText": [],
   "cutAtFold": [],
   "contrast": [],
-  "minContrast": "4.98:1 li.now\"1초 서 있기\"",
+  "minContrast": "5.00:1 li.now\"1초 서 있기\"",
   "fonts": [
    "600 16px \"Pretendard Variable\": true",
    "700 16px \"Barlow Condensed\": true"

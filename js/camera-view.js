@@ -8,12 +8,14 @@ import { createTraceRecorder } from './detect/trace.js';
 import { getPose, poseAdvice } from './detect/orientation.js';
 
 export class CameraView {
-  constructor({ stage, video, canvas, loading }) {
+  // advice: 촬영 각도 안내 글자 요소 (없으면 안내를 표시하지 않는다)
+  constructor({ stage, video, canvas, loading, advice = null }) {
     this.stage = stage;
     this.video = video;
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.loading = loading;
+    this.advice = advice;
     this.running = false;
     this.gen = 0; // stop/start 때마다 올려서 이전 루프를 멈춘다
     this.timer = null;
@@ -28,7 +30,7 @@ export class CameraView {
     this.hint = null; // 확대 감지 위치: { bbox, t } 마지막으로 본 병
     this.scanIndex = 0; // 병 위치를 모를 때 훑을 칸 번호
     this.hintMisses = 0; // 확대 위치에서 연속으로 못 찾은 프레임 수
-    this.fontFamily = null;
+    this.theme = null; // 상자 글꼴·색 (style.css 토큰에서 읽는다)
     this.showRoi = false; // 확대 감지 영역 점선 표시 (카메라 점검 화면)
   }
 
@@ -67,6 +69,7 @@ export class CameraView {
     this.hideLoading();
     stopCamera(this.video);
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.setAdvice(null);
     this.onStop?.();
   }
 
@@ -139,6 +142,26 @@ export class CameraView {
     return p.frames % 2 === 0;
   }
 
+  // 상자 글꼴·색은 style.css 토큰을 따른다 (캔버스의 --overlay-font, 카메라 위 색 토큰)
+  readTheme() {
+    const css = getComputedStyle(this.canvas);
+    const token = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    return {
+      font: token('--overlay-font', CONFIG.OVERLAY_FONT_FAMILY),
+      standing: token('--ok-on-dark', 'white'),
+      other: token('--on-cam', 'white'),
+      dim: token('--on-cam-2', 'white'),
+      chip: token('--cam-chip', 'black'),
+    };
+  }
+
+  // 촬영 각도 안내는 글자 요소로 보여 준다 (좁은 화면에서도 줄바꿈되어 잘리지 않게)
+  setAdvice(text) {
+    if (!this.advice) return;
+    if (this.advice.textContent !== (text ?? '')) this.advice.textContent = text ?? '';
+    this.advice.hidden = !text;
+  }
+
   draw({ bottle, bottles, others, roi, pose }) {
     const { video, canvas, ctx } = this;
     const vw = video.videoWidth;
@@ -149,16 +172,17 @@ export class CameraView {
     }
     ctx.clearRect(0, 0, vw, vh);
     const lw = Math.max(2, Math.round(vw / 160));
-    const fontSize = Math.max(14, Math.round(vw / 22));
-    // 글꼴: 캔버스의 CSS 변수 --overlay-font, 없으면 CONFIG.OVERLAY_FONT_FAMILY
-    this.fontFamily ??= getComputedStyle(canvas).getPropertyValue('--overlay-font').trim() || CONFIG.OVERLAY_FONT_FAMILY;
-    ctx.font = `bold ${fontSize}px ${this.fontFamily}`;
-    ctx.textBaseline = 'top';
+    const fontSize = Math.max(14, Math.round(vw / 24));
+    const theme = this.theme ??= this.readTheme();
+    ctx.font = `600 ${fontSize}px ${theme.font}`;
+    ctx.textBaseline = 'middle';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
     // 확대 감지 영역 (카메라 점검 화면에서만)
     if (roi && this.showRoi) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.strokeStyle = theme.dim;
       ctx.lineWidth = Math.max(1, lw / 2);
       ctx.setLineDash([4, 4]);
       ctx.strokeRect(roi.x, roi.y, roi.side, roi.side);
@@ -166,43 +190,54 @@ export class CameraView {
     }
     // 다른 물체 (디버그용, 흐리게)
     for (const o of CONFIG.SHOW_OTHER_OBJECTS ? others : []) {
-      this.drawBox(o.bbox, 'rgba(200,200,200,0.7)', lw, `${o.cls} ${o.score.toFixed(2)}`, fontSize, [6, 6]);
+      this.drawBox(o.bbox, theme.dim, lw, `${o.cls} ${o.score.toFixed(2)}`, fontSize, [6, 6]);
     }
-    // 병: 초록 = 서 있음, 주황 = 누움
+    // 병: 초록 모서리 = 서 있음, 흰 모서리 = 누움. 카메라 점검 화면에서는 score · 높이/너비도 함께.
     for (const b of bottles) {
-      const color = b.standing ? '#22c55e' : '#f59e0b';
-      this.drawBox(b.bbox, color, lw * (b === bottle ? 1.5 : 1), `병 ${b.score.toFixed(2)} · ${b.ratio.toFixed(2)}`, fontSize);
+      const color = b.standing ? theme.standing : theme.other;
+      const state = b.standing ? '서 있음' : '누움';
+      const label = this.showRoi ? `${state} ${b.score.toFixed(2)} · ${b.ratio.toFixed(2)}` : state;
+      this.drawBox(b.bbox, color, lw * (b === bottle ? 1.5 : 1), label, fontSize);
     }
-    // 촬영 각도 안내 (폰 기울기를 알 때만): 화면 위쪽 띠
-    const advice = poseAdvice(pose);
-    if (advice) {
-      ctx.save();
-      const pad = 6;
-      ctx.fillStyle = 'rgba(234,179,8,0.92)';
-      ctx.fillRect(0, 0, vw, fontSize + pad * 2);
-      ctx.fillStyle = '#000';
-      ctx.textAlign = 'center';
-      ctx.fillText(advice, vw / 2, pad);
-      ctx.restore();
-    }
+    this.setAdvice(poseAdvice(pose)); // 폰 기울기를 알 때만
   }
 
+  // 모서리만 둥글게 그린 감지 틀 + 위쪽 이름표 (dash가 있으면 점선 사각형)
   drawBox({ x, y, w, h }, color, lw, label, fontSize, dash = []) {
-    const { ctx } = this;
+    const { ctx, theme } = this;
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = lw;
-    ctx.setLineDash(dash);
-    ctx.strokeRect(x, y, w, h);
-    ctx.setLineDash([]);
-    const pad = 4;
-    const tw = ctx.measureText(label).width + pad * 2;
-    const th = fontSize + pad * 2;
-    const ty = y - th >= 0 ? y - th : y;
+    if (dash.length) {
+      ctx.setLineDash(dash);
+      ctx.strokeRect(x, y, w, h);
+    } else {
+      const arm = Math.min(w, h) * 0.22;
+      const r = Math.min(arm, lw * 4);
+      const corner = (cx, cy, dx, dy) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + dy * arm);
+        ctx.arcTo(cx, cy, cx + dx * arm, cy, r);
+        ctx.lineTo(cx + dx * arm, cy);
+        ctx.stroke();
+      };
+      corner(x, y, 1, 1);
+      corner(x + w, y, -1, 1);
+      corner(x + w, y + h, -1, -1);
+      corner(x, y + h, 1, -1);
+    }
+    const padX = fontSize * 0.6;
+    const tw = ctx.measureText(label).width + padX * 2;
+    const th = fontSize * 1.8;
+    const gap = fontSize * 0.4;
+    const tx = Math.max(0, Math.min(this.canvas.width - tw, x + w / 2 - tw / 2));
+    const ty = y - th - gap >= 0 ? y - th - gap : y + gap;
+    ctx.fillStyle = theme.chip;
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tw, th, th / 2);
+    ctx.fill();
     ctx.fillStyle = color;
-    ctx.fillRect(x, ty, tw, th);
-    ctx.fillStyle = '#000';
-    ctx.fillText(label, x + pad, ty + pad);
+    ctx.fillText(label, tx + padX, ty + th / 2);
     ctx.restore();
   }
 }

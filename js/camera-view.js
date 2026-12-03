@@ -5,6 +5,7 @@ import { startCamera, stopCamera } from './camera.js';
 import { loadDetector, detectFrame, detectorStatus } from './detector.js';
 import { createPerfMeter } from './detect/perf.js';
 import { createTraceRecorder } from './detect/trace.js';
+import { getPose, poseAdvice } from './detect/orientation.js';
 
 export class CameraView {
   constructor({ stage, video, canvas, loading }) {
@@ -99,6 +100,7 @@ export class CameraView {
           scan: this.scanIndex++,
         });
         if (gen !== this.gen) return;
+        result.pose = getPose(); // 폰 기울기 (모르면 null) → 판정기 각도 보정·트레이스
         const ms = performance.now() - startedAt;
         this.perf.record(startedAt, ms, result.roiMs);
         if (result.bottle) {
@@ -137,7 +139,7 @@ export class CameraView {
     return p.frames % 2 === 0;
   }
 
-  draw({ bottle, bottles, others, roi }) {
+  draw({ bottle, bottles, others, roi, pose }) {
     const { video, canvas, ctx } = this;
     const vw = video.videoWidth;
     const vh = video.videoHeight;
@@ -170,6 +172,18 @@ export class CameraView {
     for (const b of bottles) {
       const color = b.standing ? '#22c55e' : '#f59e0b';
       this.drawBox(b.bbox, color, lw * (b === bottle ? 1.5 : 1), `병 ${b.score.toFixed(2)} · ${b.ratio.toFixed(2)}`, fontSize);
+    }
+    // 촬영 각도 안내 (폰 기울기를 알 때만): 화면 위쪽 띠
+    const advice = poseAdvice(pose);
+    if (advice) {
+      ctx.save();
+      const pad = 6;
+      ctx.fillStyle = 'rgba(234,179,8,0.92)';
+      ctx.fillRect(0, 0, vw, fontSize + pad * 2);
+      ctx.fillStyle = '#000';
+      ctx.textAlign = 'center';
+      ctx.fillText(advice, vw / 2, pad);
+      ctx.restore();
     }
   }
 

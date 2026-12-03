@@ -29,6 +29,7 @@ export const VARIANTS = {
   'all-alias': { TRACK_ENABLED: true, CALIBRATE_ENABLED: true, SMOOTH_FRAMES: 3, TRACK_ALIAS_CLASSES: [] },
   'all-moved': { TRACK_ENABLED: true, CALIBRATE_ENABLED: true, SMOOTH_FRAMES: 3, TRACK_MOVED_FRAC: Infinity },
   'cur-grace': { DROPOUT_GRACE_FRAMES: 0 }, // 지금 설정에서 느린 기기 놓침 허용 늘리기만 끔
+  'cur-noangle': { ANGLE_ENABLED: false }, // 기울기 센서 없음·권한 거부와 같음
   current: {}, // 지금 config.js 그대로
 };
 

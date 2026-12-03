@@ -13,6 +13,7 @@
 //     o: [[cls, x, y, w, h, score], ...]     // 다른 물체(꽃병·컵·기준 미달 병 등, score ≥ DEBUG_OTHER_MIN_SCORE)
 //     mx: 이 프레임 bottle 최고 score (기준 미달 포함),
 //     roi: 1 이면 확대 감지를 함께 함 (생략 가능),
+//     p: [pitch, roll] 폰 자세(도, 기울기 센서를 쓸 수 있을 때만. 판정·트레이스에만 쓰고 따로 저장·전송 안 함),
 //     j: 판정 상태 'waiting-leave' | 'tracking' | 'done' (연습 던지기 중일 때만)
 //   }]
 // }
@@ -33,6 +34,7 @@ export function frameToTrace(result, t, ms, judgePhase) {
     mx: r3(result.maxBottleScore ?? 0),
   };
   if (result.roi) f.roi = 1;
+  if (result.pose) f.p = [r1(result.pose.pitch), r1(result.pose.roll)];
   if (judgePhase) f.j = judgePhase;
   return f;
 }
@@ -46,14 +48,15 @@ export function traceFrameToFrame(f) {
   const others = (f.o ?? []).map(([cls, x, y, w, h, score]) => ({
     cls, score, bbox: box(x, y, w, h), ratio: w > 0 ? h / w : 0,
   }));
-  return { bottle: bottles[0] ?? null, bottles, others, maxBottleScore: f.mx ?? 0 };
+  const pose = f.p ? { pitch: f.p[0], roll: f.p[1] } : null;
+  return { bottle: bottles[0] ?? null, bottles, others, maxBottleScore: f.mx ?? 0, pose };
 }
 
 // 판정 상수 중 트레이스에 같이 남길 것
 const CONFIG_KEYS = [
   'MIN_SCORE', 'STANDING_RATIO', 'STANDING_HOLD_MS', 'THROW_WINDOW_MS', 'LEAVE_MIN_MS', 'DROPOUT_GRACE_MS',
   'STILL_MAX_SHIFT', 'STILL_MAX_RESIZE', 'DETECT_INTERVAL_MS', 'TRACK_ENABLED', 'CALIBRATE_ENABLED',
-  'SMOOTH_FRAMES', 'ROI_ENABLED',
+  'SMOOTH_FRAMES', 'ROI_ENABLED', 'ANGLE_ENABLED', 'ADAPT_ENABLED',
 ];
 
 // 카메라가 켜져 있는 동안 프레임을 모은다. 최대 maxFrames개 (넘으면 오래된 것부터 버림)

@@ -60,6 +60,24 @@ export const CONFIG = {
   CALIB_MIN_RATIO: 1.1,        // 기준의 하한 (낮고 넓은 병도 이보다 낮게는 안 내림)
   CALIB_VALID_MIN_RATIO: 1.2,  // 보정 비율이 이보다 낮으면(세워 들지 않음) 보정하지 않고 STANDING_RATIO 사용
 
+  // 촬영 각도 보정 (js/detect/angle.js 원기둥 모델). 폰 기울기(DeviceOrientation)를 알 때만 쓴다.
+  ANGLE_ENABLED: true,
+  ANGLE_AMBIG_MARGIN: 0.12,    // 누운 병 최대 비율이 서 있는 병 예상의 (1 − 이 값) 이상이면 "구분 어려움"
+  ANGLE_VALID_MIN_ASPECT: 1.1, // 자세를 알 때: 모델로 구한 병 높이/지름이 이보다 낮으면 세워 들지 않은 것으로 (보정 안 함)
+  ANGLE_PITCH_WARN: 45,        // 이보다 위에서 내려다보면 "폰을 조금 더 세워 주세요"
+  ANGLE_ROLL_WARN: 20,         // 이보다 옆으로 기울면 "폰을 똑바로 세워 주세요"
+  ORIENTATION_MAX_AGE_MS: 1000, // 기울기 값이 이보다 오래되면 모르는 것으로
+  ORIENTATION_SMOOTH: 0.3,     // 기울기 값 지수 평균 가중치
+
+  // 자동 보정: 사람 확정(맞음/아님)으로 그 기기·그 각도(피치 구간)의 기준 배율을 조금씩 맞춘다 (js/detect/adapt.js)
+  ADAPT_ENABLED: true,
+  ADAPT_BUCKET_DEG: 15,        // 보정 때 피치를 이 간격으로 묶음
+  ADAPT_BUCKET_MAX: 75,
+  ADAPT_STEP: 0.04,            // 한 번에 기준을 최대 약 4%만 움직임
+  ADAPT_MAX: 0.2,              // 기준 배율 한계 ±약 20% (과적합·조작 방지)
+  ADAPT_MARGIN: 0.03,          // 근거 비율에서 이만큼(약 3%) 여유
+  ADAPT_MAX_STEPS_PER_DAY: 6,  // 하루에 움직이는 횟수 한도
+
   // 점수 안정화: 던진 뒤 따라가는 병 높이/너비의 최근 N 프레임 중앙값으로 서 있음 판단 (1이면 끔)
   // 합성 트레이스 재생에서 효과가 없어(보정 기준이 25% 여유를 두므로) 꺼 둔다. 실제 트레이스로 다시 재 볼 것.
   SMOOTH_FRAMES: 1,

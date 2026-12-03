@@ -1,4 +1,5 @@
 // 후면 카메라 열기/닫기
+import { requestOrientation } from './detect/orientation.js';
 
 export class CameraError extends Error {
   constructor(code, message) {
@@ -14,6 +15,9 @@ export async function startCamera(video) {
       '카메라는 HTTPS 주소나 localhost에서만 열립니다. README의 "로컬 테스트" 항목을 확인해 주세요.'
     );
   }
+
+  // 폰 기울기 권한 (iOS는 버튼 누름 안에서만 물을 수 있어 카메라 요청 직전에). 거부돼도 카메라는 그대로 켠다.
+  requestOrientation();
 
   let stream;
   try {

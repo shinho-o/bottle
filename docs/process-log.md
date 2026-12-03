@@ -444,3 +444,14 @@
 - [ ] 어두운 버전은 없다. 설정 아이콘(톱니)이 작게 보면 해처럼 보인다는 시안의 메모는 그대로.
 - [ ] 폰 한 대 전적 화면(`screen-records`)은 표 모양만 맞췄다. 줄 단위 목록으로 바꾸는 건 Codex 담당 화면이라 손대지 않음.
 - [ ] 카메라가 아직 켜지는 중에 "던지기 시작"을 누르면 카메라만 다시 켜고 판정은 시작하지 않는다(기존 동작). 켜지는 동안 버튼을 잠그는 편이 낫다.
+### 배포 준비 (coordinator)
+**한 일**
+- `og:url`과 `og:image`를 배포 주소(https://shinho-o.github.io/bottle/)의 전체 주소로 바꿈. 서비스 워커 VERSION 15 → 16.
+- 서버(Supabase)에는 004·005·006을 사용자가 실행 완료. 익명 조회로 university_ranking·challenge_ranking 응답, 로그인 없는 quick_match·set_university 거부 확인.
+- `integration`을 `main`에 합쳐(fast-forward) push → GitHub Pages 배포.
+
+**남은 일**
+- [ ] 아이폰 Safari에서 배포 주소로 실제 확인(카메라, 판정, 안전 영역, 홈 화면에 추가).
+
+**주의할 점**
+- 서버에 004가 먼저 적용돼 있어, 예전 버전 앱이 캐시에 남은 기기는 새로고침 전까지 빠른 매칭이 잘 안 될 수 있다.

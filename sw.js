@@ -1,5 +1,5 @@
-// 배포에 포함되는 앱 파일을 수정할 때마다 버전을 올린다.
-const VERSION = '15';
+﻿// 배포에 포함되는 앱 파일을 수정할 때마다 버전을 올린다.
+const VERSION = '16';
 const PREFIX = `bottle:${self.registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 // 글꼴은 버전이 올라가도 지우지 않는다 (CDN 주소가 버전별로 고정이라 내용이 바뀌지 않는다)

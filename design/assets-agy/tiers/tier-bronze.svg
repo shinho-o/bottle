@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="브론즈 티어 배지">
+  <!-- Outer rounded athletic shield -->
+  <path d="M20 4L33 9.2V20.5C33 27.6 27.4 33.4 20 36C12.6 33.4 7 27.6 7 20.5V9.2L20 4Z" fill="#B4774A" stroke="#12275A" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Left light geometric facet -->
+  <path d="M20 5.4L8.4 10V20.5C8.4 26.8 13.4 32 20 34.5V5.4Z" fill="#D49566" opacity="0.55"/>
+  <!-- Crisp single rank chevron -->
+  <path d="M13.5 22L20 15.8L26.5 22" stroke="#FFF7F0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

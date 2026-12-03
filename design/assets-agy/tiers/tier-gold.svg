@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="골드 티어 배지">
+  <!-- Championship hexagonal crest -->
+  <path d="M20 3.5L34 11.2V26.2L20 36.5L6 26.2V11.2L20 3.5Z" fill="#E8A800" stroke="#12275A" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Bright gold upper-left facet -->
+  <path d="M20 5L7.4 12V25.4L20 34.7V5Z" fill="#FFD43B" opacity="0.65"/>
+  <!-- Clean 4-point championship star -->
+  <path d="M20 11.5L22.5 17.5L28.5 20L22.5 22.5L20 28.5L17.5 22.5L11.5 20L17.5 17.5L20 11.5Z" fill="#FFFFFF" stroke="#8C5D00" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>병세우기 — Y(편의점 팝) 그림·아이콘 자산 미리보기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --cobalt: #0A45D1;
+      --cobalt-deep: #073199;
+      --soda: #F5F9FD;
+      --white: #FFFFFF;
+      --sky: #E9F2FF;
+      --line: #D5E3F7;
+      --ink: #0E1D40;
+      --ink-sub: #46587D;
+      --lime: #D9F91B;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--soda);
+      color: var(--ink);
+      font-family: 'Pretendard Variable', 'Pretendard', -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding: 32px 24px 72px;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: 32px;
+    }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--line);
+    }
+    .page-head h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .page-head p {
+      margin: 6px 0 0;
+      color: var(--ink-sub);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px 5px 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .swatch i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(14, 29, 64, 0.16);
+      display: inline-block;
+    }
+
+    .section {
+      display: grid;
+      gap: 14px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .sec-head span {
+      font-size: 13px;
+      color: var(--ink-sub);
+      font-weight: 600;
+    }
+
+    .surface-pair {
+      display: grid;
+      gap: 14px;
+    }
+    .board {
+      border-radius: 22px;
+      padding: 22px;
+      border: 1px solid var(--line);
+    }
+    .board.light {
+      background: var(--white);
+      color: var(--ink);
+    }
+    .board.cobalt {
+      background: var(--cobalt);
+      border-color: var(--cobalt-deep);
+      color: var(--white);
+    }
+    .board-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.72;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    /* Mascot Grids */
+    .mascot-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .mascot-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .mascot-card {
+      border-radius: 16px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .board.light .mascot-card {
+      background: var(--soda);
+      border: 1px solid var(--line);
+    }
+    .board.cobalt .mascot-card {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .mascot-card strong {
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .mascot-card small {
+      display: block;
+      font-size: 11px;
+      opacity: 0.72;
+      margin-top: 2px;
+    }
+
+    .scale-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-top: 8px;
+    }
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Icon Grid */
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 860px) {
+      .icon-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .icon-cell {
+      border-radius: 14px;
+      padding: 14px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .board.light .icon-cell {
+      background: var(--soda);
+      border: 1px solid var(--line);
+    }
+    .board.cobalt .icon-cell {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .icon-cell svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+    .icon-cell span {
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .icon-cell code {
+      font-size: 10px;
+      opacity: 0.65;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    .color-demo-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed rgba(128, 150, 190, 0.35);
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .color-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+    }
+
+    /* Tier Grid */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .tier-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .tier-card {
+      border-radius: 16px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .board.light .tier-card {
+      background: var(--soda);
+      border: 1px solid var(--line);
+    }
+    .board.cobalt .tier-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .tier-sizes {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .tier-card strong { font-size: 13px; }
+    .tier-card small { font-size: 11px; opacity: 0.72; }
+
+    /* Brand Assets Row */
+    .brand-grid {
+      display: grid;
+      grid-template-columns: repeat(4, auto);
+      gap: 24px;
+      align-items: end;
+      justify-content: start;
+      flex-wrap: wrap;
+    }
+    .brand-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .icon-rounded {
+      border-radius: 22.5%;
+      box-shadow: 0 8px 24px rgba(14, 29, 64, 0.14);
+      display: block;
+    }
+    .icon-circle {
+      border-radius: 50%;
+      box-shadow: 0 8px 24px rgba(14, 29, 64, 0.14);
+      display: block;
+    }
+    .og-frame {
+      margin-top: 20px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 30px rgba(14, 29, 64, 0.1);
+      max-width: 720px;
+    }
+    .og-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="page-head">
+      <div>
+        <h1>병세우기 — Y(편의점 팝) 그림·아이콘 자산 세트</h1>
+        <p>토스처럼 정돈된 마감 + 나이키 런처럼 스포티한 에너지 · 형광 라임은 단일 강조 포인트로만 사용</p>
+      </div>
+      <div class="swatch-row">
+        <span class="swatch"><i style="background:#0A45D1"></i>코발트 #0A45D1</span>
+        <span class="swatch"><i style="background:#0E1D40"></i>잉크 #0E1D40</span>
+        <span class="swatch"><i style="background:#F5F9FD"></i>소다 #F5F9FD</span>
+        <span class="swatch"><i style="background:#1E7CF5"></i>워터 #1E7CF5</span>
+        <span class="swatch"><i style="background:#D9F91B"></i>라임 #D9F91B</span>
+      </div>
+    </header>
+
+    <!-- 1. MASCOT 6 POSES -->
+    <section class="section" id="sec-mascot">
+      <div class="sec-head">
+        <h2>1. 마스코트 생수병 6종 (일관 뼈대 · 2.2px 균일 선 · 단일 하이라이트)</h2>
+        <span>48px · 96px · 200px 크기별 선명도 검증</span>
+      </div>
+
+      <div class="surface-pair">
+        <div class="board light">
+          <span class="board-label">Light Surface (#FFFFFF / #F5F9FD) — 96px 기본 전시</span>
+          <div class="mascot-grid">
+            <div class="mascot-card">
+              <img src="mascot/bottle-default.svg" width="96" height="96" alt="기본">
+              <div><strong>기본</strong><small>bottle-default</small></div>
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-cheer.svg" width="96" height="96" alt="응원 성공">
+              <div><strong>응원 (성공)</strong><small>bottle-cheer</small></div>
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-fallen.svg" width="96" height="96" alt="넘어짐 실패">
+              <div><strong>넘어짐 (실패)</strong><small>bottle-fallen</small></div>
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-waiting.svg" width="96" height="96" alt="기다림 매칭 대기">
+              <div><strong>기다림 (매칭)</strong><small>bottle-waiting</small></div>
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-surprised.svg" width="96" height="96" alt="놀람 1초 판정">
+              <div><strong>놀람 (1초 판정)</strong><small>bottle-surprised</small></div>
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-celebrate.svg" width="96" height="96" alt="축하 순위 상승">
+              <div><strong>축하 (순위 상승)</strong><small>bottle-celebrate</small></div>
+            </div>
+          </div>
+
+          <div class="scale-row" style="margin-top:20px; border-top:1px solid var(--line); padding-top:18px;">
+            <div class="scale-item">
+              <img src="mascot/bottle-default.svg" width="48" height="48" alt="48px 기본">
+              <span>48px (기본)</span>
+            </div>
+            <div class="scale-item">
+              <img src="mascot/bottle-cheer.svg" width="48" height="48" alt="48px 응원">
+              <span>48px (응원)</span>
+            </div>
+            <div class="scale-item">
+              <img src="mascot/bottle-fallen.svg" width="48" height="48" alt="48px 넘어짐">
+              <span>48px (넘어짐)</span>
+            </div>
+            <div class="scale-item">
+              <img src="mascot/bottle-default.svg" width="96" height="96" alt="96px 기본">
+              <span>96px</span>
+            </div>
+            <div class="scale-item">
+              <img src="mascot/bottle-celebrate.svg" width="200" height="200" alt="200px 축하">
+              <span>200px (대형 히어로 검증)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board cobalt">
+          <span class="board-label">Cobalt Surface (#0A45D1) — 96px &amp; 48px 검증</span>
+          <div class="mascot-grid">
+            <div class="mascot-card">
+              <img src="mascot/bottle-default.svg" width="96" height="96" alt="기본 코발트">
+              <div><strong>기본</strong><small>48px ↓</small></div>
+              <img src="mascot/bottle-default.svg" width="48" height="48" alt="기본 48px">
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-cheer.svg" width="96" height="96" alt="응원 코발트">
+              <div><strong>응원 (성공)</strong><small>48px ↓</small></div>
+              <img src="mascot/bottle-cheer.svg" width="48" height="48" alt="응원 48px">
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-fallen.svg" width="96" height="96" alt="넘어짐 코발트">
+              <div><strong>넘어짐 (실패)</strong><small>48px ↓</small></div>
+              <img src="mascot/bottle-fallen.svg" width="48" height="48" alt="넘어짐 48px">
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-waiting.svg" width="96" height="96" alt="기다림 코발트">
+              <div><strong>기다림 (매칭)</strong><small>48px ↓</small></div>
+              <img src="mascot/bottle-waiting.svg" width="48" height="48" alt="기다림 48px">
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-surprised.svg" width="96" height="96" alt="놀람 코발트">
+              <div><strong>놀람 (1초 판정)</strong><small>48px ↓</small></div>
+              <img src="mascot/bottle-surprised.svg" width="48" height="48" alt="놀람 48px">
+            </div>
+            <div class="mascot-card">
+              <img src="mascot/bottle-celebrate.svg" width="96" height="96" alt="축하 코발트">
+              <div><strong>축하 (순위 상승)</strong><small>48px ↓</small></div>
+              <img src="mascot/bottle-celebrate.svg" width="48" height="48" alt="축하 48px">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 21 UNIFORM 24px ICONS -->
+    <section class="section" id="sec-icons">
+      <div class="sec-head">
+        <h2>2. UI 아이콘 세트 21종 (24px 격자 · 1.75px 선 · 둥근 끝 · currentColor)</h2>
+        <span>icons/*.svg 및 icons-sprite.svg</span>
+      </div>
+
+      <div class="surface-pair">
+        <div class="board light">
+          <span class="board-label">Light Surface — currentColor (#0E1D40 / #0A45D1)</span>
+          <div id="icons-light" class="icon-grid"></div>
+          <div class="color-demo-strip">
+            <span>currentColor 테스트:</span>
+            <span class="color-pill" style="color:#0E1D40"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="icons/icons-sprite.svg#icon-trophy"/></svg>Ink #0E1D40</span>
+            <span class="color-pill" style="color:#0A45D1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="icons/icons-sprite.svg#icon-battle"/></svg>Cobalt #0A45D1</span>
+            <span class="color-pill" style="color:#087F5B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="icons/icons-sprite.svg#icon-check"/></svg>Mint #087F5B</span>
+            <span class="color-pill" style="color:#C81441"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="icons/icons-sprite.svg#icon-sound-off"/></svg>Cherry #C81441</span>
+          </div>
+        </div>
+
+        <div class="board cobalt">
+          <span class="board-label">Cobalt Surface — currentColor (#FFFFFF &amp; #D9F91B accent)</span>
+          <div id="icons-cobalt" class="icon-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 6 TIER BADGES -->
+    <section class="section" id="sec-tiers">
+      <div class="sec-head">
+        <h2>3. 티어 배지 6종 (js/tiers.js 기준 · 16px / 24px / 40px)</h2>
+        <span>이모지 대체용 플랫 기하학 엠블럼</span>
+      </div>
+
+      <div class="surface-pair">
+        <div class="board light">
+          <span class="board-label">Light Surface — 16px · 24px · 40px 실제 크기</span>
+          <div id="tiers-light" class="tier-grid"></div>
+        </div>
+
+        <div class="board cobalt">
+          <span class="board-label">Cobalt Surface — 16px · 24px · 40px 실제 크기</span>
+          <div id="tiers-cobalt" class="tier-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. BRAND: APP ICON, MASKABLE, FAVICON, OG -->
+    <section class="section" id="sec-brand">
+      <div class="sec-head">
+        <h2>4. 앱 아이콘 · Maskable · 파비콘 · 공유 미리보기 (1200×630)</h2>
+        <span>PNG 렌더 및 SVG 원본 포함</span>
+      </div>
+
+      <div class="board light">
+        <span class="board-label">App Icons (192 / 512 / Maskable Safe-Zone) &amp; Favicon (32px)</span>
+        <div class="brand-grid">
+          <div class="brand-item">
+            <img class="icon-rounded" src="brand/app-icon-192.png" width="128" height="128" alt="앱 아이콘 192">
+            <span>app-icon-192.png (128px 미리보기)</span>
+          </div>
+          <div class="brand-item">
+            <img class="icon-rounded" src="brand/app-icon-512.png" width="160" height="160" alt="앱 아이콘 512">
+            <span>app-icon-512.png (512×512 원본)</span>
+          </div>
+          <div class="brand-item">
+            <img class="icon-circle" src="brand/app-icon-maskable-512.png" width="144" height="144" alt="Maskable 원형 클립 미리보기">
+            <span>app-icon-maskable-512 (원형 마스크 확인)</span>
+          </div>
+          <div class="brand-item">
+            <div style="display:flex;align-items:center;gap:12px;background:var(--soda);padding:12px 16px;border-radius:12px;border:1px solid var(--line)">
+              <img src="brand/favicon-32.png" width="32" height="32" alt="파비콘 32px">
+              <img src="brand/favicon.svg" width="16" height="16" alt="파비콘 16px">
+            </div>
+            <span>favicon 32px / 16px</span>
+          </div>
+        </div>
+
+        <div style="margin-top:26px">
+          <span class="board-label">Open Graph / 공유 미리보기 (1200×630 PNG)</span>
+          <div class="og-frame">
+            <img src="brand/og-share-1200x630.png" width="1200" height="630" alt="병세우기 1200x630 공유 미리보기">
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ICON_LIST = [
+      ['home', '홈'], ['battle', '대결'], ['ranking', '랭킹'], ['records', '기록'],
+      ['friends', '친구'], ['profile', '내 정보'], ['settings', '설정'],
+      ['camera', '카메라'], ['share', '공유'], ['school', '학교'], ['trophy', '트로피'],
+      ['timer', '타이머'], ['check', '체크'], ['close', '닫기'],
+      ['back', '뒤로'], ['room-code', '방 코드'], ['solo-target', '혼자 도전'], ['nearby', '동네'],
+      ['video', '영상'], ['sound-on', '소리 켬'], ['sound-off', '소리 끔'],
+    ];
+
+    function renderIcons(containerId, accentId) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = ICON_LIST.map(([id, label]) => `
+        <div class="icon-cell" ${id === accentId ? 'style="color:#D9F91B"' : ''}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-label="${label}">
+            <use href="icons/icons-sprite.svg#icon-${id}"/>
+          </svg>
+          <span>${label}</span>
+          <code>${id}</code>
+        </div>
+      `).join('');
+    }
+    renderIcons('icons-light', null);
+    renderIcons('icons-cobalt', 'battle');
+
+    const TIERS = [
+      ['bronze', '브론즈', '0+'],
+      ['silver', '실버', '950+'],
+      ['gold', '골드', '1050+'],
+      ['platinum', '플래티넘', '1150+'],
+      ['diamond', '다이아', '1250+'],
+      ['master', '마스터', '1400+'],
+    ];
+
+    function renderTiers(containerId) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = TIERS.map(([id, name, min]) => `
+        <div class="tier-card">
+          <div class="tier-sizes">
+            <img src="tiers/tier-${id}.svg" width="16" height="16" alt="${name} 16px">
+            <img src="tiers/tier-${id}.svg" width="24" height="24" alt="${name} 24px">
+            <img src="tiers/tier-${id}.svg" width="40" height="40" alt="${name} 40px">
+          </div>
+          <div style="text-align:center">
+            <strong>${name}</strong>
+            <small style="display:block">Elo ${min}</small>
+          </div>
+        </div>
+      `).join('');
+    }
+    renderTiers('tiers-light');
+    renderTiers('tiers-cobalt');
+  </script>
+</body>
+</html>

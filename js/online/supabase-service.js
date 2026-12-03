@@ -3,7 +3,9 @@
 // 점수(Elo, 승패)는 서버 함수가 계산한다. 앱은 던지기 결과만 보낸다. (supabase/schema.sql)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 import { CONFIG } from '../config.js';
-import { normalizeUniversity, universityError, UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS } from '../university.js';
+import {
+  normalizeUniversity, universityError, universityChange, lockedError, isActive, UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS,
+} from '../university.js';
 
 export const IS_MOCK = false;
 
@@ -71,7 +73,7 @@ async function userId() {
 // ── 프로필
 const toProfile = (r) => r && ({
   id: r.id, nickname: r.nickname, region: r.region, elo: r.elo, wins: r.wins, losses: r.losses, draws: r.draws,
-  university: r.university ?? '',
+  university: r.university ?? '', universityLast: r.university_last ?? '', universityChangedAt: r.university_changed_at ?? null,
 });
 
 export async function getProfile() {
@@ -132,64 +134,97 @@ export async function getRegionChampions() {
 }
 
 // ── 대학교 랭킹 (supabase/005_university.sql)
+// 온라인 랭킹 경기를 1판 이상 한 사람 (친선전은 승패에 안 들어감)
+const ACTIVE_FILTER = 'wins.gt.0,losses.gt.0,draws.gt.0';
+
 // 내 대학교 정하기. 빈 문자열이면 지운다. 반환: 갱신된 프로필
+// 7일 잠금이면 code=UNIVERSITY_LOCKED, daysLeft
 export async function setUniversity(name) {
   const v = normalizeUniversity(name);
   const msg = universityError(v);
   if (msg) throw Object.assign(new Error(msg), { code: 'BAD_UNIVERSITY' });
-  await rpc('set_university', { p_name: v });
+  const change = universityChange(await getProfile(), v);
+  if (!change.ok) throw lockedError(change.daysLeft);
+  await userId();
+  const { error } = await sb.rpc('set_university', { p_name: v });
+  if (error) {
+    const locked = /UNIVERSITY_LOCKED:(\d+)/.exec(error.message ?? '');
+    if (locked) throw lockedError(Number(locked[1]));
+    fail(error);
+  }
   const profile = await getProfile();
   lobbyMe = profile;
   return profile;
 }
 
 const toUniv = (r, mine) => ({
-  rank: r.rank, university: r.university, members: r.members, score: r.score,
+  rank: r.rank, university: r.university, members: r.members, active: r.active, score: r.score,
   topNickname: r.top_nickname, topElo: r.top_elo, mine: r.university === mine,
 });
 
+async function countUniversity(name, activeOnly) {
+  let q = sb.from('profiles').select('id', { count: 'exact', head: true }).eq('university', name);
+  if (activeOnly) q = q.or(ACTIVE_FILTER);
+  const { count } = await q;
+  return count ?? 0;
+}
+
 // 대학 대항 랭킹.
-// 반환: { list: [{ rank, university, members, score, topNickname, topElo, mine }],
-//         mine: { university, members, rank|null, score|null } | null, topN, minMembers }
+// 반환: { list: [{ rank, university, members, active, score, topNickname, topElo, mine }] (순위에 오른 대학만),
+//         mine: { university, members, active, rank|null, score|null } | null, topN, minMembers }
 export async function getUniversityLeaderboard() {
   const me = await getProfile().catch(() => null);
-  const rows = await rpc('university_ranking', { p_top: UNIVERSITY_TOP_N, p_min: UNIVERSITY_MIN_MEMBERS, p_limit: 100 });
-  const list = (rows ?? []).map((r) => toUniv(r, me?.university));
+  const rows = await rpc('university_ranking', {
+    p_top: UNIVERSITY_TOP_N, p_min: UNIVERSITY_MIN_MEMBERS, p_limit: 500, p_all: true,
+  });
+  const all = (rows ?? []).map((r) => toUniv(r, me?.university));
+  const list = all.filter((u) => u.rank != null);
   let mine = null;
   if (me?.university) {
-    const found = list.find((u) => u.mine);
-    if (found) mine = { university: found.university, members: found.members, rank: found.rank, score: found.score };
-    else {
-      const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('university', me.university);
-      mine = { university: me.university, members: count ?? 0, rank: null, score: null };
-    }
+    const found = all.find((u) => u.mine);
+    mine = found
+      ? { university: found.university, members: found.members, active: found.active, rank: found.rank, score: found.score }
+      : {
+        university: me.university, rank: null, score: null,
+        members: await countUniversity(me.university, false), active: await countUniversity(me.university, true),
+      };
   }
   return { list, mine, topN: UNIVERSITY_TOP_N, minMembers: UNIVERSITY_MIN_MEMBERS };
 }
 
-// 한 대학 안의 Elo 순위. 반환: { university, members, list: [{ rank, ...profile, me, outside? }] }
+// 한 대학 안의 순위 (경기한 학생만 순위).
+// 반환: { university, members, active, list: [{ rank, ...profile, me }], mine: { ...profile, rank|null, active, outside } | null }
 export async function getUniversityRanking({ university } = {}) {
   const me = await getProfile().catch(() => null);
   const name = university ?? me?.university;
-  if (!name) return { university: '', members: 0, list: [] };
-  const [{ data, error }, { count }] = await Promise.all([
-    sb.from('profiles').select('*').eq('university', name)
-      .order('elo', { ascending: false }).order('created_at').limit(50),
-    sb.from('profiles').select('id', { count: 'exact', head: true }).eq('university', name),
+  if (!name) return { university: '', members: 0, active: 0, list: [], mine: null };
+  const [{ data, error }, members, active] = await Promise.all([
+    sb.from('profiles').select('*').eq('university', name).or(ACTIVE_FILTER)
+      .order('elo', { ascending: false }).order('created_at').limit(100),
+    countUniversity(name, false),
+    countUniversity(name, true),
   ]);
   if (error) fail(error);
   const list = data.map((r, i) => ({ ...toProfile(r), rank: i + 1, me: r.id === me?.id }));
-  if (me && me.university === name && !list.some((p) => p.me)) {
-    const { count: higher } = await sb.from('profiles').select('id', { count: 'exact', head: true })
-      .eq('university', name).gt('elo', me.elo);
-    list.push({ ...me, rank: (higher ?? 0) + 1, me: true, outside: true });
+  let mine = list.find((p) => p.me) ?? null;
+  if (mine) mine = { ...mine, active: true, outside: false };
+  else if (me && me.university === name) {
+    if (isActive(me)) {
+      const { count: higher } = await sb.from('profiles').select('id', { count: 'exact', head: true })
+        .eq('university', name).or(ACTIVE_FILTER).gt('elo', me.elo);
+      mine = { ...me, rank: (higher ?? 0) + 1, me: true, active: true, outside: true };
+    } else {
+      mine = { ...me, rank: null, me: true, active: false, outside: true };
+    }
   }
-  return { university: name, members: count ?? list.length, list };
+  return { university: name, members, active, list, mine };
 }
 
 // 이미 등록된 대학교 이름 (입력 자동완성. 같은 대학이 여러 이름으로 갈라지지 않게)
 export async function listUniversities() {
-  const rows = await rpc('university_ranking', { p_top: UNIVERSITY_TOP_N, p_min: 1, p_limit: 300 });
+  const rows = await rpc('university_ranking', {
+    p_top: UNIVERSITY_TOP_N, p_min: UNIVERSITY_MIN_MEMBERS, p_limit: 500, p_all: true,
+  });
   return (rows ?? []).map((r) => r.university).sort((a, b) => a.localeCompare(b, 'ko'));
 }
 

@@ -8,7 +8,9 @@
 //   matchInfo{ id, me: profile, opponent: player, firstId, roomCode? }
 import { CONFIG } from '../config.js';
 import { eloUpdate } from '../ranking.js';
-import { normalizeUniversity, universityError, UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS } from '../university.js';
+import {
+  normalizeUniversity, universityError, universityChange, lockedError, isActive, UNIVERSITY_TOP_N, UNIVERSITY_MIN_MEMBERS,
+} from '../university.js';
 
 const PROFILE_KEY = 'bottle-flip.online-profile';
 const OPP_SUCCESS_RATE = 0.35;
@@ -213,7 +215,8 @@ export async function getRegionChampions() {
 export const DISTANCE_LABEL = { near: '500m 이내', '1km': '1km 이내', '2km': '2km 이내' };
 
 // ── 대학교 랭킹 (가짜). 가상 선수 중 일부에 대학교를 붙인다 (기존 Elo 값이 바뀌지 않게 난수를 따로 씀)
-const FAKE_UNIVERSITIES = ['서울대', '연세대', '고려대', '한양대', '성균관대', '부산대', '카이스트', '경북대'];
+// 일부는 대학교만 정하고 아직 랭킹 경기를 안 한 사람(승패 0, Elo 1000)으로 만든다.
+const FAKE_UNIVERSITIES = ['서울대', '연세대', '고려대', '한양대', '성균관대', '부산대', 'KAIST', '경북대'];
 let fakeUnivs = null;
 function fakeUniversityOf(id) {
   if (!fakeUnivs) {
@@ -221,25 +224,36 @@ function fakeUniversityOf(id) {
     // 앞쪽 대학일수록 인원이 많게, 일부는 미설정('')
     fakeUnivs = new Map(fakePlayers().map((p) => {
       const x = r();
-      return [p.id, x < 0.15 ? '' : FAKE_UNIVERSITIES[Math.floor(Math.pow(r(), 1.6) * FAKE_UNIVERSITIES.length)]];
+      const university = x < 0.15 ? '' : FAKE_UNIVERSITIES[Math.floor(Math.pow(r(), 1.6) * FAKE_UNIVERSITIES.length)];
+      return [p.id, { university, inactive: r() < 0.2 }];
     }));
   }
-  return fakeUnivs.get(id) ?? '';
+  return fakeUnivs.get(id) ?? { university: '', inactive: false };
 }
 
 function playersWithUniversity(me) {
-  const list = fakePlayers().map((p) => ({ ...p, university: fakeUniversityOf(p.id) }));
+  const list = fakePlayers().map((p) => {
+    const { university, inactive } = fakeUniversityOf(p.id);
+    return inactive ? { ...p, university, elo: CONFIG.ELO_INITIAL, wins: 0, losses: 0, draws: 0 } : { ...p, university };
+  });
   if (me) list.push({ ...me, university: me.university ?? '', me: true });
   return list;
 }
 
 export async function setUniversity(name) {
   await sleep(200);
-  if (!(await getProfile())) throw Object.assign(new Error('먼저 온라인 닉네임을 정해 주세요.'), { code: 'NO_PROFILE' });
+  const p = await getProfile();
+  if (!p) throw Object.assign(new Error('먼저 온라인 닉네임을 정해 주세요.'), { code: 'NO_PROFILE' });
   const v = normalizeUniversity(name);
   const msg = universityError(v);
   if (msg) throw Object.assign(new Error(msg), { code: 'BAD_UNIVERSITY' });
-  return updateProfile({ university: v });
+  const change = universityChange(p, v);
+  if (!change.ok) throw lockedError(change.daysLeft);
+  // 서버 set_university 와 같은 규칙
+  if (v === (p.university ?? '')) return p;
+  if (v === '' || v === p.universityLast) return updateProfile({ university: v });
+  if (!change.startsLock) return updateProfile({ university: v, universityLast: v });
+  return updateProfile({ university: v, universityLast: v, universityChangedAt: new Date().toISOString() });
 }
 
 function aggregateUniversities(players, minMembers) {
@@ -249,49 +263,50 @@ function aggregateUniversities(players, minMembers) {
     if (!groups.has(p.university)) groups.set(p.university, []);
     groups.get(p.university).push(p);
   }
-  return [...groups.entries()]
-    .map(([university, ps]) => {
-      ps.sort((a, b) => b.elo - a.elo);
-      const top = ps.slice(0, UNIVERSITY_TOP_N);
-      return {
-        university, members: ps.length,
-        score: Math.round(top.reduce((s, p) => s + p.elo, 0) / top.length),
-        topNickname: ps[0].nickname, topElo: ps[0].elo,
-      };
-    })
-    .filter((u) => u.members >= minMembers)
-    .sort((a, b) => b.score - a.score || b.members - a.members || a.university.localeCompare(b.university))
+  const all = [...groups.entries()].map(([university, ps]) => {
+    const act = ps.filter(isActive).sort((a, b) => b.elo - a.elo);
+    const top = act.slice(0, UNIVERSITY_TOP_N);
+    return {
+      university, members: ps.length, active: act.length,
+      score: top.length ? Math.round(top.reduce((s, p) => s + p.elo, 0) / top.length) : null,
+      topNickname: act[0]?.nickname ?? null, topElo: act[0]?.elo ?? null,
+    };
+  });
+  const ranked = all.filter((u) => u.active >= minMembers)
+    .sort((a, b) => b.score - a.score || b.active - a.active || a.university.localeCompare(b.university))
     .map((u, i) => ({ ...u, rank: i + 1 }));
+  const rest = all.filter((u) => u.active < minMembers).map((u) => ({ ...u, rank: null }));
+  return [...ranked, ...rest];
 }
 
 export async function getUniversityLeaderboard() {
   await sleep(300);
   const me = await getProfile();
-  const players = playersWithUniversity(me);
-  const list = aggregateUniversities(players, UNIVERSITY_MIN_MEMBERS).map((u) => ({ ...u, mine: u.university === me?.university }));
-  let mine = null;
-  if (me?.university) {
-    const found = list.find((u) => u.mine);
-    mine = found
-      ? { university: found.university, members: found.members, rank: found.rank, score: found.score }
-      : { university: me.university, members: players.filter((p) => p.university === me.university).length, rank: null, score: null };
-  }
-  return { list, mine, topN: UNIVERSITY_TOP_N, minMembers: UNIVERSITY_MIN_MEMBERS };
+  const all = aggregateUniversities(playersWithUniversity(me), UNIVERSITY_MIN_MEMBERS)
+    .map((u) => ({ ...u, mine: u.university === me?.university }));
+  const found = all.find((u) => u.mine);
+  const mine = found
+    ? { university: found.university, members: found.members, active: found.active, rank: found.rank, score: found.score }
+    : null;
+  return { list: all.filter((u) => u.rank != null), mine, topN: UNIVERSITY_TOP_N, minMembers: UNIVERSITY_MIN_MEMBERS };
 }
 
 export async function getUniversityRanking({ university } = {}) {
   await sleep(300);
   const me = await getProfile();
   const name = university ?? me?.university;
-  if (!name) return { university: '', members: 0, list: [] };
-  const list = playersWithUniversity(me).filter((p) => p.university === name)
-    .sort((a, b) => b.elo - a.elo)
+  if (!name) return { university: '', members: 0, active: 0, list: [], mine: null };
+  const members = playersWithUniversity(me).filter((p) => p.university === name);
+  const list = members.filter(isActive).sort((a, b) => b.elo - a.elo)
     .map((p, i) => ({ ...p, rank: i + 1, me: Boolean(p.me) }));
-  return { university: name, members: list.length, list };
+  let mine = list.find((p) => p.me);
+  if (mine) mine = { ...mine, active: true, outside: false };
+  else if (me && me.university === name) mine = { ...me, rank: null, me: true, active: false, outside: true };
+  return { university: name, members: members.length, active: list.length, list, mine: mine ?? null };
 }
 
 export async function listUniversities() {
-  return aggregateUniversities(playersWithUniversity(await getProfile()), 1)
+  return aggregateUniversities(playersWithUniversity(await getProfile()), UNIVERSITY_MIN_MEMBERS)
     .map((u) => u.university).sort((a, b) => a.localeCompare(b, 'ko'));
 }
 

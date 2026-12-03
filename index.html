@@ -59,6 +59,10 @@
       </div>
 
       <button id="home-champion" class="champion-strip" data-screen="screen-leaderboard" hidden></button>
+      <div id="home-univ-cta" class="univ-cta" hidden>
+        <button id="home-univ-go" class="univ-cta-go">🎓 우리 대학 순위에 이름 올리기 →</button>
+        <button id="home-univ-close" class="univ-cta-close" aria-label="닫기">✕</button>
+      </div>
       <p id="model-status" class="hint"></p>
 
       <nav class="bottom-nav" aria-label="메뉴">
@@ -130,10 +134,11 @@
           <label for="univ-input"><strong>🎓 내 대학교</strong></label>
           <div class="join-form">
             <input id="univ-input" name="university" list="univ-options" placeholder="예: 서울대학교" autocomplete="off">
-            <button class="btn btn-primary btn-inline">저장</button>
+            <button id="univ-save" class="btn btn-primary btn-inline">저장</button>
           </div>
           <datalist id="univ-options"></datalist>
           <p id="univ-preview" class="hint"></p>
+          <p id="univ-lock" class="univ-lock" hidden></p>
           <p class="hint">대학교 이름만 받아요. 실명·학번·학과는 받지 않아요.</p>
           <div class="btn-row">
             <button type="button" id="univ-cancel" class="btn btn-secondary btn-small">취소</button>
@@ -146,6 +151,8 @@
           <button class="tab" data-univ="mine" role="tab">🎓 우리 대학</button>
         </div>
         <p id="univ-info" class="hint"></p>
+        <div id="univ-goal" class="univ-goal" hidden></div>
+        <div id="univ-podium" class="podium univ-podium"></div>
         <ol id="univ-list" class="lb-list"></ol>
         <div id="univ-mine" class="lb-me" hidden></div>
       </div>

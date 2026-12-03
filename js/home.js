@@ -3,6 +3,9 @@ import * as online from './online/service.js';
 import { TIERS, tierOf, tierBadge } from './tiers.js';
 import { createUniversityView } from './online/university-screen.js';
 
+// 홈의 "우리 대학 순위에 이름 올리기" 안내를 닫았는지 (화면 표시 설정이라 기록 저장소와 따로 둔다)
+const UNIV_CTA_KEY = 'bottle-flip.univ-cta-closed';
+
 export function createHome({ $, showScreen, onlineScreen }) {
   let lbScope = 'all';
   const universityView = createUniversityView({ $, showScreen });
@@ -27,12 +30,19 @@ export function createHome({ $, showScreen, onlineScreen }) {
       $('home-tier-next').textContent = t.next ? `${t.next.name}까지 ${t.toNext}점` : '최고 티어!';
     }
     $('home-rank').textContent = '';
+    // 대학교를 안 정했으면 한 줄 안내 (닫으면 다시 안 보임)
+    $('home-univ-cta').hidden = !p || Boolean(p.university) || localStorage.getItem(UNIV_CTA_KEY) === '1';
     if (p) {
-      online.getMyRanks().then((r) => {
+      Promise.all([
+        online.getMyRanks(),
+        p.university ? online.getUniversityLeaderboard().catch(() => null) : null,
+      ]).then(([r, board]) => {
         if (!r) return;
         const parts = [`전국 ${r.all}위`];
         if (r.region) parts.push(`${p.region.split(' ').pop()} ${r.region}위`);
-        $('home-rank').textContent = `🏅 ${parts.join(' · ')}`;
+        let text = `🏅 ${parts.join(' · ')}`;
+        if (board?.mine) text += ` · 🎓 ${board.mine.university}${board.mine.rank ? ` ${board.mine.rank}위` : ''}`;
+        $('home-rank').textContent = text;
       }).catch(() => {});
       online.countFriendRequests().then((n) => {
         $('nav-friend-badge').textContent = n;
@@ -61,14 +71,30 @@ export function createHome({ $, showScreen, onlineScreen }) {
 
   $('home-play').addEventListener('click', () => onlineScreen.startQuickFromHome());
   $('home-player').addEventListener('click', () => showScreen('screen-online'));
+  $('home-univ-go').addEventListener('click', () => openUniversity({ openSettings: true }));
+  $('home-univ-close').addEventListener('click', () => {
+    localStorage.setItem(UNIV_CTA_KEY, '1');
+    $('home-univ-cta').hidden = true;
+  });
 
   // ── 랭킹
+  function setScope(scope) {
+    lbScope = scope;
+    for (const t of document.querySelectorAll('[data-lb]')) t.classList.toggle('active', t.dataset.lb === scope);
+  }
   for (const tab of document.querySelectorAll('[data-lb]')) {
     tab.addEventListener('click', () => {
-      lbScope = tab.dataset.lb;
-      for (const t of document.querySelectorAll('[data-lb]')) t.classList.toggle('active', t === tab);
+      setScope(tab.dataset.lb);
       renderLeaderboard();
     });
+  }
+
+  // 랭킹 화면의 대학교 탭 열기 (showScreen 이 renderLeaderboard 를 부른다)
+  let pendingUnivOpts = null;
+  function openUniversity(opts = {}) {
+    setScope('university');
+    pendingUnivOpts = opts;
+    showScreen('screen-leaderboard');
   }
 
   async function renderLeaderboard() {
@@ -84,7 +110,8 @@ export function createHome({ $, showScreen, onlineScreen }) {
     for (const el of document.querySelectorAll('[data-mock]')) el.hidden = !online.IS_MOCK;
 
     if (univView) {
-      universityView.render();
+      universityView.render(pendingUnivOpts ?? {});
+      pendingUnivOpts = null;
       return;
     }
 
@@ -230,5 +257,5 @@ export function createHome({ $, showScreen, onlineScreen }) {
     return e;
   }
 
-  return { renderHome, renderLeaderboard, renderMe };
+  return { renderHome, renderLeaderboard, renderMe, openUniversity };
 }

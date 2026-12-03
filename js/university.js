@@ -1,17 +1,43 @@
-// 대학교 랭킹 — 이름 표기 통일과 랭킹 기준
+// 대학교 랭킹 — 이름 표기 통일, 별칭, 바꾸기 제한, 랭킹 기준
 // 같은 대학이 "서울대학교", "서울 대학교", "서울대" 처럼 갈라져 랭킹이 쪼개지지 않게 한다.
-// ⚠ 서버(supabase/005_university.sql 의 _normalize_university)도 같은 규칙으로 한 번 더 정리한다. 바꿀 때는 둘 다 바꾼다.
+// ⚠ 서버(supabase/005_university.sql 의 _normalize_university, set_university)도 같은 규칙이다. 바꿀 때는 둘 다 바꾼다.
 // 실명·학번·학과는 받지 않는다. 대학교 이름만.
 
 export const UNIVERSITY_MAX_LEN = 30;
 export const UNIVERSITY_MIN_LEN = 2;
-// 대학 대항 랭킹: 대학별 상위 5명 평균 Elo, 3명 이상 등록한 대학만 순위에 올린다.
-// (판정·시간 상수가 아닌 랭킹 표시 기준이라 여기 둔다. 서버 함수에 인자로 넘긴다.)
+// 대학 점수: 온라인 랭킹 경기를 1판 이상 한 학생(친선전 제외) 중 상위 5명 평균 Elo.
+// 그런 학생이 3명 이상인 대학만 순위에 올린다. (랭킹 표시 기준이라 여기 둔다. 서버 함수에 인자로 넘긴다.)
 export const UNIVERSITY_TOP_N = 5;
 export const UNIVERSITY_MIN_MEMBERS = 3;
+// 대학교 바꾸기: 7일에 한 번. 정한 뒤 10분 안에는 오타를 고칠 수 있다(시계는 처음 정한 때 기준).
+export const UNIVERSITY_LOCK_DAYS = 7;
+export const UNIVERSITY_FIX_MINUTES = 10;
 
 // 초·중·고등학교는 받지 않는다 (대학교 전용 랭킹)
 const NOT_UNIVERSITY = /(초등학교|중학교|고등학교|초|중|고)$/;
+
+// 자주 쓰는 다른 이름 → 대표 이름. 키는 표기 통일을 거친 뒤의 소문자 이름.
+export const UNIVERSITY_ALIASES = {
+  카이스트: 'KAIST', 한국과학기술원: 'KAIST', kaist: 'KAIST',
+  포스텍: 'POSTECH', 포항공대: 'POSTECH', 포항공과대: 'POSTECH', postech: 'POSTECH',
+  유니스트: 'UNIST', 울산과학기술원: 'UNIST', unist: 'UNIST',
+  지스트: 'GIST', 광주과학기술원: 'GIST', gist: 'GIST',
+  디지스트: 'DGIST', 대구경북과학기술원: 'DGIST', dgist: 'DGIST',
+  시립대: '서울시립대',
+  한국예술종합학교: '한예종',
+  이대: '이화여대',
+  숙대: '숙명여대',
+  연대: '연세대',
+  고대: '고려대',
+  성대: '성균관대',
+  외대: '한국외대', 한국외국어대: '한국외대',
+  서울과학기술대: '서울과기대',
+  홍대: '홍익대',
+  중대: '중앙대',
+  건대: '건국대',
+  카톨릭대: '가톨릭대',
+  한국방송통신대: '방송대', 방통대: '방송대',
+};
 
 export function normalizeUniversity(input) {
   let s = String(input ?? '').normalize('NFC').replace(/\s+/g, '');
@@ -19,6 +45,8 @@ export function normalizeUniversity(input) {
   s = s.replace(/대학교/g, '대');                        // 고려대학교세종캠퍼스 → 고려대세종캠퍼스
   s = s.replace(/대학$/, '대');                          // 한양대학 → 한양대
   s = s.replace(/캠퍼스/g, '캠');                        // 고려대세종캠퍼스 → 고려대세종캠
+  s = s.replace(/여자대$/, '여대');                      // 이화여자대 → 이화여대
+  s = UNIVERSITY_ALIASES[s.toLowerCase()] ?? s;
   return s.slice(0, UNIVERSITY_MAX_LEN);
 }
 
@@ -29,3 +57,27 @@ export function universityError(name) {
   if (NOT_UNIVERSITY.test(name)) return '대학교만 등록할 수 있어요. (초·중·고등학교는 안 돼요)';
   return null;
 }
+
+// 대학교를 name 으로 바꿀 수 있는지 (서버 set_university 와 같은 규칙)
+// profile: { university, universityLast, universityChangedAt }
+// 반환: { ok, daysLeft, startsLock } — startsLock: 저장하면 7일 잠금이 새로 시작됨
+export function universityChange(profile, name, now = Date.now()) {
+  const cur = profile?.university ?? '';
+  const last = profile?.universityLast ?? '';
+  const at = profile?.universityChangedAt ? Date.parse(profile.universityChangedAt) : null;
+  if (name === cur || name === '' || name === last) return { ok: true, daysLeft: 0, startsLock: false };
+  if (at !== null && now - at < UNIVERSITY_FIX_MINUTES * 60_000) return { ok: true, daysLeft: 0, startsLock: false };
+  const unlockAt = at === null ? 0 : at + UNIVERSITY_LOCK_DAYS * 86_400_000;
+  if (now < unlockAt) return { ok: false, daysLeft: Math.ceil((unlockAt - now) / 86_400_000), startsLock: false };
+  return { ok: true, daysLeft: 0, startsLock: true };
+}
+
+export function lockedError(daysLeft) {
+  return Object.assign(
+    new Error(`대학교는 ${UNIVERSITY_LOCK_DAYS}일에 한 번만 바꿀 수 있어요. ${daysLeft}일 뒤에 바꿀 수 있어요.`),
+    { code: 'UNIVERSITY_LOCKED', daysLeft },
+  );
+}
+
+// 온라인 랭킹 경기를 1판 이상 했는지 (친선전은 승패에 안 들어가므로 자동 제외)
+export const isActive = (p) => (p.wins ?? 0) + (p.losses ?? 0) + (p.draws ?? 0) > 0;

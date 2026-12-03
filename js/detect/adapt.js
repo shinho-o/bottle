@@ -46,6 +46,7 @@ export function applyFeedback(state, summary, humanVerdict, cfg, day) {
   const none = (why) => ({ state, changed: false, why });
   if (!cfg.ADAPT_ENABLED) return none('off');
   if (!summary || !summary.calibValid || !summary.threshold0) return none('no-calib');
+  if (summary.hold) return none('hold'); // 감지가 안 되는 각도: 기준 탓이 아님
   const key = bucketOf(summary.poseCal, cfg);
   const prev = state.buckets[key] ?? { k: 0, n: 0, day: null, steps: 0 };
   const b = { ...prev, n: prev.n + 1 };

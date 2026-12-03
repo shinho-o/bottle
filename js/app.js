@@ -385,6 +385,8 @@ for (const [id, agree] of [['btn-agree', true], ['btn-disagree', false]]) {
   btn.textContent = '판정 자동 보정 초기화';
   const render = () => {
     const b = Object.entries(getAdaptState().buckets);
+    btn.hidden = !CONFIG.ADAPT_ENABLED && !b.length;
+    info.hidden = btn.hidden;
     info.textContent = b.length
       ? `판정 자동 보정 (이 기기, 숫자만 저장): ${b.map(([k, v]) => `${k === 'none' ? '각도 모름' : `피치 ${k.slice(1)}°~`} ${v.k >= 0 ? '+' : ''}${Math.round((Math.exp(v.k) - 1) * 100)}%`).join(' · ')}`
       : '판정 자동 보정: 아직 없음 (판정 확정이 쌓이면 이 기기에 맞춰 조금씩 바뀌어요, 최대 ±20%)';

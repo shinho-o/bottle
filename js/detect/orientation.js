@@ -59,6 +59,7 @@ export function orientationPermission() {
 // 촬영 안내 문구 (없으면 null)
 export function poseAdvice(p) {
   if (!p) return null;
+  if (p.pitch >= CONFIG.ANGLE_HOLD_PITCH) return '이 각도에선 병이 잘 안 잡혀요. 폰을 세워 옆에서 찍어 주세요 (판정 보류)';
   if (p.pitch > CONFIG.ANGLE_PITCH_WARN) return '폰을 조금 더 세워 주세요 (너무 위에서 내려다봐요)';
   if (Math.abs(p.roll) > CONFIG.ANGLE_ROLL_WARN) return '폰을 똑바로 세워 주세요 (옆으로 기울었어요)';
   return null;

@@ -3,6 +3,7 @@
 // 다른 종목을 추가할 때는 같은 모양의 파일을 js/games/에 만든다.
 import { CONFIG } from '../config.js';
 import { createBottlePipeline } from '../detect/pipeline.js';
+import { iou } from '../detect/geometry.js';
 import { adaptValue, getAdaptState, judgeLog } from '../detect/adapt.js';
 
 export const GAME_ID = 'bottle';
@@ -39,6 +40,7 @@ export const REASON_TEXT = {
   'no-standing': '던진 뒤 서 있는 병을 찾지 못했어요',
   short: '서긴 했지만 1초를 못 채웠어요',
   unstable: '병이 계속 움직여서(손에 든 것 같아서) 인정하지 않았어요',
+  hand: '병이 세워 든 자리 그대로 있어서(손에 든 것 같아서) 인정하지 않았어요',
   angle: '촬영 각도 때문에 서 있는지 구분하기 어려웠어요 (폰을 더 세워 병 옆쪽에서 찍어 주세요)',
 };
 
@@ -51,6 +53,8 @@ export function createJudge(cfg = CONFIG, opts = {}) {
   let streak = null;      // 서 있음 구간 { start, lastSeen, minB, maxB, minH, maxH }
   let longestMs = 0;
   let unstableHits = 0;
+  let handHits = 0;       // 던진 뒤 세워 든 자리·크기 그대로 서 있던 프레임 수
+  let hold = false;       // 판정 보류 (병이 잘 안 잡히는 각도): 사람이 확정
   let bestScore = 0;
   let verdict = null;
   let reason = null;
@@ -88,6 +92,7 @@ export function createJudge(cfg = CONFIG, opts = {}) {
       threshold0: d.threshold0 ?? null,
       threshold: d.threshold,
       ambiguous: d.ambiguous,
+      hold,
       streakRatio: v === SUCCESS && sorted.length ? sorted[sorted.length >> 1] : null,
       best1s: best1s || null,
     };
@@ -116,7 +121,13 @@ export function createJudge(cfg = CONFIG, opts = {}) {
       ambiguous: Boolean(judged?.ambiguous),
       calibRatio: pipeline.calib.ratio,
       summary,
+      hold,
     };
+  }
+
+  function inHand(b) {
+    const box = pipeline.calib.box;
+    return Boolean(cfg.HAND_SAME_IOU && box && iou(b.bbox, box) >= cfg.HAND_SAME_IOU);
   }
 
   function newStreak(now, b) {
@@ -150,6 +161,10 @@ export function createJudge(cfg = CONFIG, opts = {}) {
           if (awaySince === null) awaySince = now;
           if (now - awaySince >= cfg.LEAVE_MIN_MS) left = true;
         }
+      } else if (standing && inHand(b)) {
+        // 기울였다가(또는 던지는 척) 다시 손에 든 채 세운 병: 1초에 넣지 않는다
+        handHits++;
+        streak = null;
       } else if (standing) {
         if (!streak) {
           streak = newStreak(now, b);
@@ -184,9 +199,12 @@ export function createJudge(cfg = CONFIG, opts = {}) {
         const why = !left ? 'never-left'
           : longestMs >= cfg.STANDING_HOLD_MS * 0.3 ? (unstableHits >= 3 ? 'unstable' : 'short')
           : unstableHits >= 3 ? 'unstable'
+          : handHits >= 3 ? 'hand'
           : 'no-standing';
         // 이 각도에선 서 있음/누움을 상자로 구분하기 어려웠다면 그 이유를 먼저 알린다
-        const angleIssue = left && pipeline.calib.detail(pipeline.pose).ambiguous && why !== 'unstable';
+        const pose = pipeline.pose ?? pipeline.calib.pose;
+        hold = Boolean(cfg.ANGLE_ENABLED && pose && Math.abs(pose.pitch) >= cfg.ANGLE_HOLD_PITCH && why !== 'hand');
+        const angleIssue = hold || (left && pipeline.calib.detail(pipeline.pose).ambiguous && why !== 'unstable');
         finish(FAIL, angleIssue ? 'angle' : why);
       }
       return snapshot();

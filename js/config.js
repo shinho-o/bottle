@@ -56,12 +56,18 @@ export const CONFIG = {
   // 내 병 기준 보정: "던지기 시작" 때 세워 든 병의 높이/너비를 기억해 서 있음 기준으로 쓴다
   CALIBRATE_ENABLED: true,
   CALIB_FRAMES: 3,             // 시작 후 이 프레임 수만큼의 비율 중앙값을 기준으로
-  CALIB_RATIO_FACTOR: 0.75,    // 서 있음 기준 = 보정 비율 × 이 값
+  CALIB_RATIO_FACTOR: 0.75,    // 서 있음 기준 = 보정 비율 × 이 값 (0.65는 실사 서 있는 병 프레임 96→98%지만 누운 병 오판이 늘어 0.75 유지)
   CALIB_MIN_RATIO: 1.1,        // 기준의 하한 (낮고 넓은 병도 이보다 낮게는 안 내림)
   CALIB_VALID_MIN_RATIO: 1.2,  // 보정 비율이 이보다 낮으면(세워 들지 않음) 보정하지 않고 STANDING_RATIO 사용
 
   // 촬영 각도 보정 (js/detect/angle.js 원기둥 모델). 폰 기울기(DeviceOrientation)를 알 때만 쓴다.
-  ANGLE_ENABLED: true,
+  ANGLE_ENABLED: true,          // 폰 기울기를 판정에 씀 (안내·보류·높은 각도 기준·자동 보정 구간)
+  ANGLE_MODEL_ENABLED: false,   // 원기둥 모델 경계. 실사(Objectron) 데이터에서 단순 보정보다 못해 끔
+  CALIB_HIGH_PITCH: 45,         // 이 이상 내려다보면 누운 병도 길쭉해 보여서 기준을 높인다 (합성 렌더: 50~70°에서 누움 오판)
+  CALIB_HIGH_PITCH_FLOOR: 1.9,  //   그때 기준 하한 (보정 비율 × CALIB_HIGH_PITCH_CAP를 넘지 않게)
+  CALIB_HIGH_PITCH_CAP: 0.9,
+  ANGLE_HOLD_PITCH: 60,         // 이 이상이면 병 감지가 거의 안 됨(합성 65°↑ 0%, 실사 60°↑ 2/7) → 실패 대신 판정 보류 + 안내
+  HAND_SAME_IOU: 0.6,           // 던진 뒤 서 있는 병이 세워 든 자리와 이만큼 겹치면 손에 든 것으로 (1초에 안 셈)
   ANGLE_AMBIG_MARGIN: 0.12,    // 누운 병 최대 비율이 서 있는 병 예상의 (1 − 이 값) 이상이면 "구분 어려움"
   ANGLE_VALID_MIN_ASPECT: 1.1, // 자세를 알 때: 모델로 구한 병 높이/지름이 이보다 낮으면 세워 들지 않은 것으로 (보정 안 함)
   ANGLE_PITCH_WARN: 45,        // 이보다 위에서 내려다보면 "폰을 조금 더 세워 주세요"
@@ -70,7 +76,7 @@ export const CONFIG = {
   ORIENTATION_SMOOTH: 0.3,     // 기울기 값 지수 평균 가중치
 
   // 자동 보정: 사람 확정(맞음/아님)으로 그 기기·그 각도(피치 구간)의 기준 배율을 조금씩 맞춘다 (js/detect/adapt.js)
-  ADAPT_ENABLED: true,
+  ADAPT_ENABLED: false,         // 사람 확정으로 기준 자동 조정. 단순 보정 기준에선 효과 없음(80.7→80.6%), 조작 시 −5%p라 끔
   ADAPT_BUCKET_DEG: 15,        // 보정 때 피치를 이 간격으로 묶음
   ADAPT_BUCKET_MAX: 75,
   ADAPT_STEP: 0.04,            // 한 번에 기준을 최대 약 4%만 움직임

@@ -59,6 +59,7 @@ function simulate(list, cfg, human, seed = 1) {
   return { acc: ok / n, late: late.ok / late.n, n, ks };
 }
 
+const ON = { ...CONFIG, ADAPT_ENABLED: true };
 const list = files(process.argv.slice(2)).map(loadTrace);
 const honest = (exp) => exp;
 const cheat = (exp, ai) => (ai === 'success' ? 'fail' : exp); // 성공이 나오면 무조건 "아님"
@@ -67,9 +68,9 @@ const noisy = (exp, ai, rand) => (rand() < 0.2 ? (exp === 'success' ? 'fail' : '
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
 const rows = [
   ['자동 보정 끔', simulate(list, { ...CONFIG, ADAPT_ENABLED: false }, honest)],
-  ['켬 · 정직한 확정', simulate(list, CONFIG, honest)],
-  ['켬 · 20% 잘못 누름', simulate(list, CONFIG, noisy)],
-  ['켬 · 성공을 늘 "아님" (조작)', simulate(list, CONFIG, cheat)],
+  ['켬 · 정직한 확정', simulate(list, ON, honest)],
+  ['켬 · 20% 잘못 누름', simulate(list, ON, noisy)],
+  ['켬 · 성공을 늘 "아님" (조작)', simulate(list, ON, cheat)],
 ];
 console.log('| 설정 | 정확도(전체) | 뒤쪽 절반 | 던지기 | 최종 배율 k (피치 구간) |');
 console.log('|---|---|---|---|---|');

@@ -8,11 +8,15 @@
 //   보정 비율이 CALIB_VALID_MIN_RATIO보다 낮으면(세워 들지 않았음) 고정 기준 STANDING_RATIO
 //   adaptFn(보정 자세) → 기기에 쌓인 사람 확정으로 스스로 맞춘 배율 k (adapt.js), 기준 × exp(k)
 import { median, longSide } from './geometry.js';
+// 각도 데이터(Objectron 실사 + 합성 렌더, docs/notes-detect.md) 결과:
+//   원기둥 모델 경계(ANGLE_MODEL_ENABLED)는 실사 서 있는 병 94%, 합성 누운 병 75%로 단순 보정(96%, 82%)보다 못했다.
+//   그래서 기본은 단순 보정 + '내려다보는 각도(≥ CALIB_HIGH_PITCH)에선 기준을 높임'(누운 병이 길쭉해 보이는 구간).
 import { angleThreshold, solveAspect } from './angle.js';
 
 export function createCalibration(cfg, adaptFn = () => 0) {
   const ratios = [];
   const sizes = [];
+  const boxes = [];
   const pitches = [];
   const rolls = [];
   let closed = false;
@@ -33,6 +37,7 @@ export function createCalibration(cfg, adaptFn = () => 0) {
       if (!bottle) return;
       ratios.push(bottle.ratio);
       sizes.push(longSide(bottle.bbox));
+      boxes.push(bottle.bbox);
       if (pose) {
         pitches.push(Math.abs(pose.pitch));
         rolls.push(Math.abs(pose.roll));
@@ -43,6 +48,12 @@ export function createCalibration(cfg, adaptFn = () => 0) {
     },
     get size() {
       return sizes.length ? median(sizes) : null;
+    },
+    // 세워 든(손에 든) 병 상자 (중앙값). 던진 뒤 같은 자리에 같은 크기로 있으면 손에 든 것으로 본다.
+    get box() {
+      if (!boxes.length) return null;
+      const m = (k) => median(boxes.map((b) => b[k]));
+      return { x: m('x'), y: m('y'), w: m('w'), h: m('h') };
     },
     get pose() {
       return poseCal();
@@ -62,7 +73,7 @@ export function createCalibration(cfg, adaptFn = () => 0) {
       }
       const pc = poseCal();
       const scale = Math.exp(adaptFn(pc));
-      if (cfg.ANGLE_ENABLED && pc) {
+      if (cfg.ANGLE_ENABLED && cfg.ANGLE_MODEL_ENABLED && pc) {
         const now = poseNow ? { pitch: Math.abs(poseNow.pitch), roll: Math.abs(poseNow.roll) } : pc;
         // 자세는 1° 단위로 묶어 다시 계산하지 않게
         const key = `${Math.round(now.pitch)}|${Math.round(now.roll)}|${ratios.length}`;
@@ -70,7 +81,11 @@ export function createCalibration(cfg, adaptFn = () => 0) {
         const r = cache.result;
         return { ...r, threshold: r.threshold * scale, threshold0: r.threshold, mode: 'angle' };
       }
-      const t = Math.max(cfg.CALIB_MIN_RATIO, this.ratio * cfg.CALIB_RATIO_FACTOR);
+      let t = Math.max(cfg.CALIB_MIN_RATIO, this.ratio * cfg.CALIB_RATIO_FACTOR);
+      const pitch = poseNow ? Math.abs(poseNow.pitch) : pc?.pitch;
+      if (pitch != null && pitch >= cfg.CALIB_HIGH_PITCH) {
+        t = Math.max(t, Math.min(cfg.CALIB_HIGH_PITCH_FLOOR, this.ratio * cfg.CALIB_HIGH_PITCH_CAP));
+      }
       return { threshold: t * scale, ambiguous: false, mode: 'calib', threshold0: t };
     },
     threshold(poseNow) {

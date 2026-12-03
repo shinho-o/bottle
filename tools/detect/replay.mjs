@@ -16,7 +16,8 @@ import { traceFrameToFrame } from '../../js/detect/trace.js';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 // 비교할 설정: 기준선(9단계 판정) / 기능 하나씩 / 전부 / 전부에서 하나씩 뺌(all-xxx) / 지금 설정
-const OFF = { TRACK_ENABLED: false, CALIBRATE_ENABLED: false, SMOOTH_FRAMES: 1 };
+const OFF = {
+  HAND_SAME_IOU: 0, TRACK_ENABLED: false, CALIBRATE_ENABLED: false, SMOOTH_FRAMES: 1 };
 export const VARIANTS = {
   baseline: { ...OFF },
   track: { ...OFF, TRACK_ENABLED: true },
@@ -30,6 +31,10 @@ export const VARIANTS = {
   'all-moved': { TRACK_ENABLED: true, CALIBRATE_ENABLED: true, SMOOTH_FRAMES: 3, TRACK_MOVED_FRAC: Infinity },
   'cur-grace': { DROPOUT_GRACE_FRAMES: 0 }, // 지금 설정에서 느린 기기 놓침 허용 늘리기만 끔
   'cur-noangle': { ANGLE_ENABLED: false }, // 기울기 센서 없음·권한 거부와 같음
+  'cur-model': { ANGLE_MODEL_ENABLED: true, CALIB_RATIO_FACTOR: 0.75, CALIB_HIGH_PITCH: 999, HAND_SAME_IOU: 0 }, // 이전 커밋(98b3e52) 설정: 원기둥 모델 경계
+  'cur-nohand': { HAND_SAME_IOU: 0 },
+  'cur-f65': { CALIB_RATIO_FACTOR: 0.65 },
+  'cur-nohigh': { CALIB_HIGH_PITCH: 999 },
   current: {}, // 지금 config.js 그대로
 };
 

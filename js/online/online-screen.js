@@ -107,10 +107,13 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   $('btn-edit-name').addEventListener('click', () => renderProfile(true));
 
   const matchingSpinner = $('matching-wait').querySelector('.spinner');
-  const rangeProgress = document.createElement('progress');
-  rangeProgress.max = CONFIG.QUICK_MATCH_UNLIMITED_MS;
+  const rangeProgress = document.createElement('div');
+  rangeProgress.setAttribute('role', 'progressbar');
   rangeProgress.setAttribute('aria-label', '실력 범위 확대 진행');
-  rangeProgress.style.cssText = 'width:min(100%, 220px); height:8px; accent-color:var(--primary)';
+  rangeProgress.style.cssText = 'width:min(100%, 220px); height:8px; overflow:hidden; border-radius:999px; background:var(--panel)';
+  const rangeFill = document.createElement('div');
+  rangeFill.style.cssText = 'height:100%; background:var(--primary)';
+  rangeProgress.append(rangeFill);
   $('matching-elapsed').before(rangeProgress);
 
   const searchOptions = document.createElement('div');
@@ -147,7 +150,9 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       const message = $('matching-text');
       if (message.textContent !== text) message.textContent = text;
       rangeProgress.hidden = false;
-      rangeProgress.value = Math.min(elapsed, CONFIG.QUICK_MATCH_UNLIMITED_MS);
+      const percent = Math.min(100, Math.floor(elapsed / CONFIG.QUICK_MATCH_UNLIMITED_MS * 100));
+      rangeProgress.setAttribute('aria-valuenow', String(percent));
+      rangeFill.style.width = `${percent}%`;
       searchOptions.hidden = elapsed < CONFIG.QUICK_MATCH_ALTERNATIVES_MS;
     });
   }

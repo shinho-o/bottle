@@ -8,6 +8,7 @@ import { isDetectorReady } from '../detector.js';
 import { BottleMatch, createJudge, SUCCESS, REASON_TEXT } from '../games/bottle.js';
 import { tierOf } from '../tiers.js';
 import { VideoLink } from './video-link.js';
+import { CONFIG } from '../config.js';
 
 const SHARE_KEY = 'bottle-flip.share-video';
 
@@ -15,6 +16,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   let profile = null;
   let cancelSearch = null;
   let searchTimer = null;
+  let quickGeneration = 0;
   let matchInfo = null;
   let match = null;       // BottleMatch (players = 닉네임, 선공 먼저)
   let judge = null;
@@ -104,8 +106,123 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   });
   $('btn-edit-name').addEventListener('click', () => renderProfile(true));
 
+  const matchingSpinner = $('matching-wait').querySelector('.spinner');
+  // 병합 시 style.css로 옮긴다.
+  const searchStyles = document.createElement('style');
+  searchStyles.textContent = `
+    .quick-range { width: min(100%, 13.75rem); height: .5rem; overflow: hidden;
+      border-radius: 1rem; background: var(--panel); }
+    .quick-range > div { height: 100%; background: var(--primary); }
+    .quick-options { width: min(100%, 20rem); }
+    .quick-options .btn { min-height: 3rem; font-size: 1rem; }
+  `;
+  document.head.append(searchStyles);
+  const rangeProgress = document.createElement('div');
+  rangeProgress.className = 'quick-range';
+  rangeProgress.setAttribute('role', 'progressbar');
+  rangeProgress.setAttribute('aria-label', '실력 범위 확대 진행');
+  const rangeFill = document.createElement('div');
+  rangeProgress.append(rangeFill);
+  $('matching-elapsed').before(rangeProgress);
+
+  const searchOptions = document.createElement('div');
+  searchOptions.className = 'quick-options';
+  const optionsHeading = textEl('p', '기다리는 동안', 'hint');
+  const roomOption = button('친구에게 방 코드 보내기', 'btn btn-secondary', () => $('btn-room').click());
+  const soloOption = button('혼자 도전하러 가기', 'btn btn-secondary', () => {
+    document.querySelector('[data-mode="solo"]').click();
+  });
+  const retryOption = button('다시 찾기', 'btn btn-secondary', quickMatch);
+  searchOptions.append(optionsHeading, retryOption, roomOption, soloOption);
+  $('btn-matching-cancel').before(searchOptions);
+
   function quickMatch() {
-    startSearch('빠른 매칭', '대결할 상대를 찾고 있어요…', (h) => online.quickMatch(profile, h));
+    const elo = profile.elo;
+    startSearch('빠른 매칭', '', searchQuick, (elapsed) => {
+      const unlimited = elapsed >= CONFIG.QUICK_MATCH_UNLIMITED_MS;
+      const gap = CONFIG.QUICK_MATCH_INITIAL_GAP +
+        CONFIG.QUICK_MATCH_GAP_STEP * Math.floor(elapsed / CONFIG.QUICK_MATCH_WIDEN_MS);
+      const range = unlimited ? '누구와든 찾는 중' : `±${gap}점 안에서 찾는 중`;
+      const text = `내 점수 ${elo} · ${range}`;
+      const message = $('matching-text');
+      if (message.textContent !== text) message.textContent = text;
+      rangeProgress.hidden = false;
+      const percent = Math.min(100, Math.floor(elapsed / CONFIG.QUICK_MATCH_UNLIMITED_MS * 100));
+      rangeProgress.setAttribute('aria-valuenow', String(percent));
+      rangeFill.style.width = `${percent}%`;
+      searchOptions.hidden = elapsed < CONFIG.QUICK_MATCH_ALTERNATIVES_MS;
+    });
+  }
+
+  function showQuickTimeout() {
+    stopSearch();
+    $('matching-title').textContent = '빠른 매칭 종료';
+    $('matching-text').textContent = '지금은 접속한 사람이 적어요';
+    matchingSpinner.hidden = true;
+    $('matching-elapsed').hidden = true;
+    rangeProgress.hidden = true;
+    searchOptions.hidden = false;
+    optionsHeading.hidden = true;
+    soloOption.hidden = true;
+    retryOption.hidden = false;
+    roomOption.textContent = '방 만들기';
+    $('btn-matching-cancel').textContent = '로비로';
+  }
+
+  function searchQuick({ onMatched, onError }) {
+    const me = profile;
+    const generation = ++quickGeneration;
+    let stopped = false;
+    let waiting = null;
+    let wasWaiting = false;
+    let retryErrors = 0;
+    let retryTimer;
+    // waitFor는 onRow가 예외를 던지면 onError만 호출하고 추가 구독을 열지 않는다.
+    const skipRow = new Error();
+    const stop = (cancelWaiting = true) => {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(retryTimer);
+      clearTimeout(timeout);
+      if (cancelWaiting) waiting?.cancel();
+    };
+    const timeout = setTimeout(showQuickTimeout, CONFIG.QUICK_MATCH_TIMEOUT_MS);
+    const retry = () => { retryTimer = setTimeout(attempt, CONFIG.QUICK_MATCH_RETRY_MS); };
+
+    function attempt() {
+      const cancel = online.quickMatch(me, {
+        onRow(row) {
+          if (generation !== quickGeneration) throw skipRow;
+          if (stopped) {
+            // onRow에서는 waitFor가 playing 응답의 취소 대상 ID도 아직 갖고 있다.
+            cancel();
+            throw skipRow;
+          }
+          if (row.status !== 'waiting') return;
+          wasWaiting = true;
+          retryErrors = 0;
+          retry();
+          if (waiting?.id === row.id) throw skipRow;
+          waiting = { id: row.id, cancel };
+        },
+        onMatched(info) {
+          // TODO(Codex): waitFor가 선수 정보를 읽는 동안 취소되면 이 시점에는
+          // 경기 ID의 취소 핸들이 없다. 서비스에 경기 ID로 취소하는 API가 필요하다.
+          if (stopped || generation !== quickGeneration) return;
+          stop(false);
+          onMatched(info, true);
+        },
+        onError(err) {
+          if (stopped || generation !== quickGeneration || err === skipRow) return;
+          if (wasWaiting && ++retryErrors < CONFIG.QUICK_MATCH_MAX_RETRY_ERRORS) retry();
+          else onError(err);
+        },
+      });
+      // 모의 서비스는 대기 행 없이 자체 타이머로 상대를 정한다.
+      if (online.IS_MOCK) waiting = { cancel };
+    }
+    attempt();
+    return stop;
   }
   $('btn-quick').addEventListener('click', quickMatch);
 
@@ -242,8 +359,17 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   $('btn-invite-decline').addEventListener('click', () => answerInvite(false));
 
   // ── 상대 찾는 중
-  function startSearch(title, text, start) {
+  function startSearch(title, text, start, onTick) {
     stopSearch();
+    matchingSpinner.hidden = false;
+    rangeProgress.hidden = true;
+    searchOptions.hidden = true;
+    optionsHeading.hidden = false;
+    soloOption.hidden = false;
+    retryOption.hidden = true;
+    roomOption.textContent = '친구에게 방 코드 보내기';
+    $('matching-elapsed').hidden = false;
+    $('btn-matching-cancel').textContent = '취소';
     showError('online-error', '');
     $('matching-title').textContent = title;
     $('matching-text').textContent = text;
@@ -252,9 +378,13 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('matching-found').hidden = true;
     showScreen('screen-matching');
     const t0 = Date.now();
-    const tick = () => { $('matching-elapsed').textContent = `${Math.floor((Date.now() - t0) / 1000)}초`; };
+    const tick = () => {
+      const elapsed = Date.now() - t0;
+      $('matching-elapsed').textContent = `${Math.floor(elapsed / CONFIG.MATCHING_CLOCK_MS)}초`;
+      onTick?.(elapsed);
+    };
     tick();
-    searchTimer = setInterval(tick, 1000);
+    searchTimer = setInterval(tick, CONFIG.MATCHING_CLOCK_MS);
     cancelSearch = start({
       onMatched: showFound,
       onError: (err) => {
@@ -276,9 +406,8 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     showScreen('screen-online');
   });
 
-  function showFound(info) {
-    cancelSearch = null; // 이미 매칭됨: 취소(cancel_match)를 부르지 않는다
-    clearInterval(searchTimer);
+  function showFound(info, quick = false) {
+    stopSearch(); // 매칭 완료 행은 서버 취소 대상에서 제외된다.
     matchInfo = info;
     const { me, opponent } = info;
     $('matching-title').textContent = '대결 상대';
@@ -288,7 +417,8 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('vs-me-elo').textContent = `${tierOf(me.elo).icon} ${me.elo}`;
     $('vs-opp').textContent = opponent.nickname;
     $('vs-opp-elo').textContent = `${tierOf(opponent.elo).icon} ${opponent.elo}`;
-    $('vs-meta').textContent = [info.friendly && '🤝 친선전 · 랭킹 미반영', info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
+    $('vs-meta').textContent = [quick && `점수 차 ${Math.abs(me.elo - opponent.elo)}점`,
+      info.friendly && '🤝 친선전 · 랭킹 미반영', info.roomCode && `방 ${info.roomCode}`, opponent.region, opponent.distance && D[opponent.distance]]
       .filter(Boolean).join(' · ');
     const firstName = info.firstId === me.id ? me.nickname : opponent.nickname;
     $('vs-first').textContent = `선공: ${firstName} (무작위)`;
@@ -448,6 +578,8 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('opp-text').textContent = `${turn.nickname}님 차례예요…${sudden}`;
     setStatus('상대 차례예요. 잠시 기다려 주세요.');
     try {
+      // TODO(Codex): 온라인 서비스의 경기 감시에서 aborted도 전달해
+      // 이미 상대 차례를 기다리는 사용자에게 무효를 바로 알린다.
       const { success } = await online.waitOpponentThrow(matchInfo, {
         signal: oppAbort.signal,
         onProgress: (text) => { $('opp-text').textContent = text; },
@@ -585,7 +717,11 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
         res = await online.reportResult(matchInfo, { outcome });
       }
     } catch (err) {
-      $('oresult-summary').replaceChildren(textEl('p', `결과를 불러오지 못했어요: ${err.message}`, 'error'));
+      if (err.code === 'NOT_PLAYING') {
+        $('oresult-summary').replaceChildren(textEl('p', '경기가 취소됐어요.', 'hint'));
+      } else {
+        $('oresult-summary').replaceChildren(textEl('p', `결과를 불러오지 못했어요: ${err.message}`, 'error'));
+      }
       return;
     }
     profile = res.profile ?? profile;
@@ -637,7 +773,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
 
   // 다른 화면으로 나가면 매칭 대기와 상대 대기를 멈춘다.
   function onLeave(nextId) {
-    if (nextId !== 'screen-matching' && nextId !== 'screen-intro') stopSearch();
+    if (nextId !== 'screen-matching') stopSearch();
     if (nextId !== 'screen-online-turn' && nextId !== 'screen-online-result' && match) {
       // 경기 도중 홈 등으로 나가면 기권 처리
       const info = matchInfo;
@@ -651,6 +787,16 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       online.setLobbyStatus('waiting').catch(() => {});
     }
   }
+
+  let searchLeftOnPageHide = false;
+  window.addEventListener('pagehide', () => {
+    searchLeftOnPageHide = Boolean(cancelSearch);
+    stopSearch();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && searchLeftOnPageHide) showScreen('screen-online');
+    searchLeftOnPageHide = false;
+  });
 
   // 앱을 열 때 프로필이 있으면 신청 받기를 켠다
   online.getProfile().then((p) => { if (p) { profile = p; startBackground(); } }).catch(() => {});

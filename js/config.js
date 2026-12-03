@@ -39,6 +39,12 @@ export const CONFIG = {
   ELO_INITIAL: 1000,
   ELO_K: 32,
 
+  // 빠른 매칭 대기 화면과 재검색 (범위 변경 시점은 004_skill_match.sql과 맞춘다)
+  MATCHING_CLOCK_MS: 1000,
+  QUICK_MATCH_RETRY_MS: 5000,
+  QUICK_MATCH_WIDEN_MS: 10000,
+  QUICK_MATCH_TIMEOUT_MS: 600000,
+
   // 온라인 (Supabase). 이 두 값은 브라우저에 공개되는 값이다. 보안은 DB의 RLS와 서버 함수가 맡는다.
   // service_role / secret 키는 절대 여기에 넣지 않는다.
   SUPABASE_URL: 'https://oeiayozvhzyzkojzmsbs.supabase.co',

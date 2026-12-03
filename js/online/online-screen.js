@@ -8,6 +8,7 @@ import { isDetectorReady } from '../detector.js';
 import { BottleMatch, createJudge, SUCCESS, REASON_TEXT } from '../games/bottle.js';
 import { tierOf } from '../tiers.js';
 import { VideoLink } from './video-link.js';
+import { CONFIG } from '../config.js';
 
 const SHARE_KEY = 'bottle-flip.share-video';
 
@@ -105,7 +106,63 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   $('btn-edit-name').addEventListener('click', () => renderProfile(true));
 
   function quickMatch() {
-    startSearch('빠른 매칭', '대결할 상대를 찾고 있어요…', (h) => online.quickMatch(profile, h));
+    startSearch('빠른 매칭', '비슷한 실력 상대를 찾는 중…', searchQuick, (elapsed) => {
+      if (elapsed >= CONFIG.QUICK_MATCH_WIDEN_MS) {
+        $('matching-text').textContent = '비슷한 실력 상대를 찾는 중 · 실력 범위를 넓히는 중…';
+      }
+    });
+  }
+
+  function searchQuick({ onMatched, onError }) {
+    const me = profile;
+    let stopped = false;
+    let matchedId = null;
+    let waiting = null;
+    let retryTimer;
+    // waitFor는 onRow가 예외를 던지면 onError만 호출하고 추가 구독을 열지 않는다.
+    const alreadyWatching = new Error();
+    const stop = () => {
+      stopped = true;
+      clearTimeout(retryTimer);
+      clearTimeout(timeout);
+      waiting?.cancel();
+    };
+    const timeout = setTimeout(() => {
+      onError(new Error('대결 상대를 찾지 못했어요. 다시 시도해 주세요.'));
+    }, CONFIG.QUICK_MATCH_TIMEOUT_MS);
+
+    function attempt() {
+      const cancel = online.quickMatch(me, {
+        onRow(row) {
+          if (row.status !== 'waiting') return;
+          if (stopped) {
+            cancel();
+            throw alreadyWatching;
+          }
+          retryTimer = setTimeout(attempt, CONFIG.QUICK_MATCH_RETRY_MS);
+          if (waiting?.id === row.id) throw alreadyWatching;
+          waiting?.cancel();
+          waiting = { id: row.id, cancel };
+        },
+        onMatched(info) {
+          if (info.id === matchedId) return;
+          matchedId = info.id;
+          if (stopped) {
+            online.forfeit(info).catch(console.warn);
+            return;
+          }
+          stop();
+          onMatched(info);
+        },
+        onError(err) {
+          if (!stopped && err !== alreadyWatching) onError(err);
+        },
+      });
+      // 모의 서비스는 대기 행 없이 자체 타이머로 상대를 정한다.
+      if (online.IS_MOCK) waiting = { cancel };
+    }
+    attempt();
+    return stop;
   }
   $('btn-quick').addEventListener('click', quickMatch);
 
@@ -242,7 +299,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   $('btn-invite-decline').addEventListener('click', () => answerInvite(false));
 
   // ── 상대 찾는 중
-  function startSearch(title, text, start) {
+  function startSearch(title, text, start, onTick) {
     stopSearch();
     showError('online-error', '');
     $('matching-title').textContent = title;
@@ -252,9 +309,13 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('matching-found').hidden = true;
     showScreen('screen-matching');
     const t0 = Date.now();
-    const tick = () => { $('matching-elapsed').textContent = `${Math.floor((Date.now() - t0) / 1000)}초`; };
+    const tick = () => {
+      const elapsed = Date.now() - t0;
+      $('matching-elapsed').textContent = `${Math.floor(elapsed / CONFIG.MATCHING_CLOCK_MS)}초`;
+      onTick?.(elapsed);
+    };
     tick();
-    searchTimer = setInterval(tick, 1000);
+    searchTimer = setInterval(tick, CONFIG.MATCHING_CLOCK_MS);
     cancelSearch = start({
       onMatched: showFound,
       onError: (err) => {
@@ -277,8 +338,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   });
 
   function showFound(info) {
-    cancelSearch = null; // 이미 매칭됨: 취소(cancel_match)를 부르지 않는다
-    clearInterval(searchTimer);
+    stopSearch(); // 매칭 완료 행은 서버 취소 대상에서 제외된다.
     matchInfo = info;
     const { me, opponent } = info;
     $('matching-title').textContent = '대결 상대';
@@ -637,7 +697,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
 
   // 다른 화면으로 나가면 매칭 대기와 상대 대기를 멈춘다.
   function onLeave(nextId) {
-    if (nextId !== 'screen-matching' && nextId !== 'screen-intro') stopSearch();
+    if (nextId !== 'screen-matching') stopSearch();
     if (nextId !== 'screen-online-turn' && nextId !== 'screen-online-result' && match) {
       // 경기 도중 홈 등으로 나가면 기권 처리
       const info = matchInfo;
@@ -651,6 +711,8 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       online.setLobbyStatus('waiting').catch(() => {});
     }
   }
+
+  window.addEventListener('pagehide', stopSearch);
 
   // 앱을 열 때 프로필이 있으면 신청 받기를 켠다
   online.getProfile().then((p) => { if (p) { profile = p; startBackground(); } }).catch(() => {});

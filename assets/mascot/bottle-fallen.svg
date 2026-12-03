@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="병세우기 마스코트 넘어짐 실패">
+  <defs>
+    <clipPath id="b-fln-clip">
+      <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z"/>
+    </clipPath>
+  </defs>
+  <!-- Ground contact under fallen bottle -->
+  <ellipse cx="59" cy="100.5" rx="39" ry="3.6" fill="#12275A" opacity="0.12"/>
+  <!-- Cute sweat drop -->
+  <path d="M77 35C77 35 81.5 41.2 81.5 44.2C81.5 46.7 79.5 48.5 77 48.5C74.5 48.5 72.5 46.7 72.5 44.2C72.5 41.2 77 35 77 35Z" fill="#5BC0FF" stroke="#12275A" stroke-width="1.9" stroke-linejoin="round"/>
+  <!-- Bottle tipped on its side (consistent skeleton rotated 84deg) -->
+  <g transform="translate(2 14) rotate(84 60 62)">
+    <g clip-path="url(#b-fln-clip)">
+      <rect x="38" y="27" width="44" height="80" fill="#FFFFFF"/>
+      <!-- Gravity-pooled water along bottom edge of tipped bottle (right wall in local coords) -->
+      <path d="M64 28H82V107H64C67 93 62 79 65.5 66C68.5 54 63 40 64 28Z" fill="#1E7CF5"/>
+      <path d="M64 28H68.5C67.5 40 72.5 54 69.5 66C66.5 79 71 93 68.5 107H64C67 93 62 79 65.5 66C68.5 54 63 40 64 28Z" fill="#5BC0FF"/>
+      <rect x="38" y="52" width="44" height="23" fill="#F5F9FF" opacity="0.95"/>
+      <line x1="38" y1="52" x2="82" y2="52" stroke="#0A45D1" stroke-width="2"/>
+      <line x1="38" y1="75" x2="82" y2="75" stroke="#0A45D1" stroke-width="2"/>
+    </g>
+    <!-- Single specular highlight along top side -->
+    <path d="M44.5 52V71" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+    <path d="M45 45.5C45.8 43.2 47.4 41.3 49.4 39.8" stroke="#CFE3FF" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Contour -->
+    <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z" stroke="#12275A" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="48.5" y="25" width="23" height="3.8" rx="1.9" fill="#5BC0FF" stroke="#12275A" stroke-width="2"/>
+    <rect x="50" y="15" width="20" height="10" rx="3.2" fill="#0E1D40" stroke="#12275A" stroke-width="2.2"/>
+    <path d="M55.5 18.2V21.8M60 18.2V21.8M64.5 18.2V21.8" stroke="#4D68A8" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Face: squinted > < eyes + wavy resilient mouth -->
+    <path d="M51.5 59L55.5 61.5L51.5 64" stroke="#0E1D40" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M68.5 59L64.5 61.5L68.5 64" stroke="#0E1D40" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M55.5 68.5C57 67 58.5 67 60 68.5C61.5 70 63 70 64.5 68.5" stroke="#0E1D40" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+</svg>

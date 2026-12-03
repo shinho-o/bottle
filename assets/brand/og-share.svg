@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none" role="img" aria-label="병세우기 공유 미리보기 이미지">
+  <defs>
+    <clipPath id="og-b-clip">
+      <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z"/>
+    </clipPath>
+  </defs>
+  <!-- Clean cobalt campaign backdrop -->
+  <rect width="1200" height="630" fill="#0A45D1"/>
+  <!-- Crisp geometric right stage panel (Toss + Nike sporty framing) -->
+  <path d="M800 0H1200V630H740L800 0Z" fill="#F5F9FD"/>
+  <!-- Subtle court geometry line on cobalt side -->
+  <circle cx="180" cy="610" r="240" stroke="#1E5AE8" stroke-width="2"/>
+  <line x1="80" y1="538" x2="640" y2="538" stroke="#2964EE" stroke-width="2"/>
+
+  <!-- Left Typography Block -->
+  <!-- Season / Campus rivalry badge -->
+  <rect x="80" y="96" width="236" height="44" rx="22" fill="#D9F91B"/>
+  <text x="198" y="125" text-anchor="middle" fill="#0E1D40" font-family="'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', sans-serif" font-size="20" font-weight="800" letter-spacing="-0.3">전국 대학·학교 대항전</text>
+
+  <!-- Main App Title -->
+  <text x="78" y="264" fill="#FFFFFF" font-family="'Do Hyeon', 'Pretendard Variable', sans-serif" font-size="112" letter-spacing="-2">병세우기</text>
+
+  <!-- One-line primary hook -->
+  <text x="82" y="344" fill="#E8F1FF" font-family="'Pretendard Variable', 'Pretendard', sans-serif" font-size="33" font-weight="800" letter-spacing="-0.6">던지고 1초 정지, AI가 바로 판정하는 물병 대결</text>
+
+  <!-- University rivalry line -->
+  <rect x="82" y="384" width="6" height="32" rx="3" fill="#D9F91B"/>
+  <text x="104" y="410" fill="#BFD6FF" font-family="'Pretendard Variable', 'Pretendard', sans-serif" font-size="24" font-weight="600" letter-spacing="-0.3">폰 한 대 대결부터 우리 대학 1위 쟁탈전까지 지금 바로 도전</text>
+
+  <!-- Bottom spec pills -->
+  <text x="82" y="576" fill="#9BBDFC" font-family="'Pretendard Variable', 'Pretendard', sans-serif" font-size="20" font-weight="700">카메라 1초 정지 판정  /  실시간 ELO 티어  /  대학 랭킹</text>
+
+  <!-- Right Stage: Refined Mascot Bottle Hero -->
+  <!-- Minimal landing line -->
+  <line x1="836" y1="506" x2="1144" y2="506" stroke="#D5E3F7" stroke-width="4" stroke-linecap="round"/>
+  <!-- Sporty flip orbit arc -->
+  <circle cx="990" cy="300" r="176" stroke="#DCEBFF" stroke-width="3" stroke-dasharray="10 10"/>
+  <!-- Single acid-lime celebration burst -->
+  <path d="M1092 178L1118 152M1106 218H1138M1066 150L1074 118" stroke="#D9F91B" stroke-width="10" stroke-linecap="round"/>
+
+  <g transform="translate(790 106) scale(3.4)">
+    <ellipse cx="60" cy="111" rx="22" ry="3.2" fill="#12275A" opacity="0.12"/>
+    <g transform="rotate(-4 60 66)">
+      <g clip-path="url(#og-b-clip)">
+        <rect x="38" y="27" width="44" height="80" fill="#FFFFFF"/>
+        <path d="M72 28H82V106H72C75.5 101 76.5 96 76.5 89V50C76.5 42 73 36 72 28Z" fill="#E9F2FF"/>
+        <path d="M38 79.5C46 76.5 54 82.5 62 79.5C70 76.5 76 81 82 79V107H38V79.5Z" fill="#1E7CF5"/>
+        <path d="M38 79.5C46 76.5 54 82.5 62 79.5C70 76.5 76 81 82 79V84C76 85.8 70 81.5 62 84.5C54 87.5 46 81.5 38 84.5V79.5Z" fill="#5BC0FF"/>
+        <rect x="38" y="52" width="44" height="23" fill="#F5F9FF"/>
+        <line x1="38" y1="52" x2="82" y2="52" stroke="#0A45D1" stroke-width="2"/>
+        <line x1="38" y1="75" x2="82" y2="75" stroke="#0A45D1" stroke-width="2"/>
+      </g>
+      <path d="M44.5 52V71" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+      <path d="M45 45.5C45.8 43.2 47.4 41.3 49.4 39.8" stroke="#CFE3FF" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z" stroke="#12275A" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="48.5" y="25" width="23" height="3.8" rx="1.9" fill="#D9F91B" stroke="#12275A" stroke-width="2"/>
+      <rect x="50" y="15" width="20" height="10" rx="3.2" fill="#0E1D40" stroke="#12275A" stroke-width="2.2"/>
+      <path d="M55.5 18.2V21.8M60 18.2V21.8M64.5 18.2V21.8" stroke="#4D68A8" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M50.5 61.5C51.6 58.6 55.4 58.6 56.5 61.5" stroke="#0E1D40" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M63.5 61.5C64.6 58.6 68.4 58.6 69.5 61.5" stroke="#0E1D40" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M55 65.5H65C65 69 62.8 71.2 60 71.2C57.2 71.2 55 69 55 65.5Z" fill="#0E1D40"/>
+    </g>
+  </g>
+</svg>

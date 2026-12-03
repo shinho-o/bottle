@@ -1,0 +1,17 @@
+{
+  "name": "병세우기",
+  "short_name": "병세우기",
+  "description": "폰 한 대로, 또는 온라인으로 겨루는 병 세우기 대결",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0a45d1",
+  "background_color": "#f5f9fd",
+  "icons": [
+    { "src": "assets/brand/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

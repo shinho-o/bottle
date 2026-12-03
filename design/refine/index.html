@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>병 세우기 — 디자인 다듬기 (편의점 팝)</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- 아이콘 한 세트: 24px 격자, 1.75px 선, 둥근 끝 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5a3.25 3.25 0 0 1 0 6M17.5 14.3a6 6 0 0 1 3.5 5.2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l9-11h-6z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".75"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.75v.01"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5V16c1.5 1.4 3.4 2 5.5 2s4-.6 5.5-2v-4.5M21.5 9.5V14"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.25" r="3.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h9M17.500 8H20M4 16h2.500M11 16h9"/><circle cx="15.250" cy="8" r="2.250"/><circle cx="8.750" cy="16" r="2.250"/></symbol>
+  <symbol id="i-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.2 8.5H.8z"/></symbol>
+  <!-- 티어: 병뚜껑 -->
+  <symbol id="cap" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/></symbol>
+  <!-- 마스코트: 균일한 선 4px, 하이라이트 한 개 -->
+  <symbol id="mascot" viewBox="0 0 120 220">
+    <path d="M46 40C46 56 22 60 22 86v104a14 14 0 0 0 14 14h48a14 14 0 0 0 14-14V86c0-26-24-30-24-46z" fill="#fff"/>
+    <path d="M22 84h76v106a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14z" fill="#9cc4ff"/>
+    <rect x="22" y="102" width="76" height="56" fill="#fff"/>
+    <path d="M40 170v18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <g fill="none" stroke="#0b1533" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M46 40C46 56 22 60 22 86v104a14 14 0 0 0 14 14h48a14 14 0 0 0 14-14V86c0-26-24-30-24-46z"/>
+      <path d="M22 102h76M22 158h76"/>
+      <path d="M49 138q11 10 22 0"/>
+    </g>
+    <circle cx="46" cy="124" r="4.5" fill="#0b1533"/><circle cx="74" cy="124" r="4.5" fill="#0b1533"/>
+    <rect x="41" y="30" width="38" height="10" rx="5" fill="#fff" stroke="#0b1533" stroke-width="4"/>
+    <rect x="44" y="8" width="32" height="22" rx="6" fill="#0b1533" stroke="#0b1533" stroke-width="4"/>
+  </symbol>
+</svg>
+
+<nav class="viewer" id="viewer" aria-label="화면 바꾸기"></nav>
+
+<div class="app" id="app">
+  <div class="statusbar" aria-hidden="true">
+    <span>9:41</span>
+    <svg viewBox="0 0 68 14"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/><path d="M32 3.2c2.5 0 4.7 1 6.4 2.6l1.3-1.4A11 11 0 0 0 32 1.2c-3 0-5.700 1.2-7.700 3.200l1.300 1.400A9 9 0 0 1 32 3.200zm0 3.900c1.400 0 2.700.6 3.700 1.500l1.300-1.400A7.300 7.300 0 0 0 32 5.100c-1.900 0-3.700.8-5 2.100l1.300 1.400c1-.9 2.300-1.500 3.700-1.500zm0 3.800 2.400-2.500a3.500 3.500 0 0 0-4.800 0z"/><rect x="45.500" y="1.500" width="20" height="11" rx="3.500" fill="none" stroke="#0b1533" stroke-opacity=".4"/><rect x="47.500" y="3.500" width="16" height="7" rx="1.800"/><rect x="66.500" y="5" width="1.500" height="4" rx=".75" fill-opacity=".4"/></svg>
+  </div>
+
+  <!-- 1. 홈 — 주인공: 내 점수 -->
+  <section class="screen" id="s-home" hidden>
+    <div class="scroll">
+      <header class="topbar">
+        <div class="brand"><svg><use href="#mascot"/></svg>병 세우기</div>
+        <button class="icon-btn" aria-label="알림"><svg class="icon"><use href="#i-bell"/></svg></button>
+      </header>
+
+      <section class="hero">
+        <svg class="hero-mascot" aria-hidden="true"><use href="#mascot"/></svg>
+        <div class="hero-top"><span>내 점수</span><i></i><span class="tier"><svg style="color:var(--tier-gold)"><use href="#cap"/></svg>골드</span></div>
+        <div class="hero-score num" data-count="1124" data-from="1086">1,124</div>
+        <p class="hero-meta">전국 13위 · 이번 주 <b>+38점</b></p>
+        <div class="tierbar">
+          <div class="bar"><i style="--v:.74"></i></div>
+          <p>플래티넘까지 26점</p>
+        </div>
+        <a class="btn btn-lime" href="#match">빠른 매칭 시작<small>지금 42명 대기 중</small></a>
+      </section>
+
+      <nav class="modes card" aria-label="다른 방식">
+        <a class="mode" href="#home"><svg class="icon"><use href="#i-code"/></svg><b>방 코드</b><span>친구와 대결</span></a>
+        <a class="mode" href="#home"><svg class="icon"><use href="#i-phone"/></svg><b>폰 한 대</b><span>둘이 번갈아</span></a>
+        <a class="mode" href="#rank-week"><svg class="icon"><use href="#i-target"/></svg><b>혼자 도전</b><span>10번 던지기</span></a>
+      </nav>
+
+      <div class="sec-head"><h2>대학 대항</h2><a href="#rank-vs">전체 보기<svg class="icon chev"><use href="#i-chev"/></svg></a></div>
+      <a class="line-card card" href="#rank-vs">
+        <span class="mono">고</span>
+        <span><b>고려대학교</b><span class="cap">1위 연세대학교까지 평균 15점</span></span>
+        <span class="end"><span class="num">2</span>위</span>
+      </a>
+
+      <div class="tall-only">
+        <div class="sec-head"><h2>최근 경기</h2><a href="#me">전체 보기<svg class="icon chev"><use href="#i-chev"/></svg></a></div>
+        <a class="line-card card" href="#me">
+          <span class="result-badge w">승</span>
+          <span><b>모카번</b><span class="cap">빠른 매칭 · 어제</span></span>
+          <span class="end up"><span class="num">+16</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 빠른 매칭 대기 — 주인공: 찾는 범위 -->
+  <section class="screen" id="s-match" hidden>
+    <header class="nav"><h1>빠른 매칭</h1><span class="cap num" style="font-size:var(--n-xs);padding-right:12px" aria-label="지난 시간 24초">0:24</span></header>
+    <div class="match">
+      <div class="radar" aria-hidden="true"><i></i><i></i><svg><use href="#mascot"/></svg></div>
+      <div class="range"><span class="num">±300</span><span>점 안에서 찾는 중</span></div>
+      <p class="lead">내 점수 1,124 · 824 ~ 1,424점</p>
+      <div class="steps" role="progressbar" aria-label="실력 범위 확대 진행" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100">
+        <ol><li><i style="--v:1"></i></li><li><i style="--v:1"></i></li><li><i style="--v:.4"></i></li><li><i></i></li><li><i></i></li><li><i></i></li></ol>
+        <p class="cap"><span>10초마다 100점씩 넓어져요</span><span>1분 뒤엔 누구와든</span></p>
+      </div>
+      <div class="options">
+        <div class="sec-head"><h2>기다리는 동안</h2></div>
+        <div class="card">
+          <button class="opt"><svg class="icon"><use href="#i-code"/></svg><span>친구에게 방 코드 보내기</span><svg class="icon"><use href="#i-chev"/></svg></button>
+          <button class="opt"><svg class="icon"><use href="#i-target"/></svg><span>혼자 도전하러 가기</span><svg class="icon"><use href="#i-chev"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="dock"><a class="btn btn-quiet" href="#home">매칭 취소</a></div>
+  </section>
+
+  <!-- 3·4. 던지는 턴 / 판정 확정 — 주인공: 판정 진행 -->
+  <section class="screen play" id="s-play" hidden>
+    <header class="nav"><span class="cap">빠른 매칭 · 점수 차 38점</span><a class="btn-text" href="#home" style="display:flex;align-items:center">기권</a></header>
+    <div class="board">
+      <div class="side now" id="p-me"><b>한강바람</b><div class="marks" role="img"></div></div>
+      <div class="score"><div class="num"><span id="p-sa">1</span><i>:</i><span id="p-sb">1</span></div><span class="cap" id="p-round">3번째 던지기</span></div>
+      <div class="side r" id="p-opp"><b>밤식빵</b><div class="marks" role="img"></div></div>
+    </div>
+    <div class="cam" data-audit-bg="#0e131d">
+      <svg viewBox="0 0 366 420" preserveAspectRatio="xMidYMid slice" data-audit="bg" aria-label="카메라 화면 자리">
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2332"/><stop offset="1" stop-color="#121722"/></linearGradient>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#283044"/><stop offset="1" stop-color="#161b27"/></linearGradient>
+        </defs>
+        <rect width="366" height="300" fill="url(#wall)"/>
+        <rect y="300" width="366" height="120" fill="url(#floor)"/>
+        <ellipse cx="183" cy="324" rx="34" ry="4.500" fill="#000" fill-opacity=".35"/>
+        <g class="bottle">
+          <path d="M175 205c0 11-13 15-13 31v76a10 10 0 0 0 10 10h22a10 10 0 0 0 10-10v-76c0-16-13-20-13-31z" fill="#fff" fill-opacity=".1"/>
+          <path d="M162 262h42v50a10 10 0 0 1-10 10h-22a10 10 0 0 1-10-10z" fill="#9cc4ff" fill-opacity=".28"/>
+          <rect x="162" y="238" width="42" height="18" fill="#fff" fill-opacity=".2"/>
+          <path d="M175 205c0 11-13 15-13 31v76a10 10 0 0 0 10 10h22a10 10 0 0 0 10-10v-76c0-16-13-20-13-31z" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.500"/>
+          <path d="M168.500 270v34" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+          <rect x="172.500" y="200" width="21" height="5" rx="2" fill="#fff" fill-opacity=".4"/>
+          <rect x="174" y="189" width="18" height="11" rx="2.500" fill="#fff" fill-opacity=".6"/>
+        </g>
+        <g class="detect">
+          <path class="brackets" d="M146 194v-10a8 8 0 0 1 8-8h10M202 176h10a8 8 0 0 1 8 8v10M220 318v10a8 8 0 0 1-8 8h-10M164 336h-10a8 8 0 0 1-8-8v-10"/>
+          <text class="tag" x="183" y="163" text-anchor="middle">서 있음</text>
+        </g>
+      </svg>
+      <span class="cam-chip" id="p-chip">내 차례</span>
+      <div class="cam-seal" id="p-seal" hidden><span><svg class="icon"><use id="p-seal-icon" href="#i-check"/></svg></span></div>
+    </div>
+
+    <div class="panel" id="p-turn">
+      <div class="judge">
+        <div class="ring" id="p-ring" style="--v:.6"><svg viewBox="0 0 88 88" data-audit="bg"><circle class="track" cx="44" cy="44" r="38"/><circle class="fill" cx="44" cy="44" r="38"/></svg><span class="num"><span id="p-sec">0.6</span><small>초</small></span></div>
+        <div><h2>서 있어요</h2><p id="p-left">0.4초만 더 그대로면 성공이에요</p></div>
+      </div>
+      <ol class="track-steps" aria-label="판정 단계">
+        <li class="done"><svg class="icon icon-s"><use href="#i-check"/></svg>던짐</li><li class="gap"></li>
+        <li class="done"><svg class="icon icon-s"><use href="#i-check"/></svg>착지</li><li class="gap"></li>
+        <li class="now">1초 서 있기</li>
+      </ol>
+    </div>
+    <div class="panel" id="p-verdict" hidden>
+      <div class="judge">
+        <div class="ring" id="v-ring" style="--v:1"><svg viewBox="0 0 88 88" data-audit="bg"><circle class="track" cx="44" cy="44" r="38"/><circle class="fill" cx="44" cy="44" r="38"/></svg><span class="num"><span id="v-sec">1.0</span><small>초</small></span></div>
+        <div><h2 id="v-title">성공으로 봤어요</h2><p id="v-why">1초 동안 흔들림 없이 서 있었어요</p></div>
+      </div>
+      <div class="confirm">
+        <button class="btn btn-quiet">아니에요</button>
+        <a class="btn btn-lime" href="#result">맞아요</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 결과 — 주인공: 점수 변화 -->
+  <section class="screen" id="s-result" hidden>
+    <div class="scroll">
+      <div class="outcome">
+        <span class="verdict"><svg class="icon icon-s"><use href="#i-check"/></svg>서든데스 승리</span>
+        <span class="cap">내 점수</span>
+        <div class="gain">
+          <span class="big num" data-count="1142" data-from="1124">1,142</span>
+          <span class="delta up"><svg><use href="#i-tri"/></svg>18</span>
+        </div>
+        <div class="goal">
+          <div class="bar"><i style="--v:.92"></i></div>
+          <p class="cap"><span class="tier" style="color:var(--ink)"><svg style="color:var(--tier-gold)"><use href="#cap"/></svg>골드</span><span>플래티넘까지 8점</span></p>
+        </div>
+      </div>
+
+      <section class="label card" aria-label="경기 정산">
+        <header><h2>경기 정산</h2><span class="cap">1판 기준</span></header>
+        <dl>
+          <div><dt>경기 전 점수</dt><dd><span class="num">1,124</span></dd></div>
+          <div><dt>승리</dt><dd class="up"><span class="num">+18</span></dd></div>
+          <div><dt>전국 순위</dt><dd><span class="was">13위</span><span class="delta up"><svg><use href="#i-tri"/></svg>3</span>10위</dd></div>
+        </dl>
+        <footer><span class="cap">한강바람 · 고려대학교</span><svg id="barcode" viewBox="0 0 76 16" aria-hidden="true"></svg></footer>
+      </section>
+
+      <section class="mini-board card" aria-label="던지기 기록">
+        <span class="who"><b>한강바람</b></span><div class="marks" id="r-me" role="img"></div>
+        <span class="who"><b>밤식빵</b><span class="cap">연세대학교</span></span><div class="marks" id="r-opp" role="img"></div>
+      </section>
+    </div>
+    <div class="dock">
+      <span class="cap"><svg class="icon icon-s"><use href="#i-check"/></svg>밤식빵 님은 결과를 인정했어요</span>
+      <a class="btn btn-lime" href="#home">결과 인정</a>
+      <button class="btn-text">결과가 달라요</button>
+    </div>
+  </section>
+
+  <!-- 6·7·8. 랭킹 — 주인공: 우리 학교 위치 -->
+  <section class="screen" id="s-rank" hidden>
+    <div class="scroll">
+      <header class="page-title"><h1>랭킹</h1></header>
+      <nav class="seg" aria-label="랭킹 종류">
+        <a href="#rank-vs" data-seg="vs">대학 대항</a>
+        <a href="#rank-mine" data-seg="mine">우리 대학</a>
+        <a href="#rank-week" data-seg="week">이번 주 도전</a>
+      </nav>
+
+      <div data-panel="vs" hidden>
+        <section class="standing">
+          <div>
+            <p class="who"><i></i>고려대학교</p>
+            <p class="place"><span class="num">2</span><span>위</span><span class="delta up"><svg><use href="#i-tri"/></svg>1</span></p>
+          </div>
+          <div class="side-stat"><span class="num">1,198</span><span class="cap">대학 점수</span></div>
+          <p class="lead">1위 <b>연세대학교</b>까지 평균 <b>15점</b></p>
+          <button class="btn btn-lime btn-m"><svg class="icon"><use href="#i-share"/></svg>같은 학교 친구 부르기</button>
+        </section>
+        <ol class="list card" id="l-vs"></ol>
+        <p class="note"><svg class="icon icon-s"><use href="#i-info"/></svg>대학 점수는 서로 다른 상대 5명 이상과 랭킹 경기를 한 학생 중 상위 10명의 평균이에요.</p>
+      </div>
+
+      <div data-panel="mine" hidden>
+        <section class="standing">
+          <div>
+            <p class="who"><i></i>고려대학교 안에서</p>
+            <p class="place"><span class="num">4</span><span>위</span></p>
+          </div>
+          <div class="side-stat"><span class="num">42</span><span class="cap">집계 학생</span></div>
+          <p class="lead ok"><svg class="icon icon-s"><use href="#i-check"/></svg>내 점수가 대학 점수에 들어가고 있어요</p>
+        </section>
+        <ol class="list card" id="l-mine"></ol>
+      </div>
+
+      <div data-panel="week" hidden>
+        <section class="standing">
+          <div>
+            <p class="who"><i></i>고려대학교 · 3일 남음</p>
+            <p class="place"><span class="num">3</span><span>위</span></p>
+          </div>
+          <div class="side-stat"><span class="num">7</span><span class="cap">내 기여 점수</span></div>
+          <p class="lead">2위 <b>서울대학교</b>까지 <b>13점</b> · 오늘 3/10점</p>
+          <button class="btn btn-lime btn-m"><svg class="icon"><use href="#i-target"/></svg>혼자 도전하러 가기</button>
+        </section>
+        <ol class="list card" id="l-week"></ol>
+        <p class="note"><svg class="icon icon-s"><use href="#i-info"/></svg>혼자 도전에서 성공한 던지기 1번이 1점이에요. 매주 월요일 0시에 새로 시작해요.</p>
+      </div>
+
+      <div data-panel="loading" hidden>
+        <section class="standing" aria-label="불러오는 중">
+          <div>
+            <p class="sk" style="width:96px;height:16px"></p>
+            <p class="sk" style="width:72px;height:52px;margin-top:12px"></p>
+          </div>
+          <p class="sk" style="grid-column:1/-1;width:200px;height:16px;margin-top:12px"></p>
+        </section>
+        <div class="list card" id="l-loading" aria-hidden="true"></div>
+      </div>
+
+      <div data-panel="empty" hidden>
+        <section class="empty">
+          <div class="spot"><svg><use href="#mascot"/></svg></div>
+          <h2>아직 대학교를 정하지 않았어요</h2>
+          <p>대학교를 정하면 우리 대학 순위에 오르고,<br>내 점수가 대학 대항에 들어가요.</p>
+          <button class="btn btn-lime"><svg class="icon"><use href="#i-school"/></svg>내 대학교 정하기</button>
+          <p class="cap" style="margin-top:12px">대학교 이름만 받아요. 학과·학번·실명은 받지 않아요.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. 내 정보 -->
+  <section class="screen" id="s-me" hidden>
+    <div class="scroll">
+      <header class="page-title" style="margin-right:-10px"><h1>내 정보</h1><button class="icon-btn" aria-label="설정"><svg class="icon"><use href="#i-gear"/></svg></button></header>
+      <section class="profile">
+        <div class="face" aria-hidden="true"><svg viewBox="0 0 36 20"><circle cx="6" cy="5" r="3.500" fill="#fff"/><circle cx="30" cy="5" r="3.500" fill="#fff"/><path d="M9 12q9 8 18 0" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/></svg></div>
+        <div><h2>한강바람</h2><p><i></i>고려대학교</p></div>
+      </section>
+      <dl class="stats card">
+        <div><dt>점수</dt><dd><span class="num">1,124</span></dd></div>
+        <div><dt>전적</dt><dd><span class="num">14</span>승<span class="num">6</span>패</dd></div>
+        <div><dt>승률</dt><dd><span class="num">70</span>%</dd></div>
+      </dl>
+      <section class="ladder card" aria-label="티어">
+        <ol style="--v:.548" id="ladder"></ol>
+        <p class="cap"><b>골드</b><span>플래티넘까지 26점</span></p>
+      </section>
+
+      <div class="sec-head"><h2>최근 경기</h2><a href="#me">전체 보기<svg class="icon chev"><use href="#i-chev"/></svg></a></div>
+      <ul class="games list card" id="l-games"></ul>
+
+      <div class="sec-head"><h2>설정</h2></div>
+      <div class="settings card" style="padding:4px">
+        <button class="opt"><svg class="icon"><use href="#i-school"/></svg><span>내 대학교</span><span class="cap">5일 뒤 변경 가능</span><svg class="icon"><use href="#i-chev"/></svg></button>
+        <button class="opt" role="switch" aria-checked="true"><svg class="icon"><use href="#i-camera"/></svg><span>친구 대결에서 내 카메라 보여주기</span><i class="switch"></i></button>
+        <button class="opt"><svg class="icon"><use href="#i-download"/></svg><span>기록 내보내기</span><span class="cap">CSV</span><svg class="icon"><use href="#i-chev"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar" aria-label="메뉴">
+    <a class="tab" href="#home" data-tab="home"><svg class="icon"><use href="#i-home"/></svg>홈</a>
+    <a class="tab" href="#rank-vs" data-tab="rank"><svg class="icon"><use href="#i-trophy"/></svg>랭킹</a>
+    <a class="tab" href="#home" data-tab="friends"><svg class="icon"><use href="#i-users"/></svg>친구</a>
+    <a class="tab" href="#me" data-tab="me"><svg class="icon"><use href="#i-user"/></svg>내 정보</a>
+  </nav>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ import { createHome } from './home.js';
 import { createFriendsScreen } from './online/friends-screen.js';
 import { createJudge, REASON_TEXT, SUCCESS, FAIL, verdictLabel } from './games/bottle.js';
 import { downloadJson } from './detect/trace.js';
-import { setAdaptState, getAdaptState, applyFeedback, judgeLog } from './detect/adapt.js';
+import { setAdaptState, getAdaptState, applyFeedback } from './detect/adapt.js';
 import { getPose, orientationPermission } from './detect/orientation.js';
 import { loadJudgeAdapt, saveJudgeAdapt, resetJudgeAdapt } from './storage.js';
 
@@ -58,7 +58,7 @@ function showError(id, msg) {
   el.hidden = !msg;
 }
 
-const game = createGameScreen({ $, showScreen, showError, cameraView });
+const game = createGameScreen({ $, showScreen, showError, cameraView, onConfirm: learnFromConfirm });
 onlineScreen = createOnlineScreen({ $, showScreen, showError, cameraView, openIntro });
 home = createHome({ $, showScreen, onlineScreen });
 friendsScreen = createFriendsScreen({ $, showScreen, onlineScreen });
@@ -362,17 +362,7 @@ async function learnFromConfirm(summary, humanVerdict) {
   return changed;
 }
 
-// 턴 화면의 "맞음/아님" (판정 확정). 판정기는 끝날 때 judgeLog.last에 요약을 남긴다.
-// TODO(Claude): game-screen.js 수정이 풀리면 confirm() 안에서 직접 부르도록 옮긴다.
-for (const [id, agree] of [['btn-agree', true], ['btn-disagree', false]]) {
-  $(id)?.addEventListener('click', () => {
-    const last = judgeLog.last;
-    if (!last || Date.now() - last.at > CONFIG.THROW_WINDOW_MS * 10) return;
-    judgeLog.last = null; // 한 번만 반영
-    const human = agree ? last.verdict : last.verdict === SUCCESS ? FAIL : SUCCESS;
-    learnFromConfirm(last, human);
-  });
-}
+// 턴 화면의 "맞음/아님"(판정 확정)은 game-screen.js의 confirm()이 onConfirm으로 learnFromConfirm을 부른다.
 
 // 설정 화면: 자동 보정 상태와 초기화
 (function createAdaptSettings() {

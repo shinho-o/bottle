@@ -4,7 +4,7 @@
 import { CONFIG } from '../config.js';
 import { createBottlePipeline } from '../detect/pipeline.js';
 import { iou } from '../detect/geometry.js';
-import { adaptValue, getAdaptState, judgeLog } from '../detect/adapt.js';
+import { adaptValue, getAdaptState } from '../detect/adapt.js';
 
 export const GAME_ID = 'bottle';
 export const GAME_NAME = '병 세우기';
@@ -45,7 +45,7 @@ export const REASON_TEXT = {
 };
 
 // opts.adaptFn(보정 자세) → 기준 배율 k. 생략하면 기기에 쌓인 자동 보정(adapt.js) 사용
-// 끝나면 summary(자동 보정용 숫자 요약)를 snapshot에 붙이고 judgeLog.last에 남긴다.
+// 끝나면 summary(자동 보정용 숫자 요약)를 snapshot에 붙인다. 화면은 사람 확정 때 그 요약을 자동 보정에 넘긴다.
 export function createJudge(cfg = CONFIG, opts = {}) {
   let startedAt = null;
   let left = false;
@@ -96,7 +96,6 @@ export function createJudge(cfg = CONFIG, opts = {}) {
       streakRatio: v === SUCCESS && sorted.length ? sorted[sorted.length >> 1] : null,
       best1s: best1s || null,
     };
-    judgeLog.last = { ...summary, at: Date.now() };
   }
 
   // 놓침 허용 시간: 기본 DROPOUT_GRACE_MS, 프레임 간격이 길면 (간격 중앙값 × DROPOUT_GRACE_FRAMES)

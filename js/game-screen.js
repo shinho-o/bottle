@@ -7,11 +7,12 @@ import { BottleMatch, createJudge, verdictLabel, SUCCESS, FAIL, REASON_TEXT } fr
 import * as online from './online/service.js';
 import { CHALLENGE_THROWS } from './university.js';
 
-export function createGameScreen({ $, showScreen, showError, cameraView }) {
+// onConfirm(summary, confirmedVerdict): 사람이 확정한 결과를 판정 자동 보정에 넘긴다 (app.js, 기본 꺼짐)
+export function createGameScreen({ $, showScreen, showError, cameraView, onConfirm = () => {} }) {
   let setup = null;        // { mode, nicknames } — 다시 하기용
   let match = null;
   let judge = null;        // 던지는 중이면 판정기
-  let pending = null;      // AI 판정이 나와서 사람 확정을 기다리는 중: { verdict, bestScore }
+  let pending = null;      // AI 판정이 나와서 사람 확정을 기다리는 중: { verdict, bestScore, reason, hold, summary }
   let suddenAcked = 0;     // 안내를 확인한 서든데스 라운드
   let result = null;
   let accepts = {};        // nickname → true(인정) | false(거부)
@@ -151,12 +152,20 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
     if (!judge) return;
     const s = judge.update(frame, capturedAt);
     if (s.done) {
-      pending = { verdict: s.verdict, bestScore: s.bestScore, reason: s.reason };
-      $('ai-reason').textContent = REASON_TEXT[s.reason] ?? '';
+      pending = { verdict: s.verdict, bestScore: s.bestScore, reason: s.reason, hold: s.hold, summary: s.summary };
       judge = null;
-      $('ai-verdict').textContent = s.verdict === SUCCESS ? '✅ 성공' : '❌ 실패';
-      $('ai-verdict').className = s.verdict === SUCCESS ? 'ok' : 'bad';
-      setStatus(`AI 판정: ${verdictLabel(s.verdict)}`, s.verdict === SUCCESS ? 'standing' : 'fallen');
+      if (s.hold) {
+        // 판정 보류: 병이 잘 안 잡히는 각도라 AI는 실패로 기록했지만 사람이 정한다
+        $('ai-verdict').textContent = `⏸ 판정 보류 (AI: ${verdictLabel(s.verdict)})`;
+        $('ai-verdict').className = '';
+        $('ai-reason').textContent = `${REASON_TEXT[s.reason] ?? ''} 직접 확인해 주세요: ${verdictLabel(s.verdict)}이면 "맞음", 아니면 "아님".`;
+        setStatus('판정 보류 — 직접 확인해 주세요', 'none');
+      } else {
+        $('ai-verdict').textContent = s.verdict === SUCCESS ? '✅ 성공' : '❌ 실패';
+        $('ai-verdict').className = s.verdict === SUCCESS ? 'ok' : 'bad';
+        $('ai-reason').textContent = REASON_TEXT[s.reason] ?? '';
+        setStatus(`AI 판정: ${verdictLabel(s.verdict)}`, s.verdict === SUCCESS ? 'standing' : 'fallen');
+      }
       updateButtons();
       return;
     }
@@ -190,6 +199,9 @@ export function createGameScreen({ $, showScreen, showError, cameraView }) {
       console.error('시도 로그 저장 실패', err);
     }
     if (match.mode === 'solo') soloThrows.push({ ai, confirmed, score: Number(pending.bestScore.toFixed(3)) });
+    // 판정 자동 보정 (CONFIG.ADAPT_ENABLED가 꺼져 있으면 아무것도 바꾸지 않음, 보류 판정은 반영 안 함)
+    Promise.resolve(onConfirm(pending.summary, confirmed))
+      .catch((err) => console.warn('판정 자동 보정 실패', err));
     pending = null;
     match.record(confirmed === SUCCESS);
     renderTurn();

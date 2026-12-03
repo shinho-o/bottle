@@ -14,7 +14,6 @@
 //   AI 실패·사람 맞음(실제 실패) → 기준이 best1s 위여야 함: 아래면 올림
 
 let current = emptyAdapt();
-export const judgeLog = { last: null }; // 마지막으로 끝난 판정 요약 (화면에서 확정 누를 때 씀)
 
 export function emptyAdapt() {
   return { version: 1, buckets: {} };

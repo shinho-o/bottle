@@ -174,6 +174,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     const generation = ++quickGeneration;
     let stopped = false;
     let waiting = null;
+    let starting = null; // 시작된(playing) 경기를 선수 정보 읽는 중일 때의 취소 함수 (경기 ID로 취소)
     let wasWaiting = false;
     let retryErrors = 0;
     let retryTimer;
@@ -184,7 +185,10 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       stopped = true;
       clearTimeout(retryTimer);
       clearTimeout(timeout);
-      if (cancelWaiting) waiting?.cancel();
+      if (cancelWaiting) {
+        waiting?.cancel();
+        starting?.();
+      }
     };
     const timeout = setTimeout(showQuickTimeout, CONFIG.QUICK_MATCH_TIMEOUT_MS);
     const retry = () => { retryTimer = setTimeout(attempt, CONFIG.QUICK_MATCH_RETRY_MS); };
@@ -198,6 +202,11 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
             cancel();
             throw skipRow;
           }
+          if (row.status === 'playing') {
+            // 바로 상대가 정해짐: 선수 정보를 읽는 동안 취소하면 이 취소 함수가 경기 ID로 취소한다
+            starting = cancel;
+            return;
+          }
           if (row.status !== 'waiting') return;
           wasWaiting = true;
           retryErrors = 0;
@@ -206,8 +215,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
           waiting = { id: row.id, cancel };
         },
         onMatched(info) {
-          // TODO(Codex): waitFor가 선수 정보를 읽는 동안 취소되면 이 시점에는
-          // 경기 ID의 취소 핸들이 없다. 서비스에 경기 ID로 취소하는 API가 필요하다.
+          // 취소한 뒤에는 서비스가 onMatched를 부르지 않는다 (경기 ID로 취소됨). 아래 확인은 세대 바뀜 대비.
           if (stopped || generation !== quickGeneration) return;
           stop(false);
           onMatched(info, true);
@@ -578,8 +586,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
     $('opp-text').textContent = `${turn.nickname}님 차례예요…${sudden}`;
     setStatus('상대 차례예요. 잠시 기다려 주세요.');
     try {
-      // TODO(Codex): 온라인 서비스의 경기 감시에서 aborted도 전달해
-      // 이미 상대 차례를 기다리는 사용자에게 무효를 바로 알린다.
+      // 경기가 시작 직후 취소(aborted)되면 서비스가 MATCH_ABORTED로 알려 준다 (아래 catch)
       const { success } = await online.waitOpponentThrow(matchInfo, {
         signal: oppAbort.signal,
         onProgress: (text) => { $('opp-text').textContent = text; },
@@ -594,6 +601,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
       oppAbort = null;
       if (err.name === 'AbortError') return;
       if (err.code === 'MATCH_FINISHED') return finish(); // 상대 기권 등으로 서버에서 끝남
+      if (err.code === 'MATCH_ABORTED') return finish({ aborted: true }); // 던지기 전에 상대가 취소: 무효
       showError('oturn-error', '상대와 연결이 끊겼어요.');
     }
   }
@@ -692,7 +700,7 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
   });
 
   // ── 결과 (서버가 계산한 결과를 보여준다)
-  async function finish({ result = null } = {}) {
+  async function finish({ result = null, aborted = false } = {}) {
     if (finishing) return;
     finishing = true;
     oppAbort?.abort();
@@ -710,6 +718,10 @@ export function createOnlineScreen({ $, showScreen, showError, cameraView, openI
 
     $('oresult-summary').replaceChildren(textEl('p', '결과 확인 중…', 'hint'));
     $('oresult-elo').textContent = '';
+    if (aborted) {
+      $('oresult-summary').replaceChildren(textEl('p', '상대가 경기 시작 전에 나가서 이번 경기는 무효예요. (기록·점수 변화 없음)', 'hint'));
+      return;
+    }
     let res = result;
     try {
       if (!res) {

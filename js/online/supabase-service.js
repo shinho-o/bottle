@@ -290,6 +290,15 @@ function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError, afterStar
   let cancelled = false;
   let matchId = null;
   let unwatch = null;
+  // 시작된 경기를 넘긴다. 선수 정보를 읽는 동안에도 matchId를 들고 있어서,
+  // 그 사이 취소하면 경기 ID로 취소된다(서버는 던지기 전 빠른 매칭만 취소 허용).
+  async function deliver(row) {
+    matchId = row.id;
+    const info = await toMatchInfo(row, me);
+    if (cancelled) return;
+    matchId = null; // 화면에 넘긴 뒤로는 취소하지 않는다 (기권으로 처리)
+    onMatched(info);
+  }
   (async () => {
     try {
       const row = await startRpc();
@@ -297,13 +306,12 @@ function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError, afterStar
       matchId = row.id;
       onRow?.(row);
       if (row.status === 'playing') {
-        matchId = null; // 이미 시작됨: 취소하지 않는다
         poke(`match:${row.id}`, 'changed').catch(() => {}); // 기다리던 상대에게 알림
-        return onMatched(await toMatchInfo(row, me));
+        return await deliver(row);
       }
       afterStart?.(row);
       unwatch = watchMatch(row.id, {
-        onPlaying: async (r) => { matchId = null; if (!cancelled) onMatched(await toMatchInfo(r, me)); },
+        onPlaying: (r) => deliver(r).catch((err) => { if (!cancelled) onError?.(err); }),
         onAborted: () => { if (!cancelled) onAborted?.(); },
       });
     } catch (err) {
@@ -313,11 +321,14 @@ function waitFor(startRpc, me, { onMatched, onAborted, onRow, onError, afterStar
   return () => {
     cancelled = true;
     unwatch?.();
-    if (matchId) {
-      const id = matchId;
-      rpc('cancel_match', { p_match: id }).then(() => poke(`match:${id}`, 'changed')).catch(() => {});
-    }
+    if (matchId) cancelMatch(matchId).catch(() => {});
   };
+}
+
+// 경기 ID로 취소: 대기 중인 내 경기, 또는 아무도 던지기 전의 빠른 매칭 경기. 그 밖에는 서버가 무시한다.
+export async function cancelMatch(matchId) {
+  await rpc('cancel_match', { p_match: matchId });
+  await poke(`match:${matchId}`, 'changed').catch(() => {});
 }
 
 export function quickMatch(me, handlers) {
@@ -428,7 +439,7 @@ const live = new Map(); // matchId → { channel, queue, waiters, seen, finished
 
 function openLive(info) {
   if (live.has(info.id)) return live.get(info.id);
-  const st = { queue: [], waiter: null, seen: new Set(), finishedRow: null, onState: null };
+  const st = { queue: [], waiter: null, seen: new Set(), finishedRow: null, abortedRow: null, onState: null };
   const push = (t) => {
     if (t.player_id === info.me.id || st.seen.has(t.seq)) return;
     st.seen.add(t.seq);
@@ -440,6 +451,7 @@ function openLive(info) {
     if (!st.waiter) return;
     if (st.queue.length) { const w = st.waiter; st.waiter = null; w.resolve(st.queue.shift()); }
     else if (st.finishedRow) { const w = st.waiter; st.waiter = null; w.reject(Object.assign(new Error('MATCH_FINISHED'), { code: 'MATCH_FINISHED', row: st.finishedRow })); }
+    else if (st.abortedRow) { const w = st.waiter; st.waiter = null; w.reject(Object.assign(new Error('MATCH_ABORTED'), { code: 'MATCH_ABORTED', row: st.abortedRow })); }
   };
   st.flush = flush;
 
@@ -457,6 +469,12 @@ function openLive(info) {
       }
       const { data: row } = await sb.from('matches').select('*').eq('id', info.id).maybeSingle();
       if (row?.status === 'finished') { st.finishedRow = row; flush(); }
+      else if (row?.status === 'aborted') {
+        // 시작 직후 상대가 취소함 (무효). 다시 기다리면 새로 열어 다시 확인하므로 여기서 닫는다.
+        st.abortedRow = row;
+        flush();
+        closeLive(info.id);
+      }
     } finally {
       syncing = false;
     }
@@ -495,7 +513,7 @@ export async function notifyState(info, state) {
 
 const STATE_TEXT = { ready: '준비 중', throwing: '던지는 중', judging: '판정 확인 중' };
 
-// 상대 던지기를 기다린다. 상대가 기권하면 code=MATCH_FINISHED 로 reject.
+// 상대 던지기를 기다린다. 상대가 기권하면 code=MATCH_FINISHED, 경기가 취소(무효)되면 code=MATCH_ABORTED 로 reject.
 export function waitOpponentThrow(info, { onProgress, signal }) {
   const st = openLive(info);
   st.onState = (s) => onProgress?.(`${info.opponent.nickname}님이 ${STATE_TEXT[s] ?? '준비 중'}…`);

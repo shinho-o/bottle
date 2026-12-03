@@ -58,6 +58,12 @@ function setup() {
       catch (err) { request.handlers.onError(err); return; }
       if (row.status === 'playing') request.handlers.onMatched(row);
     },
+    // 선수 정보를 읽는 중(onRow 뒤, onMatched 전)에 멈추게 하려고 onRow만 부른다
+    rowOnly(index, row) {
+      const request = requests[index];
+      request.row = row;
+      request.handlers.onRow(row);
+    },
     fail(index) { requests[index].handlers.onError(new Error('network')); },
   };
 }
@@ -105,3 +111,13 @@ test.respond(2, { id: 'matched', status: 'playing' });
 assert.deepEqual(test.matches, ['matched']);
 assert.deepEqual(test.cancelled, []);
 console.log('PASS superseded generation cannot cancel a shared row; success preserves the match');
+
+test = setup();
+const stopSearch = test.start();
+test.respond(0, { id: 'wait', status: 'waiting' });
+test.nextRetry();
+test.rowOnly(1, { id: 'started', status: 'playing' });
+stopSearch();
+assert.deepEqual(test.cancelled, ['wait', 'started']);
+assert.deepEqual(test.matches, []);
+console.log('PASS cancellation while the started match loads cancels it by match ID');

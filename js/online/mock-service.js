@@ -74,6 +74,9 @@ export function quickMatch(me, { onMatched }) {
   return () => { cancelled = true; };
 }
 
+// 경기 ID로 취소 (Supabase와 같은 모양. 가짜: 서버가 없으니 할 일 없음)
+export async function cancelMatch(matchId) {}
+
 export function createRoom(me, { onCode, onMatched }) {
   let cancelled = false;
   const code = String(Math.floor(1000 + Math.random() * 9000));
@@ -123,6 +126,7 @@ export async function sendThrow(matchInfo, { success, aiVerdict, bestScore }) {
 }
 
 // 상대 던지기를 기다린다. onProgress(상태 문구)로 진행 상황을 알린다.
+// Supabase 쪽은 기권이면 code=MATCH_FINISHED, 취소(무효)면 code=MATCH_ABORTED로 reject한다 (가짜에선 안 일어남).
 export async function waitOpponentThrow(matchInfo, { onProgress, signal }) {
   const total = rand(3500, 7000);
   const started = performance.now();

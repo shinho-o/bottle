@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="병세우기 마스코트 응원 성공">
+  <defs>
+    <clipPath id="b-chr-clip">
+      <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z"/>
+    </clipPath>
+  </defs>
+  <!-- Landing impact arc & subtle shadow -->
+  <ellipse cx="60" cy="111.5" rx="19" ry="2.8" fill="#12275A" opacity="0.12"/>
+  <path d="M29 107.5L36 105M91 107.5L84 105" stroke="#0A45D1" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Single acid-lime celebration burst -->
+  <path d="M89 28L95 22M92 38H99M84 21L86 14" stroke="#D9F91B" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M89 28L95 22M92 38H99M84 21L86 14" stroke="#12275A" stroke-width="0.6" stroke-linecap="round" opacity="0.3"/>
+  <!-- Joyful slight upward hop -->
+  <g transform="translate(0 -4) rotate(-4 60 66)">
+    <g clip-path="url(#b-chr-clip)">
+      <rect x="38" y="27" width="44" height="80" fill="#FFFFFF"/>
+      <path d="M72 28H82V106H72C75.5 101 76.5 96 76.5 89V50C76.5 42 73 36 72 28Z" fill="#E9F2FF"/>
+      <path d="M38 79C46 75.5 54 83 62 79.5C70 76 76 81.5 82 78.5V107H38V79Z" fill="#1E7CF5"/>
+      <path d="M38 79C46 75.5 54 83 62 79.5C70 76 76 81.5 82 78.5V83.5C76 86 70 81 62 84.5C54 88 46 80.5 38 84V79Z" fill="#5BC0FF"/>
+      <rect x="38" y="52" width="44" height="23" fill="#F5F9FF"/>
+      <line x1="38" y1="52" x2="82" y2="52" stroke="#0A45D1" stroke-width="2"/>
+      <line x1="38" y1="75" x2="82" y2="75" stroke="#0A45D1" stroke-width="2"/>
+    </g>
+    <!-- Single specular highlight -->
+    <path d="M44.5 52V71" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+    <path d="M45 45.5C45.8 43.2 47.4 41.3 49.4 39.8" stroke="#CFE3FF" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Contour -->
+    <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z" stroke="#12275A" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="48.5" y="25" width="23" height="3.8" rx="1.9" fill="#D9F91B" stroke="#12275A" stroke-width="2"/>
+    <rect x="50" y="15" width="20" height="10" rx="3.2" fill="#0E1D40" stroke="#12275A" stroke-width="2.2"/>
+    <path d="M55.5 18.2V21.8M60 18.2V21.8M64.5 18.2V21.8" stroke="#4D68A8" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Face: happy ^ ^ eyes + open joyful cheer mouth -->
+    <path d="M50.5 61.5C51.6 58.6 55.4 58.6 56.5 61.5" stroke="#0E1D40" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M63.5 61.5C64.6 58.6 68.4 58.6 69.5 61.5" stroke="#0E1D40" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M55 65.5H65C65 69 62.8 71.2 60 71.2C57.2 71.2 55 69 55 65.5Z" fill="#0E1D40"/>
+  </g>
+</svg>

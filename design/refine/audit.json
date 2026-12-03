@@ -1,0 +1,193 @@
+{
+ "home": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "4.54:1 span.result-badge\"승\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "match": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.20:1 span\"10초마다 100점씩 넓어져요\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "turn": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.00:1 li.now\"1초 서 있기\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "turn-sd": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.00:1 li.now\"1초 서 있기\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "verdict": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.20:1 i\":\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "verdict-fail": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.20:1 i\":\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "result": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "4.54:1 span.verdict\"서든데스 승리\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "rank-vs": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [
+   "span.mono\"부\"",
+   "b\"부산대학교\""
+  ],
+  "contrast": [],
+  "minContrast": "4.73:1 span.delta\"1\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "rank-mine": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [
+   "span.rank\"8\"",
+   "span.avatar\"도\"",
+   "b\"도토리\"",
+   "span.pts\"1,012\""
+  ],
+  "contrast": [],
+  "minContrast": "5.20:1 span.cap\"집계 학생\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "rank-week": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [
+   "span.mono\"K\"",
+   "b\"KAIST\""
+  ],
+  "contrast": [],
+  "minContrast": "5.20:1 span.cap\"내 기여 점수\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "me": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "4.54:1 span.result-badge\"승\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": false"
+  ]
+ },
+ "rank-loading": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.50:1 a.tab\"홈\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": false"
+  ]
+ },
+ "rank-empty": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.50:1 a.tab\"홈\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": false"
+  ]
+ },
+ "home-360": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.20:1 a\"전체 보기\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ },
+ "turn-360": {
+  "overflowX": [],
+  "overlap": [],
+  "clippedText": [],
+  "cutAtFold": [],
+  "contrast": [],
+  "minContrast": "5.00:1 li.now\"1초 서 있기\"",
+  "fonts": [
+   "600 16px \"Pretendard Variable\": true",
+   "700 16px \"Barlow Condensed\": true"
+  ]
+ }
+}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="병세우기 마스코트 축하 순위 상승">
+  <defs>
+    <clipPath id="b-cel-clip">
+      <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="60" cy="112" rx="21" ry="3" fill="#12275A" opacity="0.12"/>
+  <!-- Rank-up chevrons -->
+  <path d="M23 48L28 42L33 48M23 55L28 49L33 55" stroke="#5BC0FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M87 40L92 34L97 40" stroke="#D9F91B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Bottle body (shifted slightly down to leave room for crown) -->
+  <g transform="translate(0 3) rotate(-3 60 68)">
+    <!-- Minimal sporty acid-lime crown -->
+    <path d="M49 12L51.5 4.5L56.5 9L60 3L63.5 9L68.5 4.5L71 12H49Z" fill="#D9F91B" stroke="#12275A" stroke-width="2" stroke-linejoin="round"/>
+    <g clip-path="url(#b-cel-clip)">
+      <rect x="38" y="27" width="44" height="80" fill="#FFFFFF"/>
+      <path d="M72 28H82V106H72C75.5 101 76.5 96 76.5 89V50C76.5 42 73 36 72 28Z" fill="#E9F2FF"/>
+      <path d="M38 79.5C46 76.5 54 82.5 62 79.5C70 76.5 76 81 82 79V107H38V79.5Z" fill="#1E7CF5"/>
+      <path d="M38 79.5C46 76.5 54 82.5 62 79.5C70 76.5 76 81 82 79V84C76 85.8 70 81.5 62 84.5C54 87.5 46 81.5 38 84.5V79.5Z" fill="#5BC0FF"/>
+      <rect x="38" y="52" width="44" height="23" fill="#F5F9FF"/>
+      <line x1="38" y1="52" x2="82" y2="52" stroke="#0A45D1" stroke-width="2"/>
+      <line x1="38" y1="75" x2="82" y2="75" stroke="#0A45D1" stroke-width="2"/>
+    </g>
+    <!-- Single specular highlight -->
+    <path d="M44.5 52V71" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+    <path d="M45 45.5C45.8 43.2 47.4 41.3 49.4 39.8" stroke="#CFE3FF" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Contour -->
+    <path d="M51 28H69V33.5C69 37.8 81 41.8 81 52V95C81 101.2 76.2 105.5 70 105.5H50C43.8 105.5 39 101.2 39 95V52C39 41.8 51 37.8 51 33.5V28Z" stroke="#12275A" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="48.5" y="25" width="23" height="3.8" rx="1.9" fill="#5BC0FF" stroke="#12275A" stroke-width="2"/>
+    <rect x="50" y="15" width="20" height="10" rx="3.2" fill="#0E1D40" stroke="#12275A" stroke-width="2.2"/>
+    <path d="M55.5 18.2V21.8M60 18.2V21.8M64.5 18.2V21.8" stroke="#4D68A8" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Face: sparkling 4-point star eyes + proud big smile -->
+    <path d="M53.5 57.2L54.6 59.9L57.3 61L54.6 62.1L53.5 64.8L52.4 62.1L49.7 61L52.4 59.9L53.5 57.2Z" fill="#0E1D40"/>
+    <path d="M66.5 57.2L67.6 59.9L70.3 61L67.6 62.1L66.5 64.8L65.4 62.1L62.7 61L65.4 59.9L66.5 57.2Z" fill="#0E1D40"/>
+    <path d="M55 66.2C56.8 70.2 63.2 70.2 65 66.2" stroke="#0E1D40" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

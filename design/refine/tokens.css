@@ -1,0 +1,98 @@
+/* 병 세우기 — 디자인 토큰 (편의점 팝 다듬기)
+   색은 그림 자산(assets/tokens-agy.md)과 같은 값으로 통일했다. 코발트·라임·잉크·선·성공·실패·티어가 같다.
+   색·글자·간격·모서리·움직임 값은 여기에서만 정한다. app.css 는 이 변수만 쓴다. */
+:root {
+  /* ── 글꼴: 본문 하나 + 숫자 전용 하나 */
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-num: "Barlow Condensed", var(--font-body);
+
+  /* ── 글자 크기: 본문 3단계 + 큰 제목 1단계 (탭 바 라벨 11px만 예외) */
+  --t-cap: 13px;
+  --t-body: 15px;
+  --t-title: 17px;
+  --t-head: 26px;
+  /* 숫자(디스플레이) 크기 */
+  --n-xs: 20px;
+  --n-s: 28px;
+  --n-m: 40px;
+  --n-l: 72px;
+  --n-xl: 88px;
+
+  /* ── 중립색 (소다 화이트 바탕) */
+  --bg: #f5f9fd;
+  --surface: #ffffff;
+  --surface-2: #e9f2ff;      /* 옅은 면: 묶음, 트랙, 조용한 버튼 */
+  --line: #d5e3f7;           /* 얇은 구분선 */
+  --line-strong: #c3ccdb;    /* 빈 표시(아직 안 던짐) */
+  --ink: #0e1d40;            /* 본문 */
+  --ink-2: #46587d;          /* 보조 */
+  --ink-3: #5d6984;          /* 설명·캡션 */
+
+  /* ── 브랜드: 코발트(면·강조) + 라임(화면당 한 곳, 주요 행동만) */
+  --cobalt: #0a45d1;
+  --cobalt-deep: #073199;
+  --cobalt-soft: #1152e8;    /* 코발트 면 위의 옅은 장식 */
+  --cobalt-tint: #dfeaff;    /* 내 줄 강조 */
+  --on-cobalt: #ffffff;
+  --on-cobalt-2: #d5e0ff;    /* 코발트 면 위 보조 글자 */
+  --lime: #d9f91b;
+  --lime-press: #c4e60f;
+  --on-lime: #0e1d40;
+  --contour: #12275a;        /* 마스코트·티어 그림 외곽선 (자산 SVG 안의 값과 같다) */
+
+  /* ── 상태색: 브랜드 색과 따로 */
+  --ok: #087f5b;
+  --ok-tint: #e9f7f1;
+  --no: #c81441;
+  --no-tint: #fceaee;
+  --ok-on-dark: #4ade9a;     /* 카메라(어두운 면) 위 */
+  --no-on-dark: #ff7d92;
+
+  /* ── 학교 색: 사용자의 대학교 색이 들어갈 자리. JS가 내 대학 색으로 바꾼다. 포인트로만 쓴다. */
+  --school: #8b0029;
+  --school-tint: color-mix(in srgb, var(--school) 10%, #ffffff);
+
+  /* ── 티어 색 (assets/tiers 배지의 메인 면과 같은 값) */
+  --tier-bronze: #b4774a;
+  --tier-silver: #9fb0c4;
+  --tier-gold: #e8a800;
+  --tier-platinum: #18b0a0;
+  --tier-diamond: #1e74ee;
+  --tier-master: #6f38d6;
+
+  /* ── 카메라 자리 */
+  --cam: #0e131d;
+  --cam-chip: rgba(8, 12, 20, 0.62);
+
+  /* ── 간격 (8pt 그리드, 4는 보조) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --gutter: 20px;            /* 화면 좌우 여백 */
+
+  /* ── 모서리 */
+  --r-s: 12px;
+  --r-m: 16px;
+  --r-l: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* ── 그림자: 한 단계만, 아주 옅게 */
+  --shadow: 0 1px 2px rgba(14, 29, 64, 0.04), 0 6px 20px rgba(14, 29, 64, 0.05);
+
+  /* ── 움직임 */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --d-fast: 150ms;
+  --d-base: 240ms;
+  --d-slow: 300ms;
+
+  /* ── 기기 자리 */
+  --statusbar-h: 44px;
+  --home-ind-h: 34px;
+}
